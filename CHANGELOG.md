@@ -2,6 +2,284 @@
 
 <!-- version list -->
 
+## v0.67.0 (2026-11-30)
+
+### Bug Fixes
+
+- **gamedata**: Correct the Outer Realms reward id note and test every row
+  ([`df60b58`](https://github.com/eschnitzler/EmpireCore/commit/df60b586fe37fe90a03fa958a808236a52b1fd27))
+
+- **gamedata**: Declare CollectableItem as a type alias for mypy
+  ([`235a7e5`](https://github.com/eschnitzler/EmpireCore/commit/235a7e501886b57dd32de508e653f5976819ebce))
+
+- **gamedata**: Keep an alien reroll chance's column as read
+  ([`f557ca1`](https://github.com/eschnitzler/EmpireCore/commit/f557ca1edae64e3867d94f964fd0e4db34a01e85))
+
+- **gamedata**: Leave out a Grand Tournament quest without a questType
+  ([`76f59ab`](https://github.com/eschnitzler/EmpireCore/commit/76f59ababa19c6ceab0d6b00b94becb02a29f915))
+
+- **gamedata**: Read a missing alien reroll chance column as 0
+  ([`27642e1`](https://github.com/eschnitzler/EmpireCore/commit/27642e1fb5fafa27aadb5caa5c94695a0e0d0f02))
+
+- **gamedata**: Read a missing scoring name as the client's "0"
+  ([`cf04bc0`](https://github.com/eschnitzler/EmpireCore/commit/cf04bc056bc9ebad146b77d2cfb51aaca8c07c30))
+
+- **gamedata**: Read an unreadable general tier star level as None
+  ([`bf78360`](https://github.com/eschnitzler/EmpireCore/commit/bf7836073b43578974ca08c5fa54275b53fd1c65))
+
+- **gamedata**: Read an unreadable highscore best rank as None
+  ([`88acf4a`](https://github.com/eschnitzler/EmpireCore/commit/88acf4af9a69d416359478818094825dcfa6a7b7))
+
+- **quests**: Keep an event reward popup's R rows beside its reward ids
+  ([`d8d360d`](https://github.com/eschnitzler/EmpireCore/commit/d8d360d45515d4ebd0aa8600eaa35a317ad9391f))
+
+### Documentation
+
+- **contributing**: Say when the library goes 1.0
+  ([`d3dc76e`](https://github.com/eschnitzler/EmpireCore/commit/d3dc76ea29c7d199bbec71ad3a1b3c48c24eef88))
+
+- **gamedata**: List the currency and price tables
+  ([`647a8a6`](https://github.com/eschnitzler/EmpireCore/commit/647a8a679193916b68f7870cfc419e40dc48b19c))
+
+- **movements**: Cite the map width and tidy the commander hold wording
+  ([`924f206`](https://github.com/eschnitzler/EmpireCore/commit/924f206a11e499bde9a063970ca959643e54f27f))
+
+- **protocol**: Cite the client parsers IdArray is checked against
+  ([`0befa69`](https://github.com/eschnitzler/EmpireCore/commit/0befa6948861cf9c50bd188016f1b7a8cc157bf0))
+
+- **state**: Cite the one-second commander hold to the client
+  ([`e3acaa8`](https://github.com/eschnitzler/EmpireCore/commit/e3acaa8a061eade75be01b6d1e1c2a76c7ab65f9))
+
+### Features
+
+- **alliance**: Read an alliance's glory level from the game data
+  ([`79f961f`](https://github.com/eschnitzler/EmpireCore/commit/79f961fbbffc801b7a1e3db56f3558fc558633b3))
+
+- **castle**: Read the wishing well's level row
+  ([`321e4b0`](https://github.com/eschnitzler/EmpireCore/commit/321e4b04163aa2547e4207213b0015e8120e5d05))
+
+- **commanders**: Take typed general slots and xp items
+  ([`e08b1da`](https://github.com/eschnitzler/EmpireCore/commit/e08b1dacf69ca30c7a9b655a75c810ac35590b2a))
+
+- **events**: Look up season, Outer Realms and Rift Raid rows from events
+  ([`267ae40`](https://github.com/eschnitzler/EmpireCore/commit/267ae403811bd3813089f2048324d1a6f7c10d95))
+
+- **events**: Name Grand Tournament quests by GrandTournamentQuestId
+  ([`772f0b1`](https://github.com/eschnitzler/EmpireCore/commit/772f0b17be29a07a86b1ef0d0152e992d5d046d9))
+
+- **gamedata**: Count the buildings a prebuilt castle comes with
+  ([`7efd558`](https://github.com/eschnitzler/EmpireCore/commit/7efd5588166dbe14e9ce2355fb0643343fe3d8eb))
+
+- **gamedata**: Load the alliance and Beyond the Horizon tables
+  ([`b46e8ed`](https://github.com/eschnitzler/EmpireCore/commit/b46e8ed43ba24834f9c4215d1a297f44f2df6642))
+
+- **gamedata**: Load the castle and world tables
+  ([`107f91f`](https://github.com/eschnitzler/EmpireCore/commit/107f91f1d6938cba325b236e4c89cc34db5cb9c4))
+
+- **gamedata**: Load the commander and progression tables
+  ([`1f33722`](https://github.com/eschnitzler/EmpireCore/commit/1f33722e9f13bd8d34413dc5db0c63e421e2db26))
+
+- **gamedata**: Load the currency and price tables
+  ([`9ada0c7`](https://github.com/eschnitzler/EmpireCore/commit/9ada0c7b160027b8d14548bc1271c509c3167682))
+
+- **gamedata**: Load the Jade Desert's Palace Fortresses and scorings
+  ([`43912ff`](https://github.com/eschnitzler/EmpireCore/commit/43912ffee16666ac44067e158ef0d2d97d0abca8))
+
+- **gamedata**: Load the special server and season tables
+  ([`8a60d25`](https://github.com/eschnitzler/EmpireCore/commit/8a60d25d9994a5c6197ae04a407e1c29d8047d39))
+
+- **gamedata**: Read a Berimond invasion camp's size
+  ([`ae09fbb`](https://github.com/eschnitzler/EmpireCore/commit/ae09fbb120424a54aa1de8e46f942b1d440969b8))
+
+- **gamedata**: Read each collectable kind's entry as its item class does
+  ([`96f0087`](https://github.com/eschnitzler/EmpireCore/commit/96f00878f87da1ad0cfb96ca432e2e5f810438f5))
+
+- **gamedata**: Regenerate ids for items v790.09
+  ([`ffca37e`](https://github.com/eschnitzler/EmpireCore/commit/ffca37eff221002e0066921b80a4de5c8e5ddf30))
+
+- **messages**: Tell whether the messages sent today reach a daily limit
+  ([`9c60715`](https://github.com/eschnitzler/EmpireCore/commit/9c6071520aec1daa684ba03058f9345a94b0af04))
+
+- **movements**: Travel distance between map objects and the conquest speed cap
+  ([`a018eca`](https://github.com/eschnitzler/EmpireCore/commit/a018eca77f932a0e2c7b8f938c86eda21fb57fc7))
+
+- **player**: Read the level price and the next might rank
+  ([`cd445e3`](https://github.com/eschnitzler/EmpireCore/commit/cd445e3636c0647d5569602743b378625280ed6b))
+
+- **quests**: Type the event reward popups' values
+  ([`1420be8`](https://github.com/eschnitzler/EmpireCore/commit/1420be8e53d8b24d359487ea69ec8cb459cc5503))
+
+- **ranking**: Type the Kingdom's League rank and medal ids and the isle id
+  ([`aba8fa5`](https://github.com/eschnitzler/EmpireCore/commit/aba8fa54911b2cbec453293ab46f24ad1f2383ae))
+
+### Performance Improvements
+
+- **map**: Share equal alliance crest and Berimond blocks across owner records
+  ([`c1d9310`](https://github.com/eschnitzler/EmpireCore/commit/c1d93109d7d47405326227cc20396538cdb408fc))
+
+### Refactoring
+
+- **gamedata**: Give each event camp kind its own typed table
+  ([`b35b46d`](https://github.com/eschnitzler/EmpireCore/commit/b35b46d8b846d4f58f62e79407d59d5b0320156e))
+
+- **gamedata**: Read the tower's loot points with js_int32
+  ([`e9e10c6`](https://github.com/eschnitzler/EmpireCore/commit/e9e10c60d4698180c6caadbd167024aa74df4300))
+
+- **gamedata**: Type the alliance rank lookups and test the empty columns
+  ([`cf50262`](https://github.com/eschnitzler/EmpireCore/commit/cf50262a63fe3ae86b1cc55a44fb94d8996e5952))
+
+- **map**: Re-cite the owner block parsers and pin JSON and profile sharing
+  ([`c1942b6`](https://github.com/eschnitzler/EmpireCore/commit/c1942b6bcb84dd262a53066a580229653ccc0e22))
+
+- **models**: Declare client int() fields as ClientInt
+  ([`283bd5f`](https://github.com/eschnitzler/EmpireCore/commit/283bd5f7103736b0ac04b6e3fd15fdf2fde28e18))
+
+- **protocol**: Name the client int and optional block annotations
+  ([`ae9da5b`](https://github.com/eschnitzler/EmpireCore/commit/ae9da5ba83cdec75f1821a2cdb678b03c281d8f0))
+
+- **protocol**: Read the research and achievement id arrays as IdArray
+  ([`49977d9`](https://github.com/eschnitzler/EmpireCore/commit/49977d98a05bf616aa5d1d9c6ad6e35251303627))
+
+### Testing
+
+- Cover the popup threshold and the reputation booster's items column
+  ([`53deef4`](https://github.com/eschnitzler/EmpireCore/commit/53deef48c79ed0f57791168e2a88ab6f6d476174))
+
+- **gamedata**: Cover the castle tables' cache and season map expansions
+  ([`098c03f`](https://github.com/eschnitzler/EmpireCore/commit/098c03f0ca5252a89dda842dafa05d2121e5db3c))
+
+- **gamedata**: Type the currency table tests for mypy
+  ([`81d513d`](https://github.com/eschnitzler/EmpireCore/commit/81d513d717c7dea92e553ad57e6bf217d10a74c8))
+
+- **map**: Give the made-up gaa replies alliance crest colours the game has
+  ([`447e8e9`](https://github.com/eschnitzler/EmpireCore/commit/447e8e9db21ff6f89da68e18ca32ea6b0f295b5e))
+
+- **protocol**: Cover the shared int, block and id array annotations
+  ([`71ed8d0`](https://github.com/eschnitzler/EmpireCore/commit/71ed8d0e19813e535898c708dec5b9ed6d2c3fec))
+
+### Breaking Changes
+
+- **commanders**: Add_general_xp's currency_id parameter is now xp_item and it raises ValueError for
+  a currency that is no general xp item; it loads the game data to check. set_general_abilities and
+  SelectedAbility.slot_id take a GeneralSlotId, so type checkers reject a plain int slot.
+
+- **events**: GrandTournamentQuestSlot.alliance_quest_id,
+  StartGrandTournamentQuestRequest.alliance_quest_id and the alliance_quest_id parameter of
+  start_grand_tournament_quest, reroll_grand_tournament_quest and skip_grand_tournament_cooldown are
+  typed GrandTournamentQuestId; a type checker wants plain ints wrapped in it.
+
+- **gamedata**: AllianceCrestLayout.BTHJADEBRONZE is now
+  AllianceCrestLayout.BRONZE_JADE_DESERT_CONQUEROR; AllianceCrestLayout.BTHJADEGOLD is now
+  AllianceCrestLayout.GOLD_JADE_DESERT_CONQUEROR; AllianceCrestLayout.BTHJADESILVER is now
+  AllianceCrestLayout.SILVER_JADE_DESERT_CONQUEROR; Building.DECO_NAME_PENDING_L1_4565 is now
+  Building.DECO_EXALTED_SCORPION_TEMPLE_L1_4565; Building.DECO_NAME_PENDING_L1_4566 is now
+  Building.DECO_EXALTED_SCORPION_TEMPLE_L1_4566; Building.DECO_NAME_PENDING_L1_4567 is now
+  Building.DECO_EXALTED_SCORPION_TEMPLE_L1_4567; Building.DECO_NAME_PENDING_L1_4568 is now
+  Building.DECO_EXALTED_KINGS_CRYPT_L1_4568; Building.DECO_NAME_PENDING_L1_4569 is now
+  Building.DECO_EXALTED_KINGS_CRYPT_L1_4569; Building.DECO_NAME_PENDING_L1_4570 is now
+  Building.DECO_EXALTED_KINGS_CRYPT_L1_4570; Building.DECO_NAME_PENDING_L1_4571 is now
+  Building.DECO_EXALTED_SAGAOFTHE_TERROR_BIRD_L1; Building.DECO_NAME_PENDING_L1_4572 is now
+  Building.DECO_EXALTED_THRONEOFTHE_COMMUNITY_L1_4572; Building.DECO_NAME_PENDING_L1_4573 is now
+  Building.DECO_EXALTED_THRONEOFTHE_COMMUNITY_L1_4573; Building.DECO_NAME_PENDING_L1_4574 is now
+  Building.DECO_EXALTED_THRONEOFTHE_COMMUNITY_L1_4574;
+  ConstructionItem.NAMEPENDING_TCI_MATERIALS_G3430_L4_1381 is now
+  ConstructionItem.JADE_HARVEST_HALL_G3430_L4_1381;
+  ConstructionItem.NAMEPENDING_TCI_MATERIALS_G3430_L4_1382 is now
+  ConstructionItem.JADE_HARVEST_HALL_G3430_L4_1382;
+  ConstructionItem.NAMEPENDING_TCI_MATERIALS_G3430_L4_1383 is now
+  ConstructionItem.JADE_HARVEST_HALL_G3430_L4_1383;
+  ConstructionItem.NAMEPENDING_TCI_MATERIALS_G3430_L4_1384 is now
+  ConstructionItem.JADE_HARVEST_HALL_G3430_L4_1384;
+  ConstructionItem.NAMEPENDING_TCI_MATERIALS_G3430_L4_1385 is now
+  ConstructionItem.JADE_HARVEST_HALL_G3430_L4_1385;
+  ConstructionItem.NAMEPENDING_TCI_MATERIALS_G3430_L4_1389 is now
+  ConstructionItem.JADE_HARVEST_HALL_G3430_L4_1389;
+  ConstructionItem.NAMEPENDING_TCI_MATERIALS_G3430_L4_1390 is now
+  ConstructionItem.JADE_HARVEST_HALL_G3430_L4_1390;
+  ConstructionItem.NAMEPENDING_TCI_MATERIALS_G3430_L4_1391 is now
+  ConstructionItem.JADE_HARVEST_HALL_G3430_L4_1391;
+  ConstructionItem.NAMEPENDING_TCI_MATERIALS_G3430_L4_1403 is now
+  ConstructionItem.JADE_EMPEROR_HALL_G3430_L4; Currency.JDS is now Currency.JADE_STONES;
+  CurrencyId.JDS is now CurrencyId.JADE_STONES; Gem.BRONZE_STALWART_HEARTSTONE_514 is now
+  Gem.BRONZE_STALWART_HEARTSTONE; Gem.BRONZE_STALWART_HEARTSTONE_539 is now
+  Gem.BRONZE_CONQUEROR_JADE; Gem.BRONZE_STALWART_HEARTSTONE_551 is now Gem.BRONZE_WARDEN_JADE;
+  Gem.BRONZE_STALWART_HEARTSTONE_563 is now Gem.BRONZE_FORTRESS_BREAKER_JADE;
+  Gem.BRONZE_STALWART_KNIGHTSEAL_517 is now Gem.BRONZE_STALWART_KNIGHTSEAL;
+  Gem.BRONZE_STALWART_KNIGHTSEAL_542 is now Gem.BRONZE_CONQUEROR_WARSEAL;
+  Gem.BRONZE_STALWART_KNIGHTSEAL_554 is now Gem.BRONZE_WARDEN_TALLYBOARD;
+  Gem.BRONZE_STALWART_KNIGHTSEAL_566 is now Gem.BRONZE_FORTRESS_BREAKER_WARSEAL;
+  Gem.BRONZE_STALWART_OATHSHARD_515 is now Gem.BRONZE_STALWART_OATHSHARD;
+  Gem.BRONZE_STALWART_OATHSHARD_540 is now Gem.BRONZE_CONQUEROR_JADEHEART;
+  Gem.BRONZE_STALWART_OATHSHARD_552 is now Gem.BRONZE_WARDEN_JADEHEART;
+  Gem.BRONZE_STALWART_OATHSHARD_564 is now Gem.BRONZE_FORTRESS_BREAKER_JADEHEART;
+  Gem.BRONZE_STALWART_VALORPLATE_516 is now Gem.BRONZE_STALWART_VALORPLATE;
+  Gem.BRONZE_STALWART_VALORPLATE_541 is now Gem.BRONZE_CONQUEROR_SEAL;
+  Gem.BRONZE_STALWART_VALORPLATE_553 is now Gem.BRONZE_WARDEN_ABACUS;
+  Gem.BRONZE_STALWART_VALORPLATE_565 is now Gem.BRONZE_FORTRESS_BREAKER_SEAL;
+  Gem.GOLD_STALWART_HEARTSTONE_522 is now Gem.GOLD_STALWART_HEARTSTONE;
+  Gem.GOLD_STALWART_HEARTSTONE_547 is now Gem.GOLD_CONQUEROR_JADE; Gem.GOLD_STALWART_HEARTSTONE_559
+  is now Gem.GOLD_WARDEN_JADE; Gem.GOLD_STALWART_HEARTSTONE_571 is now
+  Gem.GOLD_FORTRESS_BREAKER_JADE; Gem.GOLD_STALWART_KNIGHTSEAL_525 is now
+  Gem.GOLD_STALWART_KNIGHTSEAL; Gem.GOLD_STALWART_KNIGHTSEAL_550 is now Gem.GOLD_CONQUEROR_WARSEAL;
+  Gem.GOLD_STALWART_KNIGHTSEAL_562 is now Gem.GOLD_WARDEN_TALLYBOARD;
+  Gem.GOLD_STALWART_KNIGHTSEAL_574 is now Gem.GOLD_FORTRESS_BREAKER_WARSEAL;
+  Gem.GOLD_STALWART_OATHSHARD_523 is now Gem.GOLD_STALWART_OATHSHARD;
+  Gem.GOLD_STALWART_OATHSHARD_548 is now Gem.GOLD_CONQUEROR_JADEHEART;
+  Gem.GOLD_STALWART_OATHSHARD_560 is now Gem.GOLD_WARDEN_JADEHEART; Gem.GOLD_STALWART_OATHSHARD_572
+  is now Gem.GOLD_FORTRESS_BREAKER_JADEHEART; Gem.GOLD_STALWART_VALORPLATE_524 is now
+  Gem.GOLD_STALWART_VALORPLATE; Gem.GOLD_STALWART_VALORPLATE_549 is now Gem.GOLD_CONQUEROR_SEAL;
+  Gem.GOLD_STALWART_VALORPLATE_561 is now Gem.GOLD_WARDEN_ABACUS; Gem.GOLD_STALWART_VALORPLATE_573
+  is now Gem.GOLD_FORTRESS_BREAKER_SEAL; Gem.SILVER_STALWART_HEARTSTONE_518 is now
+  Gem.SILVER_STALWART_HEARTSTONE; Gem.SILVER_STALWART_HEARTSTONE_543 is now
+  Gem.SILVER_CONQUEROR_JADE; Gem.SILVER_STALWART_HEARTSTONE_555 is now Gem.SILVER_WARDEN_JADE;
+  Gem.SILVER_STALWART_HEARTSTONE_567 is now Gem.SILVER_FORTRESS_BREAKER_JADE;
+  Gem.SILVER_STALWART_KNIGHTSEAL_521 is now Gem.SILVER_STALWART_KNIGHTSEAL;
+  Gem.SILVER_STALWART_KNIGHTSEAL_546 is now Gem.SILVER_CONQUEROR_WARSEAL;
+  Gem.SILVER_STALWART_KNIGHTSEAL_558 is now Gem.SILVER_WARDEN_TALLYBOARD;
+  Gem.SILVER_STALWART_KNIGHTSEAL_570 is now Gem.SILVER_FORTRESS_BREAKER_WARSEAL;
+  Gem.SILVER_STALWART_OATHSHARD_519 is now Gem.SILVER_STALWART_OATHSHARD;
+  Gem.SILVER_STALWART_OATHSHARD_544 is now Gem.SILVER_CONQUEROR_JADEHEART;
+  Gem.SILVER_STALWART_OATHSHARD_556 is now Gem.SILVER_WARDEN_JADEHEART;
+  Gem.SILVER_STALWART_OATHSHARD_568 is now Gem.SILVER_FORTRESS_BREAKER_JADEHEART;
+  Gem.SILVER_STALWART_VALORPLATE_520 is now Gem.SILVER_STALWART_VALORPLATE;
+  Gem.SILVER_STALWART_VALORPLATE_545 is now Gem.SILVER_CONQUEROR_SEAL;
+  Gem.SILVER_STALWART_VALORPLATE_557 is now Gem.SILVER_WARDEN_ABACUS;
+  Gem.SILVER_STALWART_VALORPLATE_569 is now Gem.SILVER_FORTRESS_BREAKER_SEAL;
+  Tool.BEYOND_THE_HORIZON_BANNER_USA_1307 is now Tool.JADE_WAR_BANNER1;
+  Tool.BEYOND_THE_HORIZON_BANNER_USA_1308 is now Tool.JADE_WAR_BANNER2;
+  Tool.BEYOND_THE_HORIZON_BANNER_USA_1309 is now Tool.JADE_WAR_BANNER3;
+  Tool.BEYOND_THE_HORIZON_LADDER_1298 is now Tool.JADE_LADDER1; Tool.BEYOND_THE_HORIZON_LADDER_1299
+  is now Tool.JADE_LADDER2; Tool.BEYOND_THE_HORIZON_LADDER_1300 is now Tool.JADE_LADDER3;
+  Tool.BEYOND_THE_HORIZON_RAM_1301 is now Tool.JADE_RAM1; Tool.BEYOND_THE_HORIZON_RAM_1302 is now
+  Tool.JADE_RAM2; Tool.BEYOND_THE_HORIZON_RAM_1303 is now Tool.JADE_RAM3;
+  Tool.BEYOND_THE_HORIZON_SHIELDS_1304 is now Tool.JADE_SHIELD1;
+  Tool.BEYOND_THE_HORIZON_SHIELDS_1305 is now Tool.JADE_SHIELD2;
+  Tool.BEYOND_THE_HORIZON_SHIELDS_1306 is now Tool.JADE_SHIELD3;
+  Tool.BEYOND_THE_HORIZON_WARHORN_1310 is now Tool.JADE_IDOL1; Tool.BEYOND_THE_HORIZON_WARHORN_1311
+  is now Tool.JADE_IDOL2; Tool.BEYOND_THE_HORIZON_WARHORN_1312 is now Tool.JADE_IDOL3.
+
+- **gamedata**: Collectable.value is None for boosters, skip discounts, alliance gifts, enchanted
+  equipment and the kinds the client never reads. Read percent, duration_seconds, enchantment_level,
+  or item (an AllianceGiftType for an alliance gift) instead. A plain booster sent as a list no
+  longer yields a duration, and a bare enchanted equipment id reads as item.
+
+- **gamedata**: GameData.camps, CAMP_TABLES, BERIMOND_INVASION_CAMP_TABLE and NpcCampDefence are
+  removed. Use GameData.nomad_camps, samurai_camps, berimond_invasion_camps (or
+  berimond_invasion_camp) and alliance_invasion_camps, whose rows are InvasionCampDef,
+  BerimondInvasionCampDef and AllianceInvasionCampDef (all EventCampDef). event_camp_defense(table,
+  victories, faction_id=...) is now event_camp_defense(camp) and never returns None. A camp row's
+  defense_unit_ids is defense_units (typed Unit ids), cool_down is cooldown_seconds, and
+  def_strength, defense_tool_ids, commander_id, guards, unit_wall_count and dungeon_level are gone
+  from the nomad, samurai and Berimond rows. Berimond rows need a factionInvasionCampID to load.
+  wall_bonus and gate_bonus on the nomad, samurai and Berimond rows are int, as the client parses
+  them, no longer float, and berimond_invasion_camp returns a BerimondInvasionCampDef.
+
+- **map**: OwnerFaction, AllianceEmblem and AllianceCrest are frozen: assigning a field raises a
+  ValidationError, and equal blocks read from owner records may be the same instance; use
+  model_copy(update=...) for a changed copy. AllianceCrest.color_ids is a tuple, not a list, so it
+  no longer compares equal to a list.
+
+
 ## v0.66.0 (2026-11-25)
 
 ### Bug Fixes
