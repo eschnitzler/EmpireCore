@@ -13,11 +13,18 @@ from typing import TYPE_CHECKING, NewType
 
 from pydantic import Field, field_validator, model_validator
 
-from empire_core.enums import AllianceRank, AllianceRight, CollectableKind, HelpType, HorizonPhaseTriggerType
+from empire_core.enums import (
+    AllianceRank,
+    AllianceRight,
+    CollectableKind,
+    GrandTournamentQuestType,
+    HelpType,
+    HorizonPhaseTriggerType,
+)
 from empire_core.protocol.js import js_int32, js_parse_float, js_parse_int, js_truthy
 
 from .collectables import Collectable
-from .lenient import GameDataId
+from .lenient import GameDataId, GameDataKey
 from .models import _parse_int_or_default, _Row
 from .tables import HorizonScoringId, RewardId, _client_bool, _text, row_id
 
@@ -225,7 +232,9 @@ class GrandTournamentQuestDef(_Row):
         validation_alias="questID", default=-1, description="The quest whose conditions it plays; -1 for none"
     )
     reward_points: int = Field(validation_alias="rewardPoints", default=0, description="Points it gives")
-    quest_type: str = Field(validation_alias="questType", description="What it asks for, with a capital first letter")
+    quest_type: GameDataKey[GrandTournamentQuestType] = Field(
+        validation_alias="questType", description="What it asks for; a type the library does not know stays a string"
+    )
     cancel_cost_rubies: int = Field(validation_alias="cancelCostC2", default=199, description="Rubies to cancel it")
     event_id: GameDataId["Event"] = Field(
         validation_alias="eventID", default=-1, description="The event it belongs to; -1 for none named"

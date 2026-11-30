@@ -9,7 +9,14 @@ import pytest
 
 from empire_core.alliance.models.diplomacy import AllianceDonation
 from empire_core.alliance.models.info import AllianceInfo
-from empire_core.enums import AllianceRank, AllianceRight, CollectableKind, HelpType, HorizonPhaseTriggerType
+from empire_core.enums import (
+    AllianceRank,
+    AllianceRight,
+    CollectableKind,
+    GrandTournamentQuestType,
+    HelpType,
+    HorizonPhaseTriggerType,
+)
 from empire_core.events.status_models import GrandTournamentQuestSlot
 from empire_core.gamedata import (
     AllianceTowerId,
@@ -139,7 +146,7 @@ def test_grand_tournament_quests(data):
 
     assert (quest.quest, quest.quest_type, quest.duration_seconds) == (
         QuestId.SPEND_CURRENCY1,
-        "SpendCurrenciesOrResources",
+        GrandTournamentQuestType.SPEND_CURRENCIES_OR_RESOURCES,
         3600,
     )
     assert (quest.reward_points, quest.cancel_cost_rubies, quest.event_id) == (50, 199, -1)
@@ -151,6 +158,20 @@ def test_grand_tournament_quest_defaults():
     ).grand_tournament_quests[GrandTournamentQuestId(7)]
 
     assert (quest.quest, quest.cancel_cost_rubies, quest.event_id, quest.quest_type) == (-1, 199, -1, "X")
+
+
+def test_a_lower_case_quest_type_reads_as_its_member():
+    quest = GameData.parse(
+        "790.06", {"allianceQuests": [{"allianceQuestID": "7", "questType": "killWallUnitsAny"}]}
+    ).grand_tournament_quests[GrandTournamentQuestId(7)]
+
+    assert quest.quest_type is GrandTournamentQuestType.KILL_WALL_UNITS_ANY
+
+
+def test_every_real_quest_type_is_known(data):
+    assert all(
+        isinstance(quest.quest_type, GrandTournamentQuestType) for quest in data.grand_tournament_quests.values()
+    )
 
 
 def test_a_grand_tournament_quest_without_a_type_is_left_out(caplog):
