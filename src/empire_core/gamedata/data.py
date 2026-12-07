@@ -40,6 +40,7 @@ from empire_core.enums import (
     HelpType,
     Kingdom,
     MessageType,
+    MysteryBoxKey,
     Rareness,
     RerollType,
     UnitRole,
@@ -125,6 +126,7 @@ from .tables import (
     DifficultyTypeDef,
     DonationItemDef,
     DonationItemId,
+    DonationRewardSetId,
     DonationSettingDef,
     DonationSettingId,
     EquipmentGroupDef,
@@ -284,6 +286,48 @@ from .tables_equipment import (
     is_equipment_column,
     max_enchanter_level,
     star_rating,
+)
+from .tables_events import (
+    AffluenceWheelRewardSetDef,
+    AffluenceWheelRewardSetId,
+    AffluenceWheelWinClassDef,
+    AffluenceWheelWinClassId,
+    ArtifactDef,
+    ArtifactId,
+    ArtifactLeagueDef,
+    ArtifactLeagueId,
+    CollectorEventOptionDef,
+    CollectorEventOptionId,
+    CollectorEventRewardDef,
+    CollectorEventRewardId,
+    DisassemblingTombolaEntryDef,
+    DisassemblingTombolaEntryId,
+    DisassemblingTombolaId,
+    DonationRewardDef,
+    DonationRewardId,
+    DonationTypeDef,
+    DonationTypeId,
+    EventDifficultyEffectDef,
+    EventDifficultyEffectId,
+    EventDifficultyScalingDef,
+    EventSkinDef,
+    EventSkinId,
+    FortuneTellerClassDef,
+    FortuneTellerClassId,
+    GrandNobilityPrizeQuestDef,
+    GrandNobilityPrizeQuestId,
+    LootBoxDraw,
+    LootBoxKeyTombolaEntryDef,
+    LootBoxKeyTombolaEntryId,
+    LootBoxTombolaEntryDef,
+    LootBoxTombolaEntryId,
+    PointEventQuestDef,
+    PointEventQuestId,
+    PointEventTypeDef,
+    PointEventTypeId,
+    ScoreCondition,
+    is_point_event_quest_column,
+    is_score_condition_column,
 )
 from .tables_progress import (
     GeneralAbilityEffectDef,
@@ -533,6 +577,25 @@ _CACHED_MODELS = (
     RaidBossLevelDef,
     RaidBossStageDef,
     *EQUIPMENT_MODELS,
+    EventDifficultyScalingDef,
+    EventDifficultyEffectDef,
+    EventSkinDef,
+    FortuneTellerClassDef,
+    AffluenceWheelWinClassDef,
+    AffluenceWheelRewardSetDef,
+    CollectorEventOptionDef,
+    CollectorEventRewardDef,
+    DonationTypeDef,
+    DonationRewardDef,
+    ArtifactDef,
+    ArtifactLeagueDef,
+    PointEventTypeDef,
+    PointEventQuestDef,
+    GrandNobilityPrizeQuestDef,
+    LootBoxTombolaEntryDef,
+    LootBoxKeyTombolaEntryDef,
+    DisassemblingTombolaEntryDef,
+    ScoreCondition,
 )
 """Every row model the cache stores; the fingerprint covers each one's fields."""
 
@@ -886,6 +949,32 @@ _TABLES: dict[str, _TableSource] = {
     "relic_power_ratings": _TableSource("relicEffectPowerRatings", RelicPowerRatingDef, "rating_id"),
     "relic_power_distributions": _TableSource("relicPowerDistributions", RelicPowerDistributionDef, "power"),
     "relic_enchanter_levels": _TableSource("relicEnchanters", RelicEnchanterDef, "level"),
+    "event_difficulty_scalings": _TableSource("eventAutoScalings", EventDifficultyScalingDef, "difficulty_id"),
+    "event_difficulty_effects": _TableSource("eventAutoScalingLordEffects", EventDifficultyEffectDef, "effect_row_id"),
+    "event_skins": _TableSource("eventSkins", EventSkinDef, "skin_id"),
+    "fortune_teller_classes": _TableSource("fortuneTellerClasses", FortuneTellerClassDef, "class_id"),
+    "affluence_wheel_win_classes": _TableSource("saleDaysLuckyWheelClasses", AffluenceWheelWinClassDef, "win_class_id"),
+    "affluence_wheel_reward_sets": _TableSource(
+        "saleDaysLuckyWheelRewardSets", AffluenceWheelRewardSetDef, "reward_set_id"
+    ),
+    "collector_event_options": _TableSource("collectorEventOptions", CollectorEventOptionDef, "option_id"),
+    "collector_event_rewards": _TableSource("collectorEventRewards", CollectorEventRewardDef, "reward_row_id"),
+    "donation_types": _TableSource("donationTypes", DonationTypeDef, "donation_type_id"),
+    "donation_rewards": _TableSource("donationRewards", DonationRewardDef, "donation_reward_id"),
+    "artifacts": _TableSource("artifacts", ArtifactDef, "artifact_id"),
+    "artifact_leagues": _TableSource("artifactsLeagues", ArtifactLeagueDef, "league_id"),
+    "point_event_types": _TableSource("pointeventtypes", PointEventTypeDef, "point_event_type_id"),
+    "point_event_quests": _TableSource(
+        "pointeventquests", PointEventQuestDef, "quest_id", reads=is_point_event_quest_column
+    ),
+    "grand_nobility_prize_quests": _TableSource(
+        "longtermpointeventquests", GrandNobilityPrizeQuestDef, "quest_id", reads=is_score_condition_column
+    ),
+    "loot_box_tombolas": _TableSource("lootBoxTombolas", LootBoxTombolaEntryDef, "entry_id"),
+    "loot_box_key_tombolas": _TableSource("lootBoxKeyTombolas", LootBoxKeyTombolaEntryDef, "entry_id"),
+    "disassembling_tombolas": _TableSource(
+        "constructionItemDisassemblingTombolas", DisassemblingTombolaEntryDef, "entry_id"
+    ),
 }
 """The GameData tables read lazily, by attribute name: each a :class:`Table` built from these rows."""
 
@@ -2003,6 +2092,100 @@ class GameData(EmpireModel):
         """The relic enchanter's highest level; 0 without levels."""
         return max_enchanter_level(self.relic_enchanter_levels)
 
+    @cached_property
+    def event_difficulty_scalings(self) -> Table[EventDifficultyId, EventDifficultyScalingDef]:
+        """How hard each event difficulty makes the defenders (``eventAutoScalings``), by difficulty id."""
+        return self._table("event_difficulty_scalings")
+
+    @cached_property
+    def event_difficulty_effects(self) -> Table[EventDifficultyEffectId, EventDifficultyEffectDef]:
+        """The difficulties' commander effects (``eventAutoScalingLordEffects``); :meth:`difficulty_effects` lists
+        one's."""
+        return self._table("event_difficulty_effects")
+
+    @cached_property
+    def event_skins(self) -> Table[EventSkinId, EventSkinDef]:
+        """The seasonal looks of the game (``eventSkins``), by the skin id an event skin event names."""
+        return self._table("event_skins")
+
+    @cached_property
+    def fortune_teller_classes(self) -> Table[FortuneTellerClassId, FortuneTellerClassDef]:
+        """The fortune teller's readings (``fortuneTellerClasses``), by the try of the day they price."""
+        return self._table("fortune_teller_classes")
+
+    @cached_property
+    def affluence_wheel_win_classes(self) -> Table[AffluenceWheelWinClassId, AffluenceWheelWinClassDef]:
+        """The Wheel of Unimaginable Affluence's win classes (``saleDaysLuckyWheelClasses``), by win class."""
+        return self._table("affluence_wheel_win_classes")
+
+    @cached_property
+    def affluence_wheel_reward_sets(self) -> Table[AffluenceWheelRewardSetId, AffluenceWheelRewardSetDef]:
+        """The Wheel of Unimaginable Affluence's jackpot sets (``saleDaysLuckyWheelRewardSets``), by set."""
+        return self._table("affluence_wheel_reward_sets")
+
+    @cached_property
+    def collector_event_options(self) -> Table[CollectorEventOptionId, CollectorEventOptionDef]:
+        """The collector event's runs (``collectorEventOptions``), by run id."""
+        return self._table("collector_event_options")
+
+    @cached_property
+    def collector_event_rewards(self) -> Table[CollectorEventRewardId, CollectorEventRewardDef]:
+        """The collector event's reward steps (``collectorEventRewards``); :meth:`collector_event_reward_steps`
+        lists a run's."""
+        return self._table("collector_event_rewards")
+
+    @cached_property
+    def donation_types(self) -> Table[DonationTypeId, DonationTypeDef]:
+        """The Imperial Patronage's point types (``donationTypes``), by type id."""
+        return self._table("donation_types")
+
+    @cached_property
+    def donation_rewards(self) -> Table[DonationRewardId, DonationRewardDef]:
+        """The Imperial Patronage's reward steps (``donationRewards``); :meth:`donation_reward_steps` lists a set's."""
+        return self._table("donation_rewards")
+
+    @cached_property
+    def artifacts(self) -> Table[ArtifactId, ArtifactDef]:
+        """The Traveling Knights' artifacts (``artifacts``), by artifact id."""
+        return self._table("artifacts")
+
+    @cached_property
+    def artifact_leagues(self) -> Table[ArtifactLeagueId, ArtifactLeagueDef]:
+        """The Traveling Knights' leagues (``artifactsLeagues``), by the league id an event's ``ALID`` names."""
+        return self._table("artifact_leagues")
+
+    @cached_property
+    def point_event_types(self) -> Table[PointEventTypeId, PointEventTypeDef]:
+        """The point events' quest lists (``pointeventtypes``), by the type an event's ``PET`` names."""
+        return self._table("point_event_types")
+
+    @cached_property
+    def point_event_quests(self) -> Table[PointEventQuestId, PointEventQuestDef]:
+        """The point events' scoring (``pointeventquests``); :meth:`point_event_quest` finds an event's."""
+        return self._table("point_event_quests")
+
+    @cached_property
+    def grand_nobility_prize_quests(self) -> Table[GrandNobilityPrizeQuestId, GrandNobilityPrizeQuestDef]:
+        """The Grand Nobility Prize's scoring (``longtermpointeventquests``); :meth:`grand_nobility_prize_conditions`
+        groups a league's."""
+        return self._table("grand_nobility_prize_quests")
+
+    @cached_property
+    def loot_box_tombolas(self) -> Table[LootBoxTombolaEntryId, LootBoxTombolaEntryDef]:
+        """The mystery boxes' draws (``lootBoxTombolas``) by entry; :meth:`loot_box_draws` lists a box's."""
+        return self._table("loot_box_tombolas")
+
+    @cached_property
+    def loot_box_key_tombolas(self) -> Table[LootBoxKeyTombolaEntryId, LootBoxKeyTombolaEntryDef]:
+        """The mystery boxes' key draws (``lootBoxKeyTombolas``) by entry; :meth:`loot_box_key_chances` sums a box's."""
+        return self._table("loot_box_key_tombolas")
+
+    @cached_property
+    def disassembling_tombolas(self) -> Table[DisassemblingTombolaEntryId, DisassemblingTombolaEntryDef]:
+        """The construction item disassembling draws (``constructionItemDisassemblingTombolas``) by row id;
+        :meth:`disassembling_tombola` lists a tombola's."""
+        return self._table("disassembling_tombolas")
+
     # ------------------------------------------------------------------
     # Lookups
     # ------------------------------------------------------------------
@@ -2748,6 +2931,130 @@ class GameData(EmpireModel):
             [r for r in self.tools.values() if r.tool_type == tool_type and (level is None or r.level == level)],
             lambda r: r.wod_id,
         )
+
+    def difficulty_effects(self, difficulty_id: EventDifficultyId) -> tuple[EventDifficultyEffectDef, ...]:
+        """
+        The effects a difficulty gives the event's castellan and commander, in table order.
+
+        Client: ``CastleEventDifficultyScalingData.getDifficultyEffectsByDifficultyID`` (split.js line 718221)
+        """
+        return tuple(row for row in self.event_difficulty_effects.values() if row.difficulty_id == difficulty_id)
+
+    def collector_event_reward_steps(self, option_id: CollectorEventOptionId) -> tuple[CollectorEventRewardDef, ...]:
+        """
+        A collector event run's reward steps, fewest currency first; none for a run the data lacks.
+
+        Client: ``CastleCollectorEventData`` (split.js line 668603), ``CollectEventInfoVO.addCollectEventRewardVO``
+        (split.js line 668914)
+        """
+        if option_id not in self.collector_event_options:
+            return ()
+        steps = [row for row in self.collector_event_rewards.values() if row.option_id == option_id]
+        return tuple(sorted(steps, key=lambda row: row.min_currency_amount))
+
+    def donation_reward_steps(
+        self, reward_set_id: DonationRewardSetId, donation_type_id: DonationTypeId
+    ) -> tuple[DonationRewardDef, ...]:
+        """
+        An Imperial Patronage reward set's steps for one point type, in table order.
+
+        Client: ``CastleDonationEventData.getRewardVOs_By_RewardSetID_And_PointTypeID`` (split.js line 303445)
+        """
+        return tuple(
+            row
+            for row in self.donation_rewards.values()
+            if row.reward_set_id == reward_set_id and row.donation_type_id == donation_type_id
+        )
+
+    def point_event_quest(
+        self, point_event_type: PointEventTypeId, league_id: LeagueType | int, sub_type: int = 0
+    ) -> PointEventQuestDef:
+        """
+        A point event's scoring for a league and sub type: the first of its type's quests that fits both.
+
+        Raises:
+            KeyError: The type has no quests, or none fits, where the client throws
+
+        Client: ``APointEventTypeScoreEventVO.parseAdditionalXmlFromRoot`` (split.js line 309911)
+        """
+        quest_ids = (
+            self.point_event_types[point_event_type].quest_ids if point_event_type in self.point_event_types else ()
+        )
+        for quest_id in quest_ids:
+            quest = None if quest_id is None else self.point_event_quests.get(quest_id)
+            if quest is not None and quest.league_type_id == league_id and quest.sub_type == sub_type:
+                return quest
+        raise KeyError(f"no point event quest of type {point_event_type} for league {league_id}, sub type {sub_type}")
+
+    def grand_nobility_prize_conditions(
+        self, league_id: LeagueType | int
+    ) -> dict[GameDataId["Event"], tuple[ScoreCondition, ...]]:
+        """
+        What scores in each event of the Grand Nobility Prize for a league: of two rows for one event, the last.
+
+        Client: ``LongTermPointEventEventVO.parseAdditionalXmlFromRoot`` and ``parseLongTermPointEventQuest``
+        (split.js lines 597368, 597394)
+        """
+        return {
+            row.event_id: row.conditions
+            for row in self.grand_nobility_prize_quests.values()
+            if row.league_type_id == league_id and row.event_id is not None
+        }
+
+    def loot_box_draws(self, loot_box_id: GameDataId["LootBox"], key: MysteryBoxKey) -> tuple[LootBoxDraw, ...]:
+        """
+        A mystery box's draws when opened with ``key`` and the chance of each, as its info dialog lists them: a
+        better key leaves out the lesser rarities.
+
+        Raises:
+            KeyError: The box is not in the data
+            ValueError: The draws it keeps have no shares, where the client shows no number
+
+        Client: ``MysteryBoxInfoDialog.dataList`` and ``selectKey`` (split.js lines 454168, 454264)
+        """
+        tombola_id = self.loot_boxes[loot_box_id].tombola_id
+        drawn = [
+            row for row in self.loot_box_tombolas.values() if row.tombola_id == tombola_id and row.is_drawn_with(key)
+        ]
+        total = sum(row.shares for row in drawn)
+        if drawn and not total:
+            raise ValueError(f"loot box {loot_box_id}'s draws with {key!r} have no shares")
+        return tuple(
+            LootBoxDraw(entry=row, rewards=self.reward_list(row.reward_ids), chance_percent=row.shares / total * 100)
+            for row in drawn
+        )
+
+    def loot_box_key_chances(self, loot_box_id: GameDataId["LootBox"]) -> dict[MysteryBoxKey, float]:
+        """
+        The chance, in percent, that opening a mystery box adds a rare, an epic or a legendary key.
+
+        Raises:
+            KeyError: The box is not in the data
+            ValueError: Its key draws have no shares, where the client shows no number
+
+        Client: ``MysteryBoxInfoDialog.updateKeyToolTip`` (split.js line 454102)
+        """
+        tombola_id = self.loot_boxes[loot_box_id].key_tombola_id
+        rows = [row for row in self.loot_box_key_tombolas.values() if row.tombola_id == tombola_id]
+        total = sum(row.shares for row in rows)
+        if not total:
+            raise ValueError(f"loot box {loot_box_id}'s key draws have no shares")
+        return {
+            key: sum(row.shares for row in rows if keys(row) > 0) / total * 100
+            for key, keys in (
+                (MysteryBoxKey.RARE, lambda row: row.rare_keys),
+                (MysteryBoxKey.EPIC, lambda row: row.epic_keys),
+                (MysteryBoxKey.LEGENDARY, lambda row: row.legendary_keys),
+            )
+        }
+
+    def disassembling_tombola(self, tombola_id: DisassemblingTombolaId) -> tuple[DisassemblingTombolaEntryDef, ...]:
+        """
+        A construction item disassembling tombola's draws, in table order.
+
+        Client: ``ConstructionItemData.getDisassemblingTobola`` (split.js line 121003)
+        """
+        return tuple(row for row in self.disassembling_tombolas.values() if row.tombola_id == tombola_id)
 
     # ------------------------------------------------------------------
     # Construction

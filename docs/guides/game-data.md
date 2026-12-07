@@ -128,6 +128,20 @@ names, `equipment_sets` by `EquipmentSetId` (`reached(worn)` lists what a set gr
 `resolve_relic_effect(id)` gives the effect one grants), `relic_effect_lists`, `relic_blueprints`,
 `relic_power_ratings` (`relic_star_rating(power)` counts a bonus's stars),
 `relic_power_distributions` and `relic_enchanter_levels`.
+
+The event minigames and scaling: `event_difficulty_scalings` by `EventDifficultyId` and
+`event_difficulty_effects` (`difficulty_effects(difficulty_id)` lists a difficulty's); `event_skins`;
+`fortune_teller_classes`; the Wheel of Unimaginable Affluence's `affluence_wheel_win_classes` and
+`affluence_wheel_reward_sets`; the collector event's `collector_event_options` and
+`collector_event_rewards` (`collector_event_reward_steps(option_id)`); the Imperial Patronage's
+`donation_types` and `donation_rewards` (`donation_reward_steps(reward_set_id, donation_type_id)`); the
+Traveling Knights' `artifacts` and `artifact_leagues`; the point events' `point_event_types` and
+`point_event_quests` (`point_event_quest(point_event_type, league_id)`); the Grand Nobility Prize's
+`grand_nobility_prize_quests` (`grand_nobility_prize_conditions(league_id)`); and the tombolas:
+`loot_box_tombolas` and `loot_box_key_tombolas` (`loot_box_draws(loot_box_id, key)` gives a mystery
+box's draws and chances for a `MysteryBoxKey`, `loot_box_key_chances(loot_box_id)` its key chances) and
+`disassembling_tombolas` (`disassembling_tombola(tombola_id)`).
+
 `raw("bossdungeons")` returns a table that is not modeled yet, exactly as the
 items file has it.
 

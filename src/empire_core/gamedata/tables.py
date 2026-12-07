@@ -145,6 +145,17 @@ describes."""
 TrainingProgramId = NewType("TrainingProgramId", int)
 """The id of an ``officersSchoolEffects`` row, a training program that :attr:`GameData.training_programs` describes."""
 
+DonationRewardSetId = NewType("DonationRewardSetId", int)
+"""The reward set an Imperial Patronage run's settings name: which :attr:`GameData.donation_rewards` rows it gives.
+Not a ``rewards`` row."""
+
+LootBoxTombolaId = NewType("LootBoxTombolaId", int)
+"""A mystery box's tombola: which :attr:`GameData.loot_box_tombolas` rows it draws from. Not a row of its own."""
+
+LootBoxKeyTombolaId = NewType("LootBoxKeyTombolaId", int)
+"""A mystery box's key tombola: which :attr:`GameData.loot_box_key_tombolas` rows its keys draw from. Not a row of its
+own."""
+
 EventDifficultyId = NewType("EventDifficultyId", int)
 """The id of an ``eventAutoScalingDifficulties`` row, an event difficulty that :attr:`GameData.event_difficulties`
 describes."""
@@ -803,7 +814,7 @@ class LootBoxDef(_Row):
     """
     A loot box.
 
-    Client: ``LootBoxVO.parseXML`` (bundle line 112502)
+    Client: ``LootBoxVO.parseXML`` (split.js line 578119)
     """
 
     loot_box_id: GameDataId["LootBox"] = Field(validation_alias="lootBoxID", description="The loot box")
@@ -811,14 +822,14 @@ class LootBoxDef(_Row):
     loot_box_type_id: GameDataId["LootBoxType"] = Field(
         validation_alias="lootBoxTypeID", default=0, description="Its type"
     )
-    tombola_id: int = Field(
+    tombola_id: LootBoxTombolaId = Field(
         validation_alias="lootBoxTombolaID",
-        default=0,
+        default=LootBoxTombolaId(0),
         description="The tombola it draws from",
     )
-    key_tombola_id: int = Field(
+    key_tombola_id: LootBoxKeyTombolaId = Field(
         validation_alias="lootBoxKeyTombolaID",
-        default=0,
+        default=LootBoxKeyTombolaId(0),
         description="The tombola its keys draw from",
     )
     rarity: int = Field(default=0, description="Rarity")
@@ -2749,15 +2760,17 @@ class DonationSettingDef(_Row):
     The items and rewards are named by set: the ``donationItems`` rows and the ``donationRewards`` rows that
     share the set id.
 
-    Client: ``DonationSettingVO.parseXmlNode`` (bundle line 111773), keyed by id in
-    ``CastleDonationEventData.parseXml`` (bundle line 58833)
+    Client: ``DonationSettingVO.parseXmlNode`` (split.js line 575600), keyed by id in
+    ``CastleDonationEventData.parseXml`` (split.js line 303384)
     """
 
     setting_id: DonationSettingId = Field(validation_alias="donationSettingID", description="The settings")
     item_set_id: int = Field(
         validation_alias="donationItemSetID", default=-1, description="The set of donation items it takes"
     )
-    reward_set_id: int = Field(validation_alias="rewardSetID", default=-1, description="The set of rewards it gives")
+    reward_set_id: DonationRewardSetId = Field(
+        validation_alias="rewardSetID", default=DonationRewardSetId(-1), description="The set of rewards it gives"
+    )
 
     @field_validator("setting_id", mode="before")
     @classmethod
@@ -2767,7 +2780,11 @@ class DonationSettingDef(_Row):
     @field_validator("item_set_id", "reward_set_id", mode="before")
     @classmethod
     def _int_column(cls, value: object) -> int:
-        return _parse_int_or_default(value, -1)
+        # int(getIntAttribute(key, row, -1)): NaN reads as 0
+        if js_falsy(value):
+            return -1
+        parsed = js_parse_int(value)
+        return 0 if parsed is None else parsed
 
 
 class TrainingProgramDef(_Row):
@@ -3790,6 +3807,7 @@ __all__ = [
     "DonationItemId",
     "DonationSettingDef",
     "DonationSettingId",
+    "DonationRewardSetId",
     "EventDifficultyDef",
     "EventDifficultyId",
     "GachaDef",
@@ -3832,6 +3850,8 @@ __all__ = [
     "EquipmentGroupDef",
     "EventDef",
     "LootBoxDef",
+    "LootBoxKeyTombolaId",
+    "LootBoxTombolaId",
     "LootBoxTypeDef",
     "GeneralRarityDef",
     "GeneralsHubCharacterDef",

@@ -368,6 +368,21 @@ class RerollType(str, Enum):
     CHARGE_CAMP_EFFECT = "chargeEffect"
 
 
+class LootBoxRewardCategory(str, Enum):
+    """
+    A mystery box draw's rarity: a ``lootBoxTombolas`` row's ``rewardCategory``, 1 to 4 named as the client names
+    them. A better key leaves out the draws of the lesser rarities.
+
+    Client: ``LootBoxTombolaVO.parseXML`` (split.js line 577995), ``MysteryBoxInfoDialog.dataList`` (split.js line
+    454168)
+    """
+
+    COMMON = "Common"
+    RARE = "Rare"
+    EPIC = "Epic"
+    LEGENDARY = "Legendary"
+
+
 class GrandTournamentQuestType(str, Enum):
     """
     What a Grand Tournament quest asks for: an ``allianceQuests`` row's ``questType`` with its first letter
