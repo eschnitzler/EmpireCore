@@ -95,6 +95,14 @@ class TestReroll:
             client.attack.reroll_alien_camp(10, 20)
         assert conn(client).requested == []
 
+    def test_a_price_row_without_rubies_is_not_quoted(self):
+        client = reroll_client()
+        client.game_data = GameData.parse("test", {"rerollCosts": [{"id": "1", "type": "alien", "rerollCount": "1"}]})
+
+        with pytest.raises(ValueError, match="an alien camp reroll costs rubies"):
+            client.attack.reroll_alien_camp(10, 20)
+        assert conn(client).requested == []
+
 
 class TestHiddenCamps:
     def test_the_push_reaches_the_callbacks(self):

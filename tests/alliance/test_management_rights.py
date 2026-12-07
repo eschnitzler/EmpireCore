@@ -114,6 +114,18 @@ def test_an_unreadable_member_rank_may_not_be_changed():
     assert conn(client).requested == []
 
 
+def test_an_unreadable_own_rank_is_the_clients_minus_one():
+    # int(-1) of gal's R passes hasRight for every right, but -1 is not the leader
+    client = echoing("akm", own_rank=-1)
+    client.alliance.kick_member(7002)
+    assert conn(client).request_payloads == [("akm", {"PID": 7002})]
+
+    client = manager_client(own_rank=-1)
+    with pytest.raises(CommandError):
+        client.alliance.set_rank(7003, AllianceRank.LEADER)
+    assert conn(client).requested == []
+
+
 @CALLS
 def test_someone_outside_your_alliance_is_refused_unsent(call):
     client = manager_client()
