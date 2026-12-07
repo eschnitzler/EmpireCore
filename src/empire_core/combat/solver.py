@@ -91,14 +91,15 @@ class FillOptions(EmpireModel):
 
         Client: ``AFillWaveStrategy.createFilteredInventory`` (bundle line 101383)
         """
-        allowed: dict[str, bool] = {
+        allowed: dict[ToolCategory, bool] = {
             ToolCategory.BASIC: self.allow_basic_tools,
             ToolCategory.PREMIUM: self.allow_premium_tools,
             ToolCategory.ELITE: self.allow_elite_tools,
             ToolCategory.EVENT: self.allow_event_tools,
             ToolCategory.COMBO: self.allow_combo_tools,
         }
-        return not tool.tool_category or allowed.get(tool.tool_category, False)
+        category = tool.tool_category
+        return not category or (isinstance(category, ToolCategory) and allowed[category])
 
 
 class Inventory:

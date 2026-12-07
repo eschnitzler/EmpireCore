@@ -41,9 +41,10 @@ class ToolCategory(str, Enum):
 
 class BuildingGroup(str, Enum):
     """
-    The ``group`` column of a building, tower, gate or moat.
+    The ``group`` column of a building, unit or tool row; with ``name`` it picks the class the client builds.
 
-    Client: ``ClientConstCastle.GROUP_*`` (bundle line 1004)
+    Client: ``ClientConstCastle.GROUP_*`` (split.js lines 5585-5603), ``CastleWodData.createVObyWOD``
+    (split.js line 11127)
     """
 
     EXPANSION = "Expansion"
@@ -78,6 +79,40 @@ class BuildingGroundType(str, Enum):
     MILITARY = "MILITARY"
     DEFENCE = "DEFENCE"
     CIVIL = "CIVIL"
+
+
+class ShopCategory(str, Enum):
+    """
+    The build menu tab a building is listed in, its ``shopCategory`` column; members are named by the tabs' tooltips
+    where the game shows one.
+
+    Client: ``ClientConstCastle.CATEGORY_*`` (split.js lines 5653-5660), which the build menu sorts by
+    (``CastleDecoShop``, split.js line 669683); the tabs' tooltips ``panel_deco_*`` (split.js lines 50559-50568)
+    """
+
+    NOT_IN_SHOP = "NOT_IN_SHOP"
+    CIVIL = "CIVIL"
+    MILITARY = "MILITARY"
+    DECORATIVE_ITEMS = "DECO"
+    BUILDINGS_STOREHOUSE = "STORAGE"
+    BATTLEMENTS = "DEFENCE"
+    TUTORIAL = "TUTORIAL"
+    SEASON_EVENT = "ONLY_IN_EVENT"
+
+
+class AchievementCategory(str, Enum):
+    """
+    The achievements dialog tab an achievement series is listed in, its ``category`` column.
+
+    Client: ``CastleAchievementDialog.getXMLStringForCurrentCategory`` (split.js line 550492), compared in
+    ``CastleAchievementData.getAchievementSeriesByCategory`` (split.js line 156200); the tabs' texts
+    ``dialog_achv_category_*`` (split.js lines 550430-550438)
+    """
+
+    ECONOMY = "economy"
+    MILITARY = "military"
+    CHALLENGE = "challenge"
+    EVENT = "event"
 
 
 class QuestConditionType(str, Enum):

@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from empire_core.enums import (
+    AchievementCategory,
     AllianceBuffType,
     AllianceRank,
     AllianceRight,
@@ -33,6 +34,7 @@ from empire_core.enums import (
     RerollType,
     RewardGrantType,
     SceatSkillTab,
+    ShopCategory,
     TitleDisplayType,
     TitleSystem,
     ToolCategory,
@@ -427,6 +429,8 @@ __all__ = [
     "PlayerRelation",
     "QuestConditionType",
     "RelicEffectType",
+    "ShopCategory",
+    "AchievementCategory",
     "RerollType",
     "TitleDisplayType",
     "ToolCategory",

@@ -19,7 +19,16 @@ from empire_core.protocol.js import js_falsy, js_int, js_parse_int, js_truthy
 from .collectables import _KINDS_BY_KEY, _KINDS_BY_XML_KEY, _XML_COST_PREFIX, Collectable
 from .lenient import GameDataId
 from .models import _landmark_int, _landmark_level, _parse_int_or_default, _Row
-from .tables import PackageId, PartPayPriceId, _client_bool, _int_list, _text, row_id
+from .tables import (
+    LandmarkId,
+    MineTypeId,
+    PackageId,
+    PartPayPriceId,
+    _client_bool,
+    _int_list,
+    _text,
+    row_id,
+)
 
 if TYPE_CHECKING:
     from .ids import Building, CurrencyId, FusionForgeId, PrebuiltCastle, SceatSkill, TreasureMapId, Unit
@@ -29,12 +38,6 @@ ExpansionId = NewType("ExpansionId", int)
 
 ResourceId = NewType("ResourceId", int)
 """The id of a ``resources`` row, a resource that :attr:`GameData.resources` names."""
-
-MineTypeId = NewType("MineTypeId", int)
-"""The id of a ``mineTypes`` row, a mine's yield that :attr:`GameData.mine_types` describes."""
-
-LandmarkId = NewType("LandmarkId", int)
-"""The id of a ``landmarks`` row, a landmark's conquer levels that :attr:`GameData.landmarks` describes."""
 
 WishingWellId = NewType("WishingWellId", int)
 """The ``wodID`` of a ``wishingwells`` row, one level of the ruby wishing well."""
