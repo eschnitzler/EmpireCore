@@ -323,16 +323,16 @@ class MinigamesMixin(ScoresMixin, EventsBaseMixin):
         """
         Buy today's next fortune teller reading and return its reward.
 
-        Each reading is priced in rubies by the game data's fortune teller classes, which the library does not
-        load, so the call needs ``spend_rubies`` even for one that is free.
+        Every reading costs rubies, its price :meth:`FortuneTellerEvent.reading` gives, so the call needs
+        ``spend_rubies``.
 
         Raises:
             ValueError: Without ``spend_rubies``
             GameDataNotLoadedError: The game data, which resolves the rewards, cannot be loaded
 
-        Client: ``FortuneTellerEventDialog.onClick`` and ``updateText`` (bundle lines 59613, 59596),
-        ``FortuneTellerClassVO.parseXML`` (bundle line 145167), ``CastleFortuneTellerData.parseFTL`` (bundle line
-        145157)
+        Client: ``FortuneTellerEventDialog.onClick`` and ``updateText`` (split.js lines 307409, 307290),
+        ``FortuneTellerClassVO.parseXML`` (split.js line 717781), ``CastleFortuneTellerData.parseFTL`` (split.js line
+        717755)
         """
         self._require_running(Event.FORTUNE_TELLER)
         self._require_spend_rubies(spend_rubies, "a reading costs rubies")
