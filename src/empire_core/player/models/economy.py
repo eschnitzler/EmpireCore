@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from pydantic import ConfigDict, Field, field_serializer, field_validator, model_validator
 
 from empire_core.enums import MysteryBoxKey
-from empire_core.gamedata import Collectable, EnumOrInt, EnumOrStr, RewardId
+from empire_core.gamedata import Collectable, EnumOrInt, EnumOrStr, GameData, RewardId
 from empire_core.gamedata.lenient import known
 from empire_core.protocol.base import (
     BasePayload,
@@ -27,7 +27,7 @@ from empire_core.protocol.base import (
 from empire_core.protocol.js import ClientNumber, js_int, js_truthy
 
 if TYPE_CHECKING:
-    from empire_core.gamedata import Currency, LootBox, LootBoxType
+    from empire_core.gamedata import Currency, LootBox, LootBoxDraw, LootBoxType
 
 
 def _is_object(entry: Any) -> bool:
@@ -45,6 +45,30 @@ class LootBoxAmount(BasePayload):
 
     loot_box_id: EnumOrInt["LootBox"] = Field(validation_alias="ID", default=0, description="The loot box")
     amount: ClientNumber = Field(validation_alias="AMT", default=0, description="How many you hold")
+
+    def draws(self, key: MysteryBoxKey, *, game_data: GameData | None = None) -> tuple[LootBoxDraw, ...]:
+        """
+        What opening the box with ``key`` can give and the chance of each, as its info dialog lists them.
+
+        Raises:
+            KeyError: The box is not in the game data
+            ValueError: The draws it keeps have no shares
+
+        Client: ``MysteryBoxInfoDialog.dataList`` and ``selectKey`` (split.js lines 454168, 454264)
+        """
+        return (game_data if game_data is not None else GameData.require()).loot_box_draws(self.loot_box_id, key)
+
+    def key_chances(self, *, game_data: GameData | None = None) -> dict[MysteryBoxKey, float]:
+        """
+        The chance, in percent, that opening the box adds a rare, an epic or a legendary key.
+
+        Raises:
+            KeyError: The box is not in the game data
+            ValueError: Its key draws have no shares
+
+        Client: ``MysteryBoxInfoDialog.updateKeyToolTip`` (split.js line 454102)
+        """
+        return (game_data if game_data is not None else GameData.require()).loot_box_key_chances(self.loot_box_id)
 
 
 class LootBoxKeys(BasePayload):
