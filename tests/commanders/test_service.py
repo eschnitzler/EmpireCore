@@ -173,8 +173,8 @@ class TestCommandersService:
 
         commander = client.commanders.get_commanders()[0]
 
-        assert [(e.effect_id, e.values) for e in commander.effects] == [(12, [5])]
-        assert [(e.effect_id, e.values) for e in commander.area_effects] == [(34, [10])]
+        assert [(e.effect_id, e.values) for e in commander.effects] == [(12, (5,))]
+        assert [(e.effect_id, e.values) for e in commander.area_effects] == [(34, (10,))]
 
     def test_equipment_parsed(self):
         # EQ entry: [id, slot, wearer, rareID, graphic, bonuses, uniqueID,
@@ -189,7 +189,7 @@ class TestCommandersService:
         assert item.wearer_type == WearerType.COMMANDER
         assert item.rarity_id == 4
         assert item.graphic == 3
-        assert [(b.effect_id, b.values) for b in item.bonuses] == [(12, [5])]
+        assert [(b.effect_id, b.values) for b in item.bonuses] == [(12, (5,))]
         assert item.unique_id == 5501
         assert item.set_id == 17
         assert item.enchantment_level == 3
@@ -217,7 +217,7 @@ class TestCommandersService:
         assert item.equipment_id == 6515210043
         assert item.slot == EquipmentSlot.HERO
         assert item.wearer_type == WearerType.COMMANDER
-        assert [(b.effect_id, b.values) for b in item.bonuses] == [(242, [25.0])]
+        assert [(b.effect_id, b.values) for b in item.bonuses] == [(242, (25.0,))]
         assert item.set_id == 22
         assert item.duration_seconds == -1
         assert item.is_permanent

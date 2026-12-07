@@ -117,15 +117,6 @@ OPAQUE: dict[str, str] = {
         "relic data the library does not load, and an equipment row sent as a random equipment "
         "(CollectableItemEquipmentRarenessVO.parseServerObject, split.js line 133302), read by the commanders models"
     ),
-    "commanders.models.equipment.EquipmentBonus.values": (
-        "deferred: laid out by the effect type's valueClass (BonusVO.parseFromValueArray, bundle line 32395)"
-    ),
-    "commanders.models.equipment.RelicBonus.values": (
-        "deferred: laid out by the effect type's valueClass (RelicBonusVO.parseRelicFromValueArray, bundle line 233690)"
-    ),
-    "commanders.models.roster.CommanderEffect.values": (
-        "deferred: laid out by the effect type's valueClass (BonusVO.parseFromValueArray, bundle line 32395)"
-    ),
     "events.models.EventEntry.entry": (
         "deferred: each event class reads its own entry (CastleSpecialEventData.parseServerEventData, bundle line "
         "696279)"

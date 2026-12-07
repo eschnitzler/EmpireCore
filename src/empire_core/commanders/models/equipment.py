@@ -24,9 +24,20 @@ from pydantic import (
 )
 
 from empire_core.enums import EquipmentSlot, EquipmentType, Rareness, WearerType
-from empire_core.gamedata import EnumOrInt
+from empire_core.gamedata import (
+    EffectReading,
+    EffectValueArray,
+    EnumOrInt,
+    EquipmentId,
+    EquipmentSetId,
+    GameData,
+    RelicCategoryId,
+    RelicEffectId,
+    RelicTypeId,
+    read_effect_value,
+)
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, enum_or_none, read_or_none, readable_list
-from empire_core.protocol.js import ClientInt, js_int, js_string
+from empire_core.protocol.js import ClientInt, ClientIntOf, js_int, js_string
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Effect, EquipmentEffect, Gem
@@ -58,9 +69,8 @@ class EquipmentBonus(BasePayload):
     effect_id: EnumOrInt["EquipmentEffect", "Effect"] = Field(
         description="The equipment effect, or the plain effect of an id no equipment effect has"
     )
-    values: list[Any] = Field(
-        default_factory=list,
-        description="Value array; its layout depends on the effect type",
+    values: EffectValueArray = Field(
+        default=(), description="Value array; :meth:`effect_value` reads it by the effect's type"
     )
 
     @model_validator(mode="before")
@@ -69,6 +79,18 @@ class EquipmentBonus(BasePayload):
         if isinstance(data, (list, tuple)) and data:
             return {"effect_id": data[0], "values": _wrapped(data[1] if len(data) > 1 else None)}
         return data
+
+    def effect_value(self, game_data: GameData | None = None) -> EffectReading | None:
+        """
+        The value read with its effect type's value class; None when no effect has the id.
+
+        Client: ``EquipmentBonusVO.parseEquipmentFromValueArray`` (split.js line 109255), which hands the value
+        class the array wrapped once more (``BasicEquipmentVO.parseBonus``, split.js line 39612)
+        """
+        game_data = game_data if game_data is not None else GameData.require()
+        row = game_data.equipment_effects.get(self.effect_id)
+        effect = game_data.effects.get(row.effect_id if row is not None else self.effect_id)
+        return None if effect is None else read_effect_value(effect.effect_type_id, array=(self.values,))
 
 
 class RelicBonus(BasePayload):
@@ -81,9 +103,11 @@ class RelicBonus(BasePayload):
     and a one-value array read the same.
     """
 
-    relic_effect_id: int = Field(description="Relic effect id")
+    relic_effect_id: RelicEffectId = Field(description="The relic effect")
     power: float = Field(default=0, description="Power")
-    values: list[Any] = Field(default_factory=list, description="Value array")
+    values: EffectValueArray = Field(
+        default=(), description="Value array; :meth:`effect_value` reads it by the effect's type"
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -97,6 +121,19 @@ class RelicBonus(BasePayload):
             return row
         return data
 
+    def effect_value(self, game_data: GameData | None = None) -> EffectReading | None:
+        """
+        The value read with its effect type's value class from the value's text; None when no relic effect or
+        effect has the id, or no value was sent.
+
+        Client: ``RelicBonusVO.parseRelicFromValueArray`` (split.js line 233690)
+        """
+        game_data = game_data if game_data is not None else GameData.require()
+        effect = game_data.resolve_relic_effect(self.relic_effect_id)
+        if effect is None or not self.values:
+            return None
+        return read_effect_value(effect.effect_type_id, text=js_string(self.values))
+
 
 class RelicGem(BasePayload):
     """
@@ -106,8 +143,8 @@ class RelicGem(BasePayload):
     """
 
     gem_id: int = Field(description="Gem id")
-    relic_type_id: int = Field(default=0, description="Relic type id")
-    relic_category_id: int = Field(default=0, description="Relic category id")
+    relic_type_id: RelicTypeId = Field(default=RelicTypeId(0), description="The relic type")
+    relic_category_id: RelicCategoryId = Field(default=RelicCategoryId(0), description="The relic category")
     might: int | float = Field(default=0, description="Might")
     bonuses: Annotated[list[RelicBonus], BeforeValidator(partial(readable_list, RelicBonus))] = Field(
         default_factory=list, description="The gem's relic bonuses"
@@ -130,8 +167,8 @@ class RelicInfo(BasePayload):
     Client: ``RelicEquipmentVO.parseEquipFromArray`` (bundle line 25039)
     """
 
-    relic_type_id: int = Field(default=0, description="Relic type id")
-    relic_category_id: int = Field(default=0, description="Relic category id")
+    relic_type_id: RelicTypeId = Field(default=RelicTypeId(0), description="The relic type")
+    relic_category_id: RelicCategoryId = Field(default=RelicCategoryId(0), description="The relic category")
     might: int | float = Field(default=0, description="Might")
     gem: RelicGem | None = Field(default=None, description="The gem set in the relic; None when there is none")
 
@@ -175,8 +212,8 @@ class Equipment(BasePayload):
     """
 
     equipment_id: int = Field(default=0, description="Item id")
-    slot: int = Field(default=0, description="Slot type id")
-    wearer_type: int = Field(default=WearerType.UNDEFINED, description="Who can wear it (WearerType)")
+    slot: EnumOrInt[EquipmentSlot] = Field(default=0, description="The slot it is worn in")
+    wearer_type: EnumOrInt[WearerType] = Field(default=WearerType.UNDEFINED, description="Who can wear it")
     rarity_id: ClientInt = Field(default=0, description="Rarity id")
     graphic: int | str = Field(default=0, description="The item's graphic")
     bonuses: Annotated[list[EquipmentBonus], BeforeValidator(partial(readable_list, EquipmentBonus))] = Field(
@@ -185,10 +222,12 @@ class Equipment(BasePayload):
     relic_bonuses: Annotated[list[RelicBonus], BeforeValidator(partial(readable_list, RelicBonus))] = Field(
         default_factory=list, description="Bonuses of a relic item"
     )
-    unique_id: ClientInt = Field(default=0, description="Unique item id")
-    set_id: ClientInt = Field(
-        default=0,
-        description="Equipment set id, -1 for none; 0, which no set uses, when the row has none",
+    unique_id: ClientIntOf[EquipmentId] = Field(
+        default=EquipmentId(0), description="The equipments row of a unique item; 0 for none"
+    )
+    set_id: ClientIntOf[EquipmentSetId] = Field(
+        default=EquipmentSetId(0),
+        description="Equipment set, -1 for none; 0, which no set uses, when the row has none",
     )
     enchantment_level: ClientInt = Field(default=0, description="Enchantment level")
     duration_seconds: int | float = Field(

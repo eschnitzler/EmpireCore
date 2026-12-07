@@ -1,0 +1,124 @@
+"""
+Effect values read with the value class the client registers for an effect's type; the expected readings are
+what the client's own ``parseFromValueArray`` and ``parseFromValueString`` give for the same input.
+"""
+
+import math
+
+import pytest
+
+from empire_core.commanders.models.equipment import EquipmentBonus, RelicBonus
+from empire_core.commanders.models.roster import CommanderEffect
+from empire_core.enums import Unit
+from empire_core.gamedata import (
+    EffectAmount,
+    EffectAmounts,
+    EffectCurrencyValues,
+    EffectIdList,
+    EffectMap,
+    EffectTools,
+    EffectType,
+    EffectWodValues,
+    GameData,
+    read_effect_value,
+)
+from empire_core.gamedata.ids import CurrencyId
+
+WOD = EffectType.RECRUITMENT_COST_DECREASE
+SIMPLE = EffectType.CONQUER_SPEED_BONUS
+MAP = EffectType.ATTACK_BONUS_UNIT
+CURRENCY = EffectType.CURRENCY_LOOT_BOOST
+
+
+class TestReaders:
+    def test_a_simple_value_is_its_first_number(self) -> None:
+        assert read_effect_value(SIMPLE, array=(25,)) == EffectAmount(value=25)
+        assert read_effect_value(SIMPLE, array=((33,),)) == EffectAmount(value=33)
+        assert read_effect_value(SIMPLE, text="12.5x") == EffectAmount(value=12.5)
+        assert math.isnan(read_effect_value(SIMPLE, array=()).value)  # type: ignore[union-attr]
+
+    @pytest.mark.parametrize(
+        ("array", "expected"),
+        [
+            ((686, 30, 687, 30), {Unit.KINGSSPEERMAN: 30, Unit.KINGSBOWMAN: 30}),
+            (((686, 30, 687, 30),), {Unit.KINGSSPEERMAN: 30}),
+            (((686, 30), (687, "x")), {Unit.KINGSSPEERMAN: 30, Unit.KINGSBOWMAN: math.nan}),
+            ((5,), {}),
+        ],
+    )
+    def test_a_wod_array_reads_flat_or_in_pairs(self, array: tuple, expected: dict) -> None:
+        found = read_effect_value(WOD, array=array)
+        assert isinstance(found, EffectWodValues)
+        assert list(found.values) == list(expected)
+        assert [str(v) for v in found.values.values()] == [str(float(v)) for v in expected.values()]
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("686+30#687+30", {686: 30.0, 687: 30.0}),
+            ("686,30,687,30", {686: 30.0}),
+            ("686+abc", {686: "abc"}),
+            ("x+5#7", {7: None}),
+        ],
+    )
+    def test_a_wod_text_reads_its_parts(self, text: str, expected: dict) -> None:
+        assert read_effect_value(WOD, text=text) == EffectWodValues(values=expected)
+
+    def test_a_currency_boost_reads_one_pair(self) -> None:
+        expected = EffectCurrencyValues(values={CurrencyId.RIFT_SHARD: 5})
+        assert read_effect_value(CURRENCY, array=(88, 5)) == expected
+        assert read_effect_value(CURRENCY, array=((88, 5),)) == expected
+        assert read_effect_value(CURRENCY, text="88,5") == expected
+
+    def test_a_map_pairs_its_elements(self) -> None:
+        assert read_effect_value(MAP, array=(1, 2, 3)) == EffectMap(pairs=((1, 2), (3, 0)))
+        assert read_effect_value(MAP, array=((1, 2),)) == EffectMap(pairs=(((1, 2), 0),))
+        assert read_effect_value(MAP, text="1+2#3") == EffectMap(pairs=((1, 2), (3, 0)))
+        assert read_effect_value(MAP, text="7") == EffectMap(pairs=((7, 0),))
+
+    def test_the_other_classes(self) -> None:
+        assert read_effect_value(EffectType.ENABLE_UNITS, text="1#x") == EffectIdList(ids=(1, math.nan))
+        assert read_effect_value(61, text="a#b") == EffectTools(tools=("a", "b"))
+        mind = EffectType.MIND_CLARITY_EVEN_WAVE
+        assert read_effect_value(mind, array=(1, 2)) == EffectAmounts(values=(1, 2))
+
+    def test_an_array_or_a_text_is_needed(self) -> None:
+        with pytest.raises(ValueError):
+            read_effect_value(SIMPLE)
+        with pytest.raises(ValueError):
+            read_effect_value(SIMPLE, array=(), text="")
+
+
+@pytest.fixture(scope="module")
+def data() -> GameData:
+    return GameData.parse(
+        "0.01",
+        {
+            "effects": [
+                {"effectID": "1", "name": "a", "effectTypeID": str(int(WOD))},
+                {"effectID": "2", "name": "b", "effectTypeID": str(int(SIMPLE))},
+            ],
+            "equipment_effects": [{"equipmentEffectID": "900", "effectID": "1"}],
+            "relicEffects": [{"id": "5", "effectID": "2"}, {"id": "6", "effectID": "1"}],
+        },
+    )
+
+
+class TestPacketValues:
+    def test_a_commander_effect_reads_its_array(self, data: GameData) -> None:
+        effect = CommanderEffect.model_validate([1, [686, 30], "AB"])
+        assert effect.effect_value(data) == EffectWodValues(values={686: 30})
+        assert CommanderEffect.model_validate([3, [1]]).effect_value(data) is None
+
+    def test_an_equipment_bonus_reads_its_array_wrapped_once_more(self, data: GameData) -> None:
+        assert EquipmentBonus.model_validate([900, [686, 30]]).effect_value(data) == EffectWodValues(values={686: 30})
+        assert EquipmentBonus.model_validate([2, 25]).effect_value(data) == EffectAmount(value=25)
+        assert EquipmentBonus.model_validate([3, 25]).effect_value(data) is None
+
+    def test_a_relic_bonus_reads_its_text(self, data: GameData) -> None:
+        assert RelicBonus.model_validate([5, 84, [116.2]]).effect_value(data) == EffectAmount(value=116.2)
+        assert RelicBonus.model_validate([6, 84, "686+30#687+5"]).effect_value(data) == EffectWodValues(
+            values={686: 30, 687: 5}
+        )
+        assert RelicBonus.model_validate([5, 84]).effect_value(data) is None
+        assert RelicBonus.model_validate([1, 84, [1]]).effect_value(data) is None

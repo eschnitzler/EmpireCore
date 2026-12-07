@@ -41,7 +41,7 @@ class TestGetEquipmentInventory:
 
         hero, relic = response.items
         assert (hero.equipment_id, hero.slot, hero.equipment_type) == (6515211559, EquipmentSlot.HERO, 1)
-        assert [(b.effect_id, b.values) for b in hero.bonuses] == [(242, [25.0])]
+        assert [(b.effect_id, b.values) for b in hero.bonuses] == [(242, (25.0,))]
         assert relic.is_relic
         assert relic.relic_info is not None and relic.relic_info.might == 3500
         assert relic.equipment_type == EquipmentType.RELIC

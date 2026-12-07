@@ -23,7 +23,7 @@ from pydantic import (
 from pydantic.functional_validators import ModelWrapValidatorHandler
 
 from empire_core.enums import EquipmentSlot, Kingdom
-from empire_core.gamedata import EnumOrInt, GeneralSlotId
+from empire_core.gamedata import EffectReading, EffectValueArray, EnumOrInt, GameData, GeneralSlotId, read_effect_value
 from empire_core.protocol.base import (
     BasePayload,
     BaseRequest,
@@ -49,9 +49,8 @@ class CommanderEffect(BasePayload):
     """
 
     effect_id: EnumOrInt["Effect"] = Field(description="The effect")
-    values: list[Any] = Field(
-        default_factory=list,
-        description="Value array; its layout depends on the effect type",
+    values: EffectValueArray = Field(
+        default=(), description="Value array; :meth:`effect_value` reads it by the effect's type"
     )
     source: str = Field(default="", description="The key of the effect's source")
 
@@ -71,6 +70,17 @@ class CommanderEffect(BasePayload):
                 row["source"] = data[2]
             return row
         return data
+
+    def effect_value(self, game_data: GameData | None = None) -> EffectReading | None:
+        """
+        The value read with its effect type's value class; None when no effect has the id.
+
+        Client: ``LordVO.parseRawEffects`` (split.js line 139581), ``BonusVO.parseFromValueArray`` (split.js line
+        32395)
+        """
+        game_data = game_data if game_data is not None else GameData.require()
+        effect = game_data.effects.get(self.effect_id)
+        return None if effect is None else read_effect_value(effect.effect_type_id, array=self.values)
 
 
 CommanderEffects = Annotated[list[CommanderEffect], BeforeValidator(partial(readable_list, CommanderEffect))]

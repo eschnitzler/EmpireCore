@@ -1077,8 +1077,8 @@ class TestMovementWrapperBlocks:
         assert mov.commander is not None
         [item] = mov.commander.equipment
         assert (item.equipment_id, item.slot) == (901, 2)
-        assert [(b.effect_id, b.values) for b in item.bonuses] == [(242, [25.0])]
-        assert mov.commander.area_effects == [CommanderEffect(effect_id=426, values=[10.0], source="GE")]
+        assert [(b.effect_id, b.values) for b in item.bonuses] == [(242, (25.0,))]
+        assert mov.commander.area_effects == [CommanderEffect(effect_id=426, values=(10.0,), source="GE")]
         assert mov.battle_time == pytest.approx(mov.estimated_arrival + 30)
 
     def test_one_unreadable_block_does_not_drop_the_attack(self, state):
@@ -1820,7 +1820,7 @@ class TestSentMovements:
         assert mov.commander is not None
         [item] = mov.commander.equipment
         assert (item.equipment_id, item.slot, item.unique_id, item.equipment_type) == (6515210043, 6, 802, 1)
-        assert [(e.effect_id, e.values, e.source) for e in mov.commander.area_effects] == [(426, [10.0], "GE")]
+        assert [(e.effect_id, e.values, e.source) for e in mov.commander.area_effects] == [(426, (10.0,), "GE")]
         assert (mov.source_player_name, mov.source_alliance_name) == ("me", "Clan")
         assert mov.estimated_arrival == pytest.approx(time.time() + 128, abs=2)
 
