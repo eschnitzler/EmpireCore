@@ -7,6 +7,7 @@ from empire_core.attack.models.send import CreateAttackResponse
 from empire_core.combat import Bonus, commander_bonuses
 from empire_core.commanders import AlienEquipment
 from empire_core.commanders.models.roster import GetCommandersResponse
+from empire_core.enums import EquipmentSlot, Rareness, WearerType
 from empire_core.gamedata import GameData, Gem
 from empire_core.protocol.models import (
     Castellan,
@@ -26,6 +27,9 @@ class TestEquipment:
         assert [(b.effect_id, b.values) for b in item.bonuses] == [(53, (25.0,))]
         assert item.relic_bonuses == []
         assert not item.is_relic
+        assert (item.slot, item.wearer_type) == (EquipmentSlot.ARMOR, WearerType.COMMANDER)
+        assert (item.rarity_id, item.equipment_type) == (Rareness.LEGENDARY, EquipmentType.GENERATED)
+        assert type(Equipment.model_validate([1, 1, 2, "99"]).rarity_id) is int
 
     def test_the_slotted_gem_is_a_gem_and_no_gem_is_none(self):
         # BasicEquipmentVO.parseEquipFromArray: int(e[10]), a gem unless NO_GEM_ID

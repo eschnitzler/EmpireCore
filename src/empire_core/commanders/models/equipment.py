@@ -214,7 +214,7 @@ class Equipment(BasePayload):
     equipment_id: int = Field(default=0, description="Item id")
     slot: EnumOrInt[EquipmentSlot] = Field(default=0, description="The slot it is worn in")
     wearer_type: EnumOrInt[WearerType] = Field(default=WearerType.UNDEFINED, description="Who can wear it")
-    rarity_id: ClientInt = Field(default=0, description="Rarity id")
+    rarity_id: ClientIntOf[EnumOrInt[Rareness]] = Field(default=0, description="Its rarity")
     graphic: int | str = Field(default=0, description="The item's graphic")
     bonuses: Annotated[list[EquipmentBonus], BeforeValidator(partial(readable_list, EquipmentBonus))] = Field(
         default_factory=list, description="Bonuses of an item that is not a relic"
@@ -234,7 +234,9 @@ class Equipment(BasePayload):
         default=0, description="Seconds until the item expires; below 1 it is permanent"
     )
     gem_id: EnumOrInt["Gem"] | None = Field(default=None, description="The slotted gem; None for none")
-    equipment_type: ClientInt = Field(default=EquipmentType.GENERATED, description="EquipmentType value")
+    equipment_type: ClientIntOf[EnumOrInt[EquipmentType]] = Field(
+        default=EquipmentType.GENERATED, description="Its origin"
+    )
     relic_info: RelicInfo | None = Field(
         default=None, description="A relic item's type, category, might and gem; None for other items"
     )
