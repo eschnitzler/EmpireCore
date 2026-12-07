@@ -150,9 +150,10 @@ Text columns the client compares against fixed values are enums from
 achievement's `category` an `AchievementCategory`, a quest condition's
 `condition_type` a `QuestConditionType`, and so on. A unit's, tool's or
 building's `type` is its own name (`Ram`, `Level1`): the client has no set of
-them and checks only a few names one by one, so it stays text. A value the client does not name (a newer release, or a type only the
-server reads) stays plain text, so `data.units_by_role(UnitRole.MELEE)` and
-comparisons keep working.
+them and checks only a few names one by one, so it stays text. A value the
+client does not name (a newer release, or a type only the server reads) stays
+plain text, so `data.units_by_role(UnitRole.MELEE)` and comparisons keep
+working.
 
 Nothing has to be loaded first: an API that needs the data loads it on first
 use (`GameData.require()`), from the disk cache when present and from the CDN

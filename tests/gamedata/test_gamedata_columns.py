@@ -65,11 +65,11 @@ class TestShopCategory:
 class TestAchievementCategory:
     def test_every_real_value(self, real: GameData) -> None:
         assert Counter(row.category for row in real.achievements.values()) == {
-            AchievementCategory.EVENT: 222,
+            AchievementCategory.EVENTS: 222,
             AchievementCategory.MILITARY: 186,
             AchievementCategory.ECONOMY: 104,
             "achievement": 44,
-            AchievementCategory.CHALLENGE: 41,
+            AchievementCategory.CHALLENGES: 41,
         }
 
     def test_missing_is_empty(self) -> None:

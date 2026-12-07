@@ -102,7 +102,8 @@ class ShopCategory(str, Enum):
 
 class AchievementCategory(str, Enum):
     """
-    The achievements dialog tab an achievement series is listed in, its ``category`` column.
+    The achievements dialog tab an achievement series is listed in, its ``category`` column; members are named by
+    the tabs' texts.
 
     Client: ``CastleAchievementDialog.getXMLStringForCurrentCategory`` (split.js line 550492), compared in
     ``CastleAchievementData.getAchievementSeriesByCategory`` (split.js line 156200); the tabs' texts
@@ -111,8 +112,8 @@ class AchievementCategory(str, Enum):
 
     ECONOMY = "economy"
     MILITARY = "military"
-    CHALLENGE = "challenge"
-    EVENT = "event"
+    CHALLENGES = "challenge"
+    EVENTS = "event"
 
 
 class QuestConditionType(str, Enum):
