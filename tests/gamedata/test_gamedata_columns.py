@@ -1,6 +1,7 @@
 """
-The items text columns the client compares against its constants, and the mine type, landmark and resource ids:
-the real items 790.06 rows (tests/data/gamedata_columns.json) and synthetic edge cases.
+The items text columns the client compares against its constants, the mine type, landmark and resource ids, and the
+prebuilt castles' buildings: the real items 790.06 rows (tests/data/gamedata_columns.json), the client's own building
+list code run in node over them, and synthetic edge cases.
 """
 
 import json
@@ -12,15 +13,18 @@ import pytest
 from empire_core.combat.solver import FillOptions
 from empire_core.enums import AchievementCategory, BuildingGroup, ShopCategory, ToolCategory
 from empire_core.gamedata import (
+    Building,
     GameData,
     HorizonSettingId,
     LandmarkId,
     MineTypeId,
+    PrebuiltCastle,
     ResourceId,
 )
 from empire_core.gamedata.tables_alliance import AllianceTreasuryDonatableId
 
 REAL = json.loads((Path(__file__).parents[1] / "data" / "gamedata_columns.json").read_text())
+CLIENT = REAL.pop("client_prebuilt_castle_buildings")
 
 
 @pytest.fixture(scope="module")
@@ -160,3 +164,87 @@ class TestTreasuryResource:
     def test_missing_is_minus_one(self) -> None:
         data = parse(allianceFundsDonatables=[{"allianceFundsDonatableID": "1", "currencyID": "33"}])
         assert data.alliance_treasury_donatables[AllianceTreasuryDonatableId(1)].resource_id == ResourceId(-1)
+
+
+def _ids(entries: tuple) -> list[list[int]]:
+    return [[int(entry.building.building_id), entry.amount] for entry in entries]
+
+
+class TestPrebuiltCastleBuildings:
+    def test_every_real_castle_as_the_client_builds_it(self, real: GameData) -> None:
+        castles = {key: castle for key, castle in real.prebuilt_castles.items() if not castle.is_main_castle_copy}
+        assert sorted(castles) == sorted(int(castle_id) for castle_id in CLIENT)
+        for castle_id, expected in CLIENT.items():
+            assert _ids(real.prebuilt_castle_buildings(castles[int(castle_id)])) == expected, castle_id
+
+    def test_a_real_main_castle_copy_raises(self, real: GameData) -> None:
+        with pytest.raises(ValueError, match="server sends"):
+            real.prebuilt_castle_buildings(real.prebuilt_castles[PrebuiltCastle.CASTLE_TRANSPORTATION])
+
+    def test_a_real_castle_with_its_own_gate_and_wall(self, real: GameData) -> None:
+        buildings = real.prebuilt_castle_buildings(real.prebuilt_castles[1])
+        amounts = {entry.building.building_id: entry.amount for entry in buildings}
+        assert (amounts[Building.FACTION_LOOKOUT_L1], amounts[Building.FACTION_UNITTENT_L1]) == (7, 7)
+        assert Building.BASIC_L1_450 not in amounts and Building.CASTLEWALL_L1 not in amounts
+
+    def test_a_real_castle_given_the_base_gate_and_wall(self, real: GameData) -> None:
+        buildings = real.prebuilt_castle_buildings(real.prebuilt_castles[4])
+        assert [entry.building.building_id for entry in buildings].count(Building.BASIC_L1_450) == 1
+        assert [entry.building.building_id for entry in buildings][-1] is Building.CASTLEWALL_L1
+
+    BUILDINGS = [
+        {"wodID": "450", "name": "Basic", "group": "Gate", "buildDuration": "30"},
+        {"wodID": "501", "name": "Castlewall", "group": "Defence", "wallBonus": "30", "buildDuration": "20"},
+        {"wodID": "238", "name": "FactionGate", "group": "Gate", "buildDuration": "5"},
+        {"wodID": "234", "name": "FactionPalisade", "group": "Defence", "wallBonus": "20", "buildDuration": "5"},
+        {"wodID": "402", "name": "Guard", "group": "Building", "buildDuration": "10", "lowLevelBuildDuration": "50"},
+        {"wodID": "403", "name": "Deco", "group": "Building", "buildDuration": "10"},
+    ]
+
+    def castle(self, *buildings: str) -> GameData:
+        return parse(
+            buildings=self.BUILDINGS,
+            prebuiltcastles=[{"preBuiltCastleID": "5"}, {"preBuiltCastleID": "6"}],
+            buildingPositions=[{"buildingWodID": b, "preBuiltCastleID": "5"} for b in buildings],
+        )
+
+    def test_the_base_gate_and_wall_are_added(self) -> None:
+        data = self.castle("200", "403", "403", "201")
+        assert _ids(data.prebuilt_castle_buildings(data.prebuilt_castles[5])) == [
+            [450, 1],
+            [501, 1],
+            [403, 2],
+        ]
+
+    def test_a_gate_and_a_wall_of_its_own_need_none(self) -> None:
+        data = self.castle("238", "234", "403")
+        assert _ids(data.prebuilt_castle_buildings(data.prebuilt_castles[5])) == [
+            [403, 1],
+            [238, 1],
+            [234, 1],
+        ]
+
+    def test_the_low_level_build_time_sorts_it_first(self) -> None:
+        data = self.castle("402", "403")
+        assert _ids(data.prebuilt_castle_buildings(data.prebuilt_castles[5])) == [
+            [402, 1],
+            [450, 1],
+            [501, 1],
+            [403, 1],
+        ]
+
+    def test_a_castle_without_buildings_has_none(self) -> None:
+        data = self.castle("200", "201")
+        assert data.prebuilt_castle_buildings(data.prebuilt_castles[5]) == ()
+        assert data.prebuilt_castle_buildings(data.prebuilt_castles[6]) == ()
+
+    @pytest.mark.parametrize("building", ["999", "x"])
+    def test_a_building_the_game_data_lacks_raises(self, building: str) -> None:
+        data = self.castle("402", building)
+        with pytest.raises(KeyError):
+            data.prebuilt_castle_buildings(data.prebuilt_castles[5])
+
+    def test_only_basic_faction_and_palisade_gates_are_gates(self) -> None:
+        data = parse(buildings=[*self.BUILDINGS, {"wodID": "78", "name": "Palisadegate", "group": "Gate"},
+                                {"wodID": "9", "name": "Basic", "group": "Building"}])  # fmt: skip
+        assert [b for b, row in data.buildings.items() if row.is_gate] == [450, 238, 78]

@@ -236,6 +236,7 @@ from .tables_castle import (
     OfficersSchoolCurrencyId,
     OfficersSchoolUnitPairDef,
     OfficersSchoolUnitPairId,
+    PrebuiltCastleBuilding,
     ResourceDef,
     ResourceId,
     SlumLevelDef,
@@ -2036,20 +2037,48 @@ class GameData(EmpireModel):
         step = int(math.fmod(target_level, len(steps))) or len(steps)
         return next((row for row in steps if row.step == step), None)
 
-    def prebuilt_castle_buildings(self, prebuilt_castle: PrebuiltCastle | int) -> dict[Building | int, int]:
+    def prebuilt_castle_buildings(self, castle: PrebuiltCastleDef) -> tuple[PrebuiltCastleBuilding, ...]:
         """
-        How many of each building a prebuilt castle comes with, its grounds left out. Not the base gate and wall
-        the client's list adds when these name none (``PrebuiltCastleData.createBuildingsVector``).
+        The buildings a prebuilt castle comes with, longest build at level 1 first: its positions' buildings
+        without the grounds, plus the base gate and the base wall when these hold no gate and no wall. A castle no
+        position names comes with none.
 
-        Client: ``PrebuiltCastleData.parseBuildingPositions`` (split.js line 705221)
+        The game sorts the list once, before login, at level 1, and shows that order at every level.
+
+        Client: ``PrebuiltCastleData.parseBuildingPositions``, ``createBuildingsVector`` and
+        ``sortOrderCastleBuildings`` (split.js lines 705221-705293), ``BASE_GATE_WOD_ID`` and ``BASE_WALL_WOD_ID``
+        (split.js lines 705332-705333); ``CastleGame.initModel`` builds ``PrebuiltCastleData`` (split.js line
+        71499) on a fresh ``CastleUserData``, whose ``BasicUserData`` level is 1 (ggs.dll.js); a main-castle copy's
+        ``PrebuiltCastleItemVO.buildings`` is ``castleTransportationBuildings`` (split.js line 705489)
+
+        Raises:
+            KeyError: A position names a building the game data does not have, which the client fails on too.
+            ValueError: The castle copies the player's main castle, as the Outer Realms castle transport does; the
+                server sends its buildings, which ``client.castle.get_transportation_buildings()`` gets.
         """
-        return dict(
-            Counter(
-                row.building_id
-                for row in self.building_positions
-                if row.prebuilt_castle_id == prebuilt_castle and row.building_id is not None and not row.is_ground
+        from .ids import Building
+
+        if castle.is_main_castle_copy:
+            raise ValueError(
+                f"prebuilt castle {castle.prebuilt_castle_id} copies the main castle's buildings, "
+                "which the server sends"
             )
+        counts = Counter(
+            row.building_id
+            for row in self.building_positions
+            if row.prebuilt_castle_id == castle.prebuilt_castle_id and not row.is_ground
         )
+        if not counts:
+            return ()
+        buildings = [
+            PrebuiltCastleBuilding(building=self.buildings[building_id], amount=amount)
+            for building_id, amount in counts.items()
+        ]
+        if not any(entry.building.is_gate for entry in buildings):
+            buildings.append(PrebuiltCastleBuilding(building=self.buildings[Building.BASIC_L1_450], amount=1))
+        if not any(entry.building.wall_bonus > 0 for entry in buildings):
+            buildings.append(PrebuiltCastleBuilding(building=self.buildings[Building.CASTLEWALL_L1], amount=1))
+        return tuple(sorted(buildings, key=lambda entry: -entry.building.seconds_to_build(1)))
 
     def officers_school_unlock_building(self, unit: Unit | int) -> Building | int | None:
         """

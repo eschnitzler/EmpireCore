@@ -271,6 +271,10 @@ def _text(value: object, default: str = "") -> str:
     return default if js_falsy(value) else js_string(value)
 
 
+_GATE_NAMES = frozenset({"Basic", "FactionGate", "Palisadegate"})
+"""The ``name`` of the ``Gate`` rows the client builds as a ``BasicGateVO``."""
+
+
 class BuildingDef(EffectSpecRow):
     """
     A building: what every building, tower, gate, moat and decoration row has in common.
@@ -528,6 +532,18 @@ class BuildingDef(EffectSpecRow):
     def _type(cls, value: object) -> str:
         text = _text(value)
         return "" if text == "-" else text
+
+    @property
+    def is_gate(self) -> bool:
+        """
+        Whether the client builds it as a gate, a ``BasicGateVO``: its ``name`` and ``group`` name that class or
+        one of its two subclasses.
+
+        Client: ``CastleWodData.createVObyWOD`` (split.js line 11127) builds class ``name + group + "VO"``;
+        ``BasicGateVO`` (split.js line 189333), ``FactionGateGateVO`` and ``PalisadegateGateVO`` extend it (split.js
+        lines 427174-427269), and ``instanceOfClass`` (ggs.dll) walks a VO's prototype chain
+        """
+        return self.group == BuildingGroup.GATE and self.name in _GATE_NAMES
 
     def rubies_to_build(self, player_level: int | None) -> int:
         """
