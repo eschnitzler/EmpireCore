@@ -15,7 +15,7 @@ from pydantic import Field, field_validator, model_validator
 
 from empire_core.enums import Kingdom, LootBoxRewardCategory, MysteryBoxKey, WearerType
 from empire_core.protocol.base import EmpireModel
-from empire_core.protocol.js import js_falsy, js_int, js_number_or_none, js_parse_int, js_string
+from empire_core.protocol.js import js_falsy, js_int, js_number_or_none, js_parse_int
 
 from .collectables import Collectable
 from .lenient import GameDataId, GameDataKey
@@ -27,10 +27,12 @@ from .tables import (
     LootBoxTombolaId,
     PackageId,
     RewardId,
+    _client_bool,
     _int_list,
     _text,
     row_id,
 )
+from .tables_seasons import _int_attribute, _reward_ids
 
 if TYPE_CHECKING:
     from .ids import CurrencyId, Effect, Event, LeagueType
@@ -115,31 +117,9 @@ def _int(value: object) -> int:
     return _parse_int_or_default(value, 0)
 
 
-def _int_attribute(value: object) -> int:
-    """``int(CastleXMLUtils.getIntAttribute(key, row, -1))``: -1 when missing, 0 where ``parseInt`` gives NaN."""
-    if isinstance(value, int) and not isinstance(value, bool):
-        return value
-    if js_falsy(value):
-        return -1
-    parsed = js_parse_int(value)
-    return 0 if parsed is None else parsed
-
-
 def _int_or_nan(value: object) -> int | None:
     """``parseInt(value || "")``: None where the client reads NaN."""
     return _landmark_int(value, "")
-
-
-def _client_flag(value: object) -> bool:
-    """``ClientConstUtils.getBooleanFromString(getValueOrDefault(key, row, "0"))``: anything but ``"0"`` is true."""
-    if isinstance(value, bool):
-        return value
-    return not js_falsy(value) and js_string(value) != "0"
-
-
-def _reward_ids(value: object) -> list[int]:
-    """``CollectableParser.createListsFromRewardIdsString`` (split.js line 211822): the ``,`` parts above 0."""
-    return [reward_id for reward_id in _int_list(value) if reward_id > 0]
 
 
 def _int_array(value: object) -> list[int | None]:
@@ -153,7 +133,7 @@ class EventDifficultyScalingDef(_Row):
     """
     How hard an event difficulty makes the event's defenders.
 
-    Client: ``EventAutoScalingVO.parseXML`` (split.js line 718932), keyed by ``difficultyID`` in
+    Client: ``EventAutoScalingVO.parseXML`` (split.js line 718954), keyed by ``difficultyID`` in
     ``CastleEventDifficultyScalingData.parseXML`` (split.js line 718188); ``EventAutoScalingDifficultyVO.multiplier``
     (split.js line 718702) reads it for the difficulty dialog
     """
@@ -173,7 +153,7 @@ class EventDifficultyEffectDef(_Row):
     """
     An effect a difficulty gives the event's castellan or commander, as a range of values.
 
-    Client: ``EventAutoScalingDifficultyEffectVO.parseXML`` (split.js line 718802), listed by difficulty in
+    Client: ``EventAutoScalingDifficultyEffectVO.parseXML`` (split.js line 718889), listed by difficulty in
     ``CastleEventDifficultyScalingData.parseXML`` (split.js line 718168)
     """
 
@@ -227,7 +207,11 @@ class EventSkinDef(_Row):
     )
 
     _id = field_validator("skin_id", mode="before")(row_id)
-    _flags = field_validator("has_castle_skin", "has_world_map_skin", mode="before")(_client_flag)
+
+    @field_validator("has_castle_skin", "has_world_map_skin", mode="before")
+    @classmethod
+    def _flags(cls, value: object) -> bool:
+        return _client_bool(value, False)
 
     @field_validator("kingdoms", mode="before")
     @classmethod
@@ -448,9 +432,11 @@ class DonationRewardDef(_Row):
     reward_id: RewardId = Field(validation_alias="rewardID", default=RewardId(-1), description="What it gives")
 
     _id = field_validator("donation_reward_id", mode="before")(row_id)
-    _ints = field_validator("reward_set_id", "donation_type_id", "min_points", "reward_id", mode="before")(
-        _int_attribute
-    )
+
+    @field_validator("reward_set_id", "donation_type_id", "min_points", "reward_id", mode="before")
+    @classmethod
+    def _ints(cls, value: object) -> int:
+        return _int_attribute(value, -1)
 
 
 class ArtifactDef(_Row):
