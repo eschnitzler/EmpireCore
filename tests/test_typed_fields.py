@@ -142,7 +142,7 @@ OPAQUE: dict[str, str] = {
 
 GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.tables.PlayerNameChangeDef.name_change_id": "the number of a name change, not a named id",
-    "gamedata.models.AttackSlotDef.slot_id": "attack slots have no name to make an enum of",
+    "gamedata.models.AttackSlotDef.slot_id": "a preset index, where FightPresetData.parseXML keeps the price",
     "gamedata.models.ConstructionItemDef.effect_group_id": "construction item effect groups have no table",
     "gamedata.models.ConstructionItemDef.group_id": "construction item groups have no name",
     "gamedata.models.ConstructionItemDef.rareness_id": "not established that it shares the equipment Rareness ids",
