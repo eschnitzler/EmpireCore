@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from empire_core.enums import Hero
+from empire_core.enums import Hero, RerollType
 from empire_core.events.models import GlobalEffectBuffEvent
 from empire_core.exceptions import EventNotRunningError
 from empire_core.gamedata.ids.events import Event
@@ -92,14 +92,20 @@ class TrainingMixin(ServiceMixin):
         Prolong the training program running, for rubies.
 
         Raises:
-            ValueError: Without ``spend_rubies``
+            ValueError: Without ``spend_rubies``; it names the price the client shows once a ``gtp`` arrived
+                (:attr:`training_programs`, ``GameData.reroll_cost``)
+            GameDataNotLoadedError: Without ``spend_rubies`` after a ``gtp``, and the game data cannot be loaded
             CommandError: The server refused
 
         Client: ``OfficersSchoolDialogList.onBuyProlong`` (bundle line 85691),
-        ``OfficersSchoolData.getC2ProlongCosts`` (bundle line 144743), ``PTPCommand.executeCommand``
-        (bundle line 126198)
+        ``OfficersSchoolData.getC2ProlongCosts`` (split.js line 715219) prices prolong ``PC`` + 1,
+        ``PTPCommand.executeCommand`` (bundle line 126198)
         """
-        self._require_spend_rubies(spend_rubies, "prolonging a training program costs rubies")
+        if not spend_rubies:
+            programs = self.training_programs
+            done = None if programs is None else programs.prolong_count
+            cost = self._ruby_cost("prolonging a training program", RerollType.TRAINING_PROGRAM_PROLONG, done)
+            self._require_spend_rubies(spend_rubies, cost)
         self.request(
             ProlongTrainingProgramRequest(), ProlongTrainingProgramResponse, timeout=timeout, spend_rubies=spend_rubies
         )
@@ -118,16 +124,30 @@ class TrainingMixin(ServiceMixin):
         The reroll costs the day's event currency; a ``premium`` one costs rubies and needs ``spend_rubies``.
 
         Raises:
-            ValueError: ``premium`` without ``spend_rubies``
+            ValueError: ``premium`` without ``spend_rubies``; it names the price the client shows once a ``gtp``
+                arrived (:attr:`training_programs`, ``GameData.reroll_cost``)
+            GameDataNotLoadedError: ``premium`` without ``spend_rubies`` after a ``gtp``, and the game data cannot
+                be loaded
             CommandError: The server refused
 
         Client: ``OfficersSchoolDialogList.onConfirmSoftReroll`` and ``onConfirmHardReroll`` (bundle lines
         85689-85690), ``OfficersSchoolData.sendReroll`` (bundle line 144706), ``RTPCommand.executeCommand``
-        (bundle line 126211)
+        (bundle line 126211); ``OfficersSchoolDialogList.hardRerollCosts`` (split.js line 439253) prices ruby
+        reroll ``RCHC`` + 1
         """
-        self._require_spend_rubies(spend_rubies, "a premium reroll costs rubies" if premium else None)
+        if premium and not spend_rubies:
+            programs = self.training_programs
+            done = None if programs is None else programs.ruby_rerolls
+            self._require_spend_rubies(
+                spend_rubies, self._ruby_cost("a premium reroll", RerollType.TRAINING_PROGRAMS, done)
+            )
         request = RerollTrainingProgramsRequest(premium=premium, kept_slot_ids=list(kept_slot_ids))
         self.request(request, RerollTrainingProgramsResponse, timeout=timeout, spend_rubies=spend_rubies)
+
+    def _ruby_cost(self, what: str, reroll_type: RerollType, done: int | None) -> str:
+        """What ``what`` costs: the ruby price after ``done`` of the type, once a ``gtp`` counted them."""
+        price = None if done is None else self._require_game_data().reroll_cost(reroll_type, done + 1).cost_rubies
+        return f"{what} costs {price} rubies" if price is not None and price > 0 else f"{what} costs rubies"
 
     @property
     def hero(self) -> Hero | int | None:
