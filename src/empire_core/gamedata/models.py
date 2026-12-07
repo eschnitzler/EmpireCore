@@ -1118,13 +1118,18 @@ The rows have no name, so no generated enum names them; this type marks the id s
 
 
 class SceatSkillDef(EffectSpecRow):
-    """One level of a sceat skill, from the Hall of Legends trees."""
+    """
+    One level of a sceat skill, from the Hall of Legends trees.
+
+    Client: ``CastleSceatSkillVO.parseXML`` (split.js line 121378) through ``CastleLegendSkillVO.parseXML``
+    (split.js line 250958)
+    """
 
     skill_id: GameDataId["SceatSkill"] = Field(validation_alias="skillID", description="The sceat skill")
     skill_group_id: int = Field(validation_alias="skillGroupID", default=0)
     level: int = 0
     skill_tree_id: SceatSkillTreeId = Field(
-        validation_alias="skillTreeID", default=SceatSkillTreeId(0), description="Its tree"
+        validation_alias="skillTreeID", default=SceatSkillTreeId(-1), description="Its tree; -1 for none"
     )
     tier: int = 0
 

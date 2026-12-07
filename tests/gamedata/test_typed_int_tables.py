@@ -179,6 +179,11 @@ class TestSceatSkillTrees:
     def test_every_tree_names_its_tab(self, data):
         assert [[tree, row.tab_id] for tree, row in data.sceat_skill_trees.items()] == CLIENT["sceatSkillTrees"]
 
+    def test_a_skill_without_a_tree_names_none(self):
+        data = parse(sceatSkills=[{"skillID": "1", "skillGroupID": "1", "level": "1"}])
+
+        assert data.sceat_skills[1].skill_tree_id == -1
+
     def test_a_tier_names_its_tree(self):
         data = parse(sceatSkillTiers=[{"tierID": "1", "skillTreeID": "4", "tier": "1"}])
 
