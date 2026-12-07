@@ -20,6 +20,7 @@ from .models import (
     EffectSpecRow,
     GeneralAbilityEffectId,
     GeneralSlotId,
+    SceatSkillTreeId,
     _id_list,
     _landmark_int,
     _parse_int_or_default,
@@ -213,8 +214,8 @@ class SceatSkillTierDef(_Row):
     """
 
     tier_id: SceatSkillTierId = Field(validation_alias="tierID", description="The row")
-    skill_tree_id: int = Field(
-        validation_alias="skillTreeID", default=-1, description="The tree, a sceat_skill_trees key; -1 for none"
+    skill_tree_id: SceatSkillTreeId = Field(
+        validation_alias="skillTreeID", default=SceatSkillTreeId(-1), description="The tree; -1 for none"
     )
     tier: int = Field(default=-1, description="The tier, from 1; -1 for none")
     requires_previous_tier: bool = Field(

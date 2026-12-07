@@ -30,6 +30,7 @@ from empire_core.gamedata import (
     BuildingDef,
     CitadelLevelId,
     DailyQuestDef,
+    DefaultCommanderId,
     DonationItemId,
     DonationSettingId,
     Effect,
@@ -311,7 +312,7 @@ class TestReferencedIds:
         "equipment_effects": [{"equipmentEffectID": "9", "effectID": "1", "wearerID": "2", "itemGroupID": "102,4711"}],
         "relicEffects": [{"id": "4", "effectID": "1"}],
         "generalSkills": [{"skillID": "10110201", "generalID": "101"}],
-        "lords": [{"lordID": "-14", "wearerID": "1"}],
+        "lords": [{"lordID": "-14", "type": "Premium", "wearerID": "1"}],
         "dungeons": [{"countVictories": "0", "kID": "2", "lordID": "-14"}],
         "leaguetypes": [{"leaguetypeID": "1", "eventID": "5"}],
         "buildings": [{"wodID": "501", "name": "Castlewall", "wallBonus": "30"}],
@@ -331,7 +332,7 @@ class TestReferencedIds:
         assert equipment.item_group_ids == (ids.EquipmentGroup.ATTACK_PVP, 4711)
         assert data.relic_effects[4].effect_id is ids.Effect(1)
         assert data.general_skills[10110201].general_id is ids.General.TORIL
-        assert data.default_commanders[-14].wearer_id is WearerType.CASTELLAN
+        assert data.default_commanders[DefaultCommanderId(-14)].commander_type == "Premium"
         assert data.dungeons[0].kingdom_id is Kingdom.ICE
         assert data.dungeons[0].commander == data.default_commanders[-14]
         assert data.league_brackets[0].event_id is ids.Event.NOMAD_INVASION_5

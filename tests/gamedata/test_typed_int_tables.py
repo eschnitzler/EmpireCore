@@ -1,0 +1,194 @@
+"""The effect cap, alliance buff, attack slot, default commander, VIP, monument, sceat skill tree and name change
+tables, whole, from items v790.06, against the client's own parsers and lookups run in node
+(tests/data/typed_int_tables_client.json)."""
+
+import json
+import logging
+from pathlib import Path
+
+import pytest
+
+from empire_core.enums import AllianceBuffType, CollectableKind
+from empire_core.gamedata import (
+    AllianceBuffId,
+    DefaultCommanderId,
+    EffectCapId,
+    GameData,
+    SceatSkillTreeId,
+)
+from empire_core.player.models.credentials import PlayerNameChangeInfoResponse
+
+DATA = Path(__file__).parents[1] / "data"
+ITEMS = json.loads((DATA / "typed_int_tables.json").read_text())
+CLIENT = json.loads((DATA / "typed_int_tables_client.json").read_text())
+
+TABLES = {
+    "effect_caps": "effectCaps",
+    "alliance_buffs": "alliancebuffs",
+    "attack_slots": "attackSetupSlots",
+    "default_commanders": "lords",
+    "vip_levels": "viplevels",
+    "monument_levels": "monuments",
+    "sceat_skill_trees": "sceatSkillTrees",
+    "player_name_changes": "playerNameChanges",
+}
+
+
+@pytest.fixture(scope="module")
+def data() -> GameData:
+    return GameData.parse(ITEMS["version"], ITEMS)
+
+
+def parse(**tables: object) -> GameData:
+    return GameData.parse("test", {**ITEMS, **tables})
+
+
+@pytest.mark.parametrize(("attribute", "items_table"), TABLES.items())
+def test_every_row_is_read(data, caplog, attribute, items_table):
+    with caplog.at_level(logging.WARNING):
+        table = getattr(data, attribute)
+        assert len(table) == len(ITEMS[items_table])
+    assert caplog.records == []
+
+
+def test_the_tables_survive_the_cache(data, tmp_path):
+    data._write_cache(tmp_path / "cache.json")
+
+    again = GameData._read_cache(tmp_path / "cache.json", ITEMS["version"])
+
+    assert again is not None
+    for attribute in TABLES:
+        assert dict(getattr(again, attribute)) == dict(getattr(data, attribute))
+
+
+class TestEffectCaps:
+    def test_every_cap_has_the_clients_ceiling(self, data):
+        assert [[cap.cap_id, cap.max_total_bonus] for cap in data.effect_caps.values()] == CLIENT["effectCaps"]
+
+    def test_a_cap_without_a_ceiling_is_uncapped(self, data):
+        assert data.effect_caps[EffectCapId(99)].is_uncapped
+        assert not data.effect_caps[EffectCapId(0)].is_uncapped
+
+    @pytest.mark.parametrize(("text", "ceiling"), [("0", None), ("", None), ("x", None), ("12.9", 12), ("1e3", 1000)])
+    def test_the_ceiling_is_read_as_int_or_no_ceiling(self, text, ceiling):
+        data = parse(effectCaps=[{"capID": "7", "maxTotalBonus": text}])
+
+        assert data.effect_caps[EffectCapId(7)].max_total_bonus == ceiling
+
+    def test_an_effect_names_its_cap(self):
+        data = parse(effects=[{"effectID": "1", "capID": "33"}])
+
+        cap = data.effects[1].cap_id
+        assert cap is not None and data.effect_caps[cap].max_total_bonus == 30
+
+
+class TestAllianceBuffs:
+    def test_every_level_reads_as_the_client_does(self, data):
+        rows = [
+            [
+                row.alliance_buff_id,
+                row.series_id,
+                row.level,
+                row.max_level,
+                row.duration_seconds,
+                row.required_buff_id,
+                len(row.effects),
+            ]
+            for row in data.alliance_buffs.values()
+        ]
+
+        assert rows == CLIENT["allianceBuffs"]
+
+    def test_every_cost_column_is_kept(self, data):
+        for item in ITEMS["alliancebuffs"]:
+            columns = [key for key in item if key.startswith("cost")]
+            costs = data.alliance_buffs[AllianceBuffId(int(item["allianceBuffID"]))].costs
+            assert len(costs) == len(columns), item["allianceBuffID"]
+            assert all(cost.kind is not CollectableKind.OTHER for cost in costs)
+
+    def test_a_required_level_is_a_buff_level(self, data):
+        required = {row.required_buff_id for row in data.alliance_buffs.values()} - {-1}
+
+        assert required
+        assert all(buff_id in data.alliance_buffs for buff_id in required)
+
+    def test_the_series_is_typed(self, data):
+        assert data.alliance_buffs[AllianceBuffId(0)].series_id is AllianceBuffType(0)
+
+
+class TestAttackSlots:
+    def test_each_slot_has_the_clients_ruby_price(self, data):
+        assert [[index, slot.cost_rubies] for index, slot in data.attack_slots.items()] == CLIENT["attackSlots"]
+
+
+class TestDefaultCommanders:
+    def test_every_commander_reads_as_the_client_does(self, data):
+        rows = [[row.commander_id, row.commander_type, len(row.effects)] for row in data.default_commanders.values()]
+
+        assert rows == CLIENT["lords"]
+
+    def test_by_its_negative_id(self, data):
+        commander = data.get_default_commander(DefaultCommanderId(-13))
+
+        assert commander is not None and commander.commander_type == "Shadow"
+        assert data.get_default_commander(DefaultCommanderId(1)) is None
+
+    def test_a_camp_names_its_commander_from_the_table(self):
+        data = parse(dungeons=[{"countVictories": "0", "kID": "0", "lordID": "-13"}, {"lordID": "-9999"}])
+
+        assert data.dungeons[0].commander == data.default_commanders[DefaultCommanderId(-13)]
+        assert data.dungeons[1].commander is None
+
+
+class TestVipLevels:
+    def test_every_level_spans_the_clients_points(self, data):
+        rows = [[level.vip_level_id, level.min_points, level.max_points] for level in data.vip_levels.values()]
+
+        assert rows == CLIENT["vipLevels"]
+
+    @pytest.mark.parametrize(("points", "level"), CLIENT["vipByPoints"])
+    def test_points_reach_the_clients_level(self, data, points, level):
+        found = data.vip_level(points)
+
+        assert (found.vip_level_id if found is not None else None) == level
+
+    def test_levels_listed_out_of_order_are_walked_in_order(self):
+        rows = [
+            {"vipLevelID": "2", "thresholdMin": "10", "thresholdMax": "19"},
+            {"vipLevelID": "1", "thresholdMin": "0", "thresholdMax": "9"},
+        ]
+        data = parse(viplevels=rows)
+
+        assert [data.vip_level(points).vip_level_id for points in (5, 15, 50)] == [1, 2, 2]  # type: ignore[union-attr]
+
+
+class TestMonumentLevels:
+    def test_every_level_reads_as_the_client_does(self, data):
+        rows = [[row.level, row.glory_bonus, row.required_points] for row in data.monument_levels.values()]
+
+        assert rows == CLIENT["monuments"]
+
+    @pytest.mark.parametrize(("points", "level"), CLIENT["monumentByPoints"])
+    def test_points_reach_the_clients_level(self, data, points, level):
+        found = data.monument_level(points)
+
+        assert (found.level if found is not None else None) == level
+
+
+class TestSceatSkillTrees:
+    def test_every_tree_names_its_tab(self, data):
+        assert [[tree, row.tab_id] for tree, row in data.sceat_skill_trees.items()] == CLIENT["sceatSkillTrees"]
+
+    def test_a_tier_names_its_tree(self):
+        data = parse(sceatSkillTiers=[{"tierID": "1", "skillTreeID": "4", "tier": "1"}])
+
+        tier = data.sceat_skill_tier(SceatSkillTreeId(4), 1)
+        assert tier is not None and tier.skill_tree_id in data.sceat_skill_trees
+
+
+class TestPlayerNameChanges:
+    @pytest.mark.parametrize(("changes", "rubies"), CLIENT["nameChangeCosts"])
+    def test_the_next_change_costs_the_clients_price(self, data, changes, rubies):
+        info = PlayerNameChangeInfoResponse.model_validate({"PNCC": changes})
+
+        assert info.cost_rubies(data) == rubies

@@ -1,0 +1,6141 @@
+{
+ "version": "790.06",
+ "effectCaps": [
+  {
+   "capID": "0",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1",
+   "maxTotalBonus": "80"
+  },
+  {
+   "capID": "2",
+   "maxTotalBonus": "70"
+  },
+  {
+   "capID": "3",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "4",
+   "maxTotalBonus": "75"
+  },
+  {
+   "capID": "5",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "6",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "7",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "8",
+   "maxTotalBonus": "80"
+  },
+  {
+   "capID": "9",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "10",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "11",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "12",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "13",
+   "maxTotalBonus": "200"
+  },
+  {
+   "capID": "14",
+   "maxTotalBonus": "150"
+  },
+  {
+   "capID": "15",
+   "maxTotalBonus": "80"
+  },
+  {
+   "capID": "16",
+   "maxTotalBonus": "80"
+  },
+  {
+   "capID": "17",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "18",
+   "maxTotalBonus": "75"
+  },
+  {
+   "capID": "19",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "20",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "21",
+   "maxTotalBonus": "80"
+  },
+  {
+   "capID": "22",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "23",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "24",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "25",
+   "maxTotalBonus": "5"
+  },
+  {
+   "capID": "26",
+   "maxTotalBonus": "95"
+  },
+  {
+   "capID": "27",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "28",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "29",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "30",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "31",
+   "maxTotalBonus": "5"
+  },
+  {
+   "capID": "32",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "33",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "34",
+   "maxTotalBonus": "12"
+  },
+  {
+   "capID": "99"
+  },
+  {
+   "capID": "1001",
+   "maxTotalBonus": "140"
+  },
+  {
+   "capID": "1002",
+   "maxTotalBonus": "140"
+  },
+  {
+   "capID": "1003",
+   "maxTotalBonus": "160"
+  },
+  {
+   "capID": "1004",
+   "maxTotalBonus": "160"
+  },
+  {
+   "capID": "1005",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "1006",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "1007",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1008",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1009",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "1010",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1011",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "1012",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "1013",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "1014"
+  },
+  {
+   "capID": "1101",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1102",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1103",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1104",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1105",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1106",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1107",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1108",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "1109",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1110",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "1111",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "1112",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "1201",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1202",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1203",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1204",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1205",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1206",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1207",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1208",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "1209",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "1210",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1211",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "1212",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1301",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1302",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1303",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1304",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1305",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1306",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1307",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1308",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "1309",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "1401",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1402",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1403",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1404",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1405",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1406",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1407",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1408",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "1409",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "1501",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "1502",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1503",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1504",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "1505",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1506",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1507",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1508",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1509",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1601",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1602",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1603",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1604",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1605",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1606",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1607",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1608",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "1609",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "1701",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "1702",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "1703",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1704",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1705",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "1706",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1707",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "1708",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1709",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1710",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "1711",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "11001",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11002",
+   "maxTotalBonus": "160"
+  },
+  {
+   "capID": "11003",
+   "maxTotalBonus": "160"
+  },
+  {
+   "capID": "11004",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "11005",
+   "maxTotalBonus": "140"
+  },
+  {
+   "capID": "11006",
+   "maxTotalBonus": "140"
+  },
+  {
+   "capID": "11007",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11008",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "11009",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11010",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11011",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11012"
+  },
+  {
+   "capID": "11101",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11102",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11103",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11104",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11105",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "11106",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11107",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "11108",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11109",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11110",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11111",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11201",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11202",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11203",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11204",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11205",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "11206",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11207",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "11208",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "11209",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11210",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "11301",
+   "maxTotalBonus": "25"
+  },
+  {
+   "capID": "11302",
+   "maxTotalBonus": "25"
+  },
+  {
+   "capID": "11303",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "11304",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11305",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11306",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11307",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11308",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "11309",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11310",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11311",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11312",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11313",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "11401",
+   "maxTotalBonus": "25"
+  },
+  {
+   "capID": "11402",
+   "maxTotalBonus": "25"
+  },
+  {
+   "capID": "11403",
+   "maxTotalBonus": "90"
+  },
+  {
+   "capID": "11404",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "11405",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11406",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11407",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11408",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11409",
+   "maxTotalBonus": "40"
+  },
+  {
+   "capID": "11410",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "11411",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "11412",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "11413",
+   "maxTotalBonus": "3000"
+  },
+  {
+   "capID": "11414",
+   "maxTotalBonus": "3000"
+  },
+  {
+   "capID": "11500",
+   "maxTotalBonus": "4000"
+  },
+  {
+   "capID": "35",
+   "maxTotalBonus": "50000"
+  },
+  {
+   "capID": "36",
+   "maxTotalBonus": "500000"
+  },
+  {
+   "capID": "37",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "38",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "39",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "40",
+   "maxTotalBonus": "20"
+  },
+  {
+   "capID": "41",
+   "maxTotalBonus": "400"
+  },
+  {
+   "capID": "42",
+   "maxTotalBonus": "50000"
+  },
+  {
+   "capID": "43",
+   "maxTotalBonus": "200"
+  },
+  {
+   "capID": "44",
+   "maxTotalBonus": "200"
+  },
+  {
+   "capID": "45",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "46",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "47",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "48",
+   "maxTotalBonus": "150000"
+  },
+  {
+   "capID": "49",
+   "maxTotalBonus": "75000"
+  },
+  {
+   "capID": "50",
+   "maxTotalBonus": "15000"
+  },
+  {
+   "capID": "51",
+   "maxTotalBonus": "50000"
+  },
+  {
+   "capID": "52",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "53",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "54",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "55",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "56",
+   "maxTotalBonus": "150000"
+  },
+  {
+   "capID": "57",
+   "maxTotalBonus": "60"
+  },
+  {
+   "capID": "58",
+   "maxTotalBonus": "150"
+  },
+  {
+   "capID": "59",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "60",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "61",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "62",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "63",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "64",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "65",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "66",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "67",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "68",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "69",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "70",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "71",
+   "maxTotalBonus": "100000"
+  },
+  {
+   "capID": "72",
+   "maxTotalBonus": "100000"
+  },
+  {
+   "capID": "73",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "74",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "75",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "76",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "77",
+   "maxTotalBonus": "50"
+  },
+  {
+   "capID": "78",
+   "maxTotalBonus": "150"
+  },
+  {
+   "capID": "79",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "80",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "81",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "82",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "83",
+   "maxTotalBonus": "55000"
+  },
+  {
+   "capID": "84",
+   "maxTotalBonus": "550000"
+  },
+  {
+   "capID": "11501",
+   "maxTotalBonus": "4500"
+  },
+  {
+   "capID": "85",
+   "maxTotalBonus": "450"
+  },
+  {
+   "capID": "86",
+   "maxTotalBonus": "120"
+  },
+  {
+   "capID": "87",
+   "maxTotalBonus": "160"
+  },
+  {
+   "capID": "88",
+   "maxTotalBonus": "130"
+  },
+  {
+   "capID": "89",
+   "maxTotalBonus": "175000"
+  },
+  {
+   "capID": "90",
+   "maxTotalBonus": "200000"
+  },
+  {
+   "capID": "2000",
+   "maxTotalBonus": "360"
+  },
+  {
+   "capID": "2001",
+   "maxTotalBonus": "420"
+  },
+  {
+   "capID": "2002",
+   "maxTotalBonus": "270"
+  },
+  {
+   "capID": "2003",
+   "maxTotalBonus": "100"
+  },
+  {
+   "capID": "2004",
+   "maxTotalBonus": "150"
+  },
+  {
+   "capID": "2005",
+   "maxTotalBonus": "195"
+  },
+  {
+   "capID": "2006",
+   "maxTotalBonus": "330"
+  },
+  {
+   "capID": "2007",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "2008",
+   "maxTotalBonus": "1500"
+  },
+  {
+   "capID": "2009",
+   "maxTotalBonus": "180"
+  },
+  {
+   "capID": "2010",
+   "maxTotalBonus": "38"
+  },
+  {
+   "capID": "2011",
+   "maxTotalBonus": "3"
+  },
+  {
+   "capID": "2012",
+   "maxTotalBonus": "350"
+  },
+  {
+   "capID": "2013",
+   "maxTotalBonus": "15"
+  },
+  {
+   "capID": "2014",
+   "maxTotalBonus": "75"
+  },
+  {
+   "capID": "2015",
+   "maxTotalBonus": "1500"
+  },
+  {
+   "capID": "2016",
+   "maxTotalBonus": "3500"
+  },
+  {
+   "capID": "2017",
+   "maxTotalBonus": "175"
+  },
+  {
+   "capID": "2018",
+   "maxTotalBonus": "175"
+  },
+  {
+   "capID": "2019",
+   "maxTotalBonus": "350"
+  },
+  {
+   "capID": "2100",
+   "maxTotalBonus": "420"
+  },
+  {
+   "capID": "2101",
+   "maxTotalBonus": "28"
+  },
+  {
+   "capID": "2102",
+   "maxTotalBonus": "180"
+  },
+  {
+   "capID": "2103",
+   "maxTotalBonus": "324"
+  },
+  {
+   "capID": "2104",
+   "maxTotalBonus": "34"
+  },
+  {
+   "capID": "2105",
+   "maxTotalBonus": "420"
+  },
+  {
+   "capID": "2106",
+   "maxTotalBonus": "28"
+  },
+  {
+   "capID": "2107",
+   "maxTotalBonus": "68"
+  },
+  {
+   "capID": "2108",
+   "maxTotalBonus": "324"
+  },
+  {
+   "capID": "2109",
+   "maxTotalBonus": "34"
+  },
+  {
+   "capID": "2110",
+   "maxTotalBonus": "270"
+  },
+  {
+   "capID": "2111",
+   "maxTotalBonus": "176"
+  },
+  {
+   "capID": "2112",
+   "maxTotalBonus": "298"
+  },
+  {
+   "capID": "2113",
+   "maxTotalBonus": "38"
+  },
+  {
+   "capID": "2114",
+   "maxTotalBonus": "225000"
+  },
+  {
+   "capID": "2115",
+   "maxTotalBonus": "420"
+  },
+  {
+   "capID": "2116",
+   "maxTotalBonus": "270"
+  },
+  {
+   "capID": "2117",
+   "maxTotalBonus": "30"
+  },
+  {
+   "capID": "2118",
+   "maxTotalBonus": "150"
+  },
+  {
+   "capID": "2119",
+   "maxTotalBonus": "38"
+  },
+  {
+   "capID": "2120",
+   "maxTotalBonus": "150"
+  },
+  {
+   "capID": "2121",
+   "maxTotalBonus": "360"
+  },
+  {
+   "capID": "2122",
+   "maxTotalBonus": "330"
+  },
+  {
+   "capID": "2123",
+   "maxTotalBonus": "195"
+  },
+  {
+   "capID": "2124",
+   "maxTotalBonus": "3"
+  }
+ ],
+ "alliancebuffs": [
+  {
+   "allianceBuffID": "0",
+   "allianceBuffSeriesID": "0",
+   "level": "0",
+   "maxLevel": "25",
+   "isDefaultLevel": "1",
+   "effects": "14&15"
+  },
+  {
+   "allianceBuffID": "1",
+   "allianceBuffSeriesID": "0",
+   "level": "1",
+   "maxLevel": "25",
+   "costWood": "14400",
+   "costStone": "11520",
+   "costC1": "9126",
+   "costC2": "4410",
+   "effects": "14&17"
+  },
+  {
+   "allianceBuffID": "2",
+   "allianceBuffSeriesID": "0",
+   "level": "2",
+   "maxLevel": "25",
+   "costWood": "19600",
+   "costStone": "15559",
+   "costC1": "12082",
+   "costC2": "12913",
+   "effects": "14&19"
+  },
+  {
+   "allianceBuffID": "3",
+   "allianceBuffSeriesID": "0",
+   "level": "3",
+   "maxLevel": "25",
+   "costWood": "25600",
+   "costStone": "20188",
+   "costC1": "15406",
+   "costC2": "27009",
+   "effects": "14&21"
+  },
+  {
+   "allianceBuffID": "4",
+   "allianceBuffSeriesID": "0",
+   "level": "4",
+   "maxLevel": "25",
+   "costWood": "32400",
+   "costStone": "25400",
+   "costC1": "19089",
+   "costC2": "36662",
+   "effects": "14&23"
+  },
+  {
+   "allianceBuffID": "5",
+   "allianceBuffSeriesID": "0",
+   "level": "5",
+   "maxLevel": "25",
+   "costWood": "40000",
+   "costStone": "31193",
+   "costC1": "23124",
+   "costC2": "43854",
+   "effects": "14&25"
+  },
+  {
+   "allianceBuffID": "6",
+   "allianceBuffSeriesID": "0",
+   "level": "6",
+   "maxLevel": "25",
+   "costWood": "48400",
+   "costStone": "37565",
+   "costC1": "27504",
+   "costC2": "51567",
+   "effects": "14&27"
+  },
+  {
+   "allianceBuffID": "7",
+   "allianceBuffSeriesID": "0",
+   "level": "7",
+   "maxLevel": "25",
+   "costWood": "57600",
+   "costStone": "44511",
+   "costC1": "32223",
+   "costC2": "59788",
+   "effects": "14&29"
+  },
+  {
+   "allianceBuffID": "8",
+   "allianceBuffSeriesID": "0",
+   "level": "8",
+   "maxLevel": "25",
+   "costWood": "67600",
+   "costStone": "52030",
+   "costC1": "37277",
+   "costC2": "68503",
+   "effects": "14&31"
+  },
+  {
+   "allianceBuffID": "9",
+   "allianceBuffSeriesID": "0",
+   "level": "9",
+   "maxLevel": "25",
+   "costWood": "78400",
+   "costStone": "60119",
+   "costC1": "42660",
+   "costC2": "77701",
+   "effects": "14&33"
+  },
+  {
+   "allianceBuffID": "10",
+   "allianceBuffSeriesID": "0",
+   "level": "10",
+   "maxLevel": "25",
+   "costWood": "90000",
+   "costStone": "68777",
+   "costC1": "48367",
+   "costC2": "87370",
+   "effects": "14&35"
+  },
+  {
+   "allianceBuffID": "11",
+   "allianceBuffSeriesID": "0",
+   "level": "11",
+   "maxLevel": "25",
+   "costWood": "102400",
+   "costStone": "78001",
+   "costC1": "54395",
+   "costC2": "97502",
+   "effects": "14&37"
+  },
+  {
+   "allianceBuffID": "12",
+   "allianceBuffSeriesID": "0",
+   "level": "12",
+   "maxLevel": "25",
+   "costWood": "115600",
+   "costStone": "87789",
+   "costC1": "60741",
+   "costC2": "108086",
+   "effects": "14&39"
+  },
+  {
+   "allianceBuffID": "13",
+   "allianceBuffSeriesID": "0",
+   "level": "13",
+   "maxLevel": "25",
+   "costWood": "129600",
+   "costStone": "98140",
+   "costC1": "67400",
+   "costC2": "119116",
+   "effects": "14&41"
+  },
+  {
+   "allianceBuffID": "14",
+   "allianceBuffSeriesID": "0",
+   "level": "14",
+   "maxLevel": "25",
+   "costWood": "144400",
+   "costStone": "109052",
+   "costC1": "74370",
+   "costC2": "130584",
+   "effects": "14&43"
+  },
+  {
+   "allianceBuffID": "15",
+   "allianceBuffSeriesID": "0",
+   "level": "15",
+   "maxLevel": "25",
+   "costWood": "160000",
+   "costStone": "120524",
+   "costC1": "81647",
+   "costC2": "142482",
+   "effects": "14&45"
+  },
+  {
+   "allianceBuffID": "16",
+   "allianceBuffSeriesID": "0",
+   "level": "16",
+   "maxLevel": "25",
+   "costWood": "176400",
+   "costStone": "132554",
+   "costC1": "89229",
+   "costC2": "154804",
+   "effects": "14&47"
+  },
+  {
+   "allianceBuffID": "17",
+   "allianceBuffSeriesID": "0",
+   "level": "17",
+   "maxLevel": "25",
+   "costWood": "193600",
+   "costStone": "145141",
+   "costC1": "97112",
+   "costC2": "167543",
+   "effects": "14&49"
+  },
+  {
+   "allianceBuffID": "18",
+   "allianceBuffSeriesID": "0",
+   "level": "18",
+   "maxLevel": "25",
+   "costWood": "211600",
+   "costStone": "158284",
+   "costC1": "105296",
+   "costC2": "180695",
+   "effects": "14&51"
+  },
+  {
+   "allianceBuffID": "19",
+   "allianceBuffSeriesID": "0",
+   "level": "19",
+   "maxLevel": "25",
+   "costWood": "230400",
+   "costStone": "171980",
+   "costC1": "113776",
+   "costC2": "194253",
+   "effects": "14&53"
+  },
+  {
+   "allianceBuffID": "20",
+   "allianceBuffSeriesID": "0",
+   "level": "20",
+   "maxLevel": "25",
+   "costWood": "250000",
+   "costStone": "186230",
+   "costC1": "122551",
+   "costC2": "211865",
+   "effects": "14&55"
+  },
+  {
+   "allianceBuffID": "21",
+   "allianceBuffSeriesID": "0",
+   "level": "21",
+   "maxLevel": "25",
+   "costWood": "270400",
+   "costStone": "201032",
+   "costC1": "131619",
+   "costC2": "233860",
+   "effects": "14&57"
+  },
+  {
+   "allianceBuffID": "22",
+   "allianceBuffSeriesID": "0",
+   "level": "22",
+   "maxLevel": "25",
+   "costWood": "291600",
+   "costStone": "216385",
+   "costC1": "140977",
+   "costC2": "248610",
+   "effects": "14&59"
+  },
+  {
+   "allianceBuffID": "23",
+   "allianceBuffSeriesID": "0",
+   "level": "23",
+   "maxLevel": "25",
+   "costWood": "313600",
+   "costStone": "232287",
+   "costC1": "150624",
+   "costC2": "263740",
+   "effects": "14&61"
+  },
+  {
+   "allianceBuffID": "24",
+   "allianceBuffSeriesID": "0",
+   "level": "24",
+   "maxLevel": "25",
+   "costWood": "336400",
+   "costStone": "248739",
+   "costC1": "160558",
+   "costC2": "279260",
+   "effects": "14&63"
+  },
+  {
+   "allianceBuffID": "25",
+   "allianceBuffSeriesID": "0",
+   "level": "25",
+   "maxLevel": "25",
+   "costWood": "360000",
+   "costStone": "265738",
+   "costC1": "170776",
+   "costC2": "295160",
+   "effects": "14&65"
+  },
+  {
+   "allianceBuffID": "26",
+   "allianceBuffSeriesID": "1",
+   "level": "0",
+   "maxLevel": "30",
+   "isDefaultLevel": "1",
+   "effects": "15&0"
+  },
+  {
+   "allianceBuffID": "27",
+   "allianceBuffSeriesID": "1",
+   "level": "1",
+   "maxLevel": "30",
+   "costWood": "300",
+   "costStone": "310",
+   "costC1": "300",
+   "effects": "15&10"
+  },
+  {
+   "allianceBuffID": "28",
+   "allianceBuffSeriesID": "1",
+   "level": "2",
+   "maxLevel": "30",
+   "costWood": "1286",
+   "costStone": "1240",
+   "costC1": "1200",
+   "effects": "15&20"
+  },
+  {
+   "allianceBuffID": "29",
+   "allianceBuffSeriesID": "1",
+   "level": "3",
+   "maxLevel": "30",
+   "costWood": "3013",
+   "costStone": "2790",
+   "costC1": "2700",
+   "costC2": "2250",
+   "effects": "15&35"
+  },
+  {
+   "allianceBuffID": "30",
+   "allianceBuffSeriesID": "1",
+   "level": "4",
+   "maxLevel": "30",
+   "costWood": "5513",
+   "costStone": "4960",
+   "costC1": "4800",
+   "costC2": "4000",
+   "effects": "15&50"
+  },
+  {
+   "allianceBuffID": "31",
+   "allianceBuffSeriesID": "1",
+   "level": "5",
+   "maxLevel": "30",
+   "costWood": "8809",
+   "costStone": "7750",
+   "costC1": "7500",
+   "costC2": "6250",
+   "effects": "15&65"
+  },
+  {
+   "allianceBuffID": "32",
+   "allianceBuffSeriesID": "1",
+   "level": "6",
+   "maxLevel": "30",
+   "costWood": "12919",
+   "costStone": "11160",
+   "costC1": "10800",
+   "costC2": "9000",
+   "effects": "15&80"
+  },
+  {
+   "allianceBuffID": "33",
+   "allianceBuffSeriesID": "1",
+   "level": "7",
+   "maxLevel": "30",
+   "costWood": "17857",
+   "costStone": "15190",
+   "costC1": "14700",
+   "costC2": "12250",
+   "effects": "15&95"
+  },
+  {
+   "allianceBuffID": "34",
+   "allianceBuffSeriesID": "1",
+   "level": "8",
+   "maxLevel": "30",
+   "costWood": "23637",
+   "costStone": "19840",
+   "costC1": "19200",
+   "costC2": "16000",
+   "effects": "15&110"
+  },
+  {
+   "allianceBuffID": "35",
+   "allianceBuffSeriesID": "1",
+   "level": "9",
+   "maxLevel": "30",
+   "costWood": "30271",
+   "costStone": "25110",
+   "costC1": "24300",
+   "costC2": "20250",
+   "effects": "15&125"
+  },
+  {
+   "allianceBuffID": "36",
+   "allianceBuffSeriesID": "1",
+   "level": "10",
+   "maxLevel": "30",
+   "costWood": "37767",
+   "costStone": "31000",
+   "costC1": "30000",
+   "costC2": "25000",
+   "effects": "15&140"
+  },
+  {
+   "allianceBuffID": "37",
+   "allianceBuffSeriesID": "1",
+   "level": "11",
+   "maxLevel": "30",
+   "costWood": "46136",
+   "costStone": "37510",
+   "costC1": "36300",
+   "costC2": "30250",
+   "effects": "15&155"
+  },
+  {
+   "allianceBuffID": "38",
+   "allianceBuffSeriesID": "1",
+   "level": "12",
+   "maxLevel": "30",
+   "costWood": "55386",
+   "costStone": "44640",
+   "costC1": "43200",
+   "costC2": "36000",
+   "effects": "15&170"
+  },
+  {
+   "allianceBuffID": "39",
+   "allianceBuffSeriesID": "1",
+   "level": "13",
+   "maxLevel": "30",
+   "costWood": "65524",
+   "costStone": "52390",
+   "costC1": "50700",
+   "costC2": "42250",
+   "effects": "15&185"
+  },
+  {
+   "allianceBuffID": "40",
+   "allianceBuffSeriesID": "1",
+   "level": "14",
+   "maxLevel": "30",
+   "costWood": "76557",
+   "costStone": "60760",
+   "costC1": "58800",
+   "costC2": "49000",
+   "effects": "15&200"
+  },
+  {
+   "allianceBuffID": "41",
+   "allianceBuffSeriesID": "1",
+   "level": "15",
+   "maxLevel": "30",
+   "costWood": "88493",
+   "costStone": "69750",
+   "costC1": "67500",
+   "costC2": "56250",
+   "effects": "15&215"
+  },
+  {
+   "allianceBuffID": "42",
+   "allianceBuffSeriesID": "1",
+   "level": "16",
+   "maxLevel": "30",
+   "costWood": "101338",
+   "costStone": "79360",
+   "costC1": "76800",
+   "costC2": "64000",
+   "effects": "15&230"
+  },
+  {
+   "allianceBuffID": "43",
+   "allianceBuffSeriesID": "1",
+   "level": "17",
+   "maxLevel": "30",
+   "costWood": "115096",
+   "costStone": "89590",
+   "costC1": "86700",
+   "costC2": "72250",
+   "effects": "15&245"
+  },
+  {
+   "allianceBuffID": "44",
+   "allianceBuffSeriesID": "1",
+   "level": "18",
+   "maxLevel": "30",
+   "costWood": "129775",
+   "costStone": "100440",
+   "costC1": "97200",
+   "costC2": "81000",
+   "effects": "15&260"
+  },
+  {
+   "allianceBuffID": "45",
+   "allianceBuffSeriesID": "1",
+   "level": "19",
+   "maxLevel": "30",
+   "costWood": "145379",
+   "costStone": "111910",
+   "costC1": "108300",
+   "costC2": "90250",
+   "effects": "15&275"
+  },
+  {
+   "allianceBuffID": "46",
+   "allianceBuffSeriesID": "1",
+   "level": "20",
+   "maxLevel": "30",
+   "costWood": "161913",
+   "costStone": "124000",
+   "costC1": "120000",
+   "costC2": "100000",
+   "effects": "15&290"
+  },
+  {
+   "allianceBuffID": "161",
+   "allianceBuffSeriesID": "1",
+   "level": "21",
+   "maxLevel": "30",
+   "costWood": "179383",
+   "costStone": "136710",
+   "costC1": "132300",
+   "costC2": "123480",
+   "effects": "15&300"
+  },
+  {
+   "allianceBuffID": "162",
+   "allianceBuffSeriesID": "1",
+   "level": "22",
+   "maxLevel": "30",
+   "costWood": "197792",
+   "costStone": "150040",
+   "costC1": "145200",
+   "costC2": "135520",
+   "effects": "15&310"
+  },
+  {
+   "allianceBuffID": "163",
+   "allianceBuffSeriesID": "1",
+   "level": "23",
+   "maxLevel": "30",
+   "costWood": "217144",
+   "costStone": "163990",
+   "costC1": "158700",
+   "costC2": "148120",
+   "effects": "15&320"
+  },
+  {
+   "allianceBuffID": "164",
+   "allianceBuffSeriesID": "1",
+   "level": "24",
+   "maxLevel": "30",
+   "costWood": "237446",
+   "costStone": "178560",
+   "costC1": "172800",
+   "costC2": "161280",
+   "effects": "15&330"
+  },
+  {
+   "allianceBuffID": "165",
+   "allianceBuffSeriesID": "1",
+   "level": "25",
+   "maxLevel": "30",
+   "costWood": "258699",
+   "costStone": "193750",
+   "costC1": "187500",
+   "costC2": "175000",
+   "effects": "15&340"
+  },
+  {
+   "allianceBuffID": "166",
+   "allianceBuffSeriesID": "1",
+   "level": "26",
+   "maxLevel": "30",
+   "costWood": "280908",
+   "costStone": "209560",
+   "costC1": "202800",
+   "costC2": "189280",
+   "effects": "15&350"
+  },
+  {
+   "allianceBuffID": "167",
+   "allianceBuffSeriesID": "1",
+   "level": "27",
+   "maxLevel": "30",
+   "costWood": "304078",
+   "costStone": "225990",
+   "costC1": "218700",
+   "costC2": "204120",
+   "effects": "15&360"
+  },
+  {
+   "allianceBuffID": "168",
+   "allianceBuffSeriesID": "1",
+   "level": "28",
+   "maxLevel": "30",
+   "costWood": "328210",
+   "costStone": "243040",
+   "costC1": "235200",
+   "costC2": "219520",
+   "effects": "15&370"
+  },
+  {
+   "allianceBuffID": "169",
+   "allianceBuffSeriesID": "1",
+   "level": "29",
+   "maxLevel": "30",
+   "costWood": "353310",
+   "costStone": "260710",
+   "costC1": "252300",
+   "costC2": "235480",
+   "effects": "15&380"
+  },
+  {
+   "allianceBuffID": "170",
+   "allianceBuffSeriesID": "1",
+   "level": "30",
+   "maxLevel": "30",
+   "costWood": "379381",
+   "costStone": "279000",
+   "costC1": "270000",
+   "costC2": "252000",
+   "effects": "15&390"
+  },
+  {
+   "allianceBuffID": "47",
+   "allianceBuffSeriesID": "2",
+   "level": "0",
+   "maxLevel": "30",
+   "isDefaultLevel": "1",
+   "effects": "16&0"
+  },
+  {
+   "allianceBuffID": "48",
+   "allianceBuffSeriesID": "2",
+   "level": "1",
+   "maxLevel": "30",
+   "costWood": "350",
+   "costStone": "400",
+   "costC1": "320",
+   "effects": "16&5"
+  },
+  {
+   "allianceBuffID": "49",
+   "allianceBuffSeriesID": "2",
+   "level": "2",
+   "maxLevel": "30",
+   "costWood": "1400",
+   "costStone": "1600",
+   "costC1": "1280",
+   "effects": "16&10"
+  },
+  {
+   "allianceBuffID": "50",
+   "allianceBuffSeriesID": "2",
+   "level": "3",
+   "maxLevel": "30",
+   "costWood": "3150",
+   "costStone": "3600",
+   "costC1": "2880",
+   "effects": "16&15"
+  },
+  {
+   "allianceBuffID": "51",
+   "allianceBuffSeriesID": "2",
+   "level": "4",
+   "maxLevel": "30",
+   "costWood": "5600",
+   "costStone": "6400",
+   "costC1": "5120",
+   "effects": "16&20"
+  },
+  {
+   "allianceBuffID": "52",
+   "allianceBuffSeriesID": "2",
+   "level": "5",
+   "maxLevel": "30",
+   "costWood": "8750",
+   "costStone": "10000",
+   "costC1": "8000",
+   "effects": "16&25"
+  },
+  {
+   "allianceBuffID": "53",
+   "allianceBuffSeriesID": "2",
+   "level": "6",
+   "maxLevel": "30",
+   "costWood": "12600",
+   "costStone": "14400",
+   "costC1": "11520",
+   "effects": "16&30"
+  },
+  {
+   "allianceBuffID": "54",
+   "allianceBuffSeriesID": "2",
+   "level": "7",
+   "maxLevel": "30",
+   "costWood": "17150",
+   "costStone": "19600",
+   "costC1": "15680",
+   "effects": "16&35"
+  },
+  {
+   "allianceBuffID": "55",
+   "allianceBuffSeriesID": "2",
+   "level": "8",
+   "maxLevel": "30",
+   "costWood": "22400",
+   "costStone": "25600",
+   "costC1": "20480",
+   "effects": "16&40"
+  },
+  {
+   "allianceBuffID": "56",
+   "allianceBuffSeriesID": "2",
+   "level": "9",
+   "maxLevel": "30",
+   "costWood": "28350",
+   "costStone": "32400",
+   "costC1": "25920",
+   "effects": "16&45"
+  },
+  {
+   "allianceBuffID": "57",
+   "allianceBuffSeriesID": "2",
+   "level": "10",
+   "maxLevel": "30",
+   "costWood": "35000",
+   "costStone": "40000",
+   "costC1": "32000",
+   "effects": "16&50"
+  },
+  {
+   "allianceBuffID": "58",
+   "allianceBuffSeriesID": "2",
+   "level": "11",
+   "maxLevel": "30",
+   "costWood": "42350",
+   "costStone": "48400",
+   "costC1": "38720",
+   "costC2": "6450",
+   "effects": "16&70"
+  },
+  {
+   "allianceBuffID": "59",
+   "allianceBuffSeriesID": "2",
+   "level": "12",
+   "maxLevel": "30",
+   "costWood": "50400",
+   "costStone": "57600",
+   "costC1": "46080",
+   "costC2": "8521",
+   "effects": "16&80"
+  },
+  {
+   "allianceBuffID": "60",
+   "allianceBuffSeriesID": "2",
+   "level": "13",
+   "maxLevel": "30",
+   "costWood": "59150",
+   "costStone": "67600",
+   "costC1": "54080",
+   "costC2": "11008",
+   "effects": "16&90"
+  },
+  {
+   "allianceBuffID": "61",
+   "allianceBuffSeriesID": "2",
+   "level": "14",
+   "maxLevel": "30",
+   "costWood": "68600",
+   "costStone": "78400",
+   "costC1": "62720",
+   "costC2": "13955",
+   "effects": "16&100"
+  },
+  {
+   "allianceBuffID": "62",
+   "allianceBuffSeriesID": "2",
+   "level": "15",
+   "maxLevel": "30",
+   "costWood": "78750",
+   "costStone": "90000",
+   "costC1": "72000",
+   "costC2": "17402",
+   "effects": "16&110"
+  },
+  {
+   "allianceBuffID": "63",
+   "allianceBuffSeriesID": "2",
+   "level": "16",
+   "maxLevel": "30",
+   "costWood": "89600",
+   "costStone": "102400",
+   "costC1": "81920",
+   "costC2": "21394",
+   "effects": "16&120"
+  },
+  {
+   "allianceBuffID": "64",
+   "allianceBuffSeriesID": "2",
+   "level": "17",
+   "maxLevel": "30",
+   "costWood": "101150",
+   "costStone": "115600",
+   "costC1": "92480",
+   "costC2": "25975",
+   "effects": "16&130"
+  },
+  {
+   "allianceBuffID": "65",
+   "allianceBuffSeriesID": "2",
+   "level": "18",
+   "maxLevel": "30",
+   "costWood": "113400",
+   "costStone": "129600",
+   "costC1": "103680",
+   "costC2": "31188",
+   "effects": "16&140"
+  },
+  {
+   "allianceBuffID": "66",
+   "allianceBuffSeriesID": "2",
+   "level": "19",
+   "maxLevel": "30",
+   "costWood": "126350",
+   "costStone": "144400",
+   "costC1": "115520",
+   "costC2": "37079",
+   "effects": "16&150"
+  },
+  {
+   "allianceBuffID": "67",
+   "allianceBuffSeriesID": "2",
+   "level": "20",
+   "maxLevel": "30",
+   "costWood": "140000",
+   "costStone": "160000",
+   "costC1": "128000",
+   "costC2": "43693",
+   "effects": "16&160"
+  },
+  {
+   "allianceBuffID": "171",
+   "allianceBuffSeriesID": "2",
+   "level": "21",
+   "maxLevel": "30",
+   "costWood": "154350",
+   "costStone": "176400",
+   "costC1": "141120",
+   "costC2": "62994",
+   "effects": "16&170"
+  },
+  {
+   "allianceBuffID": "172",
+   "allianceBuffSeriesID": "2",
+   "level": "22",
+   "maxLevel": "30",
+   "costWood": "169400",
+   "costStone": "193600",
+   "costC1": "154880",
+   "costC2": "73106",
+   "effects": "16&180"
+  },
+  {
+   "allianceBuffID": "173",
+   "allianceBuffSeriesID": "2",
+   "level": "23",
+   "maxLevel": "30",
+   "costWood": "185150",
+   "costStone": "211600",
+   "costC1": "169280",
+   "costC2": "84281",
+   "effects": "16&190"
+  },
+  {
+   "allianceBuffID": "174",
+   "allianceBuffSeriesID": "2",
+   "level": "24",
+   "maxLevel": "30",
+   "costWood": "201600",
+   "costStone": "230400",
+   "costC1": "184320",
+   "costC2": "96577",
+   "effects": "16&200"
+  },
+  {
+   "allianceBuffID": "175",
+   "allianceBuffSeriesID": "2",
+   "level": "25",
+   "maxLevel": "30",
+   "costWood": "218750",
+   "costStone": "250000",
+   "costC1": "200000",
+   "costC2": "110054",
+   "effects": "16&210"
+  },
+  {
+   "allianceBuffID": "176",
+   "allianceBuffSeriesID": "2",
+   "level": "26",
+   "maxLevel": "30",
+   "costWood": "236600",
+   "costStone": "270400",
+   "costC1": "216320",
+   "costC2": "124771",
+   "effects": "16&220"
+  },
+  {
+   "allianceBuffID": "177",
+   "allianceBuffSeriesID": "2",
+   "level": "27",
+   "maxLevel": "30",
+   "costWood": "255150",
+   "costStone": "291600",
+   "costC1": "233280",
+   "costC2": "140788",
+   "effects": "16&230"
+  },
+  {
+   "allianceBuffID": "178",
+   "allianceBuffSeriesID": "2",
+   "level": "28",
+   "maxLevel": "30",
+   "costWood": "274400",
+   "costStone": "313600",
+   "costC1": "250880",
+   "costC2": "158163",
+   "effects": "16&240"
+  },
+  {
+   "allianceBuffID": "179",
+   "allianceBuffSeriesID": "2",
+   "level": "29",
+   "maxLevel": "30",
+   "costWood": "294350",
+   "costStone": "336400",
+   "costC1": "269120",
+   "costC2": "176960",
+   "effects": "16&250"
+  },
+  {
+   "allianceBuffID": "180",
+   "allianceBuffSeriesID": "2",
+   "level": "30",
+   "maxLevel": "30",
+   "costWood": "315000",
+   "costStone": "360000",
+   "costC1": "288000",
+   "costC2": "197237",
+   "effects": "16&260"
+  },
+  {
+   "allianceBuffID": "68",
+   "allianceBuffSeriesID": "3",
+   "level": "0",
+   "maxLevel": "20",
+   "isDefaultLevel": "1",
+   "effects": "17&0"
+  },
+  {
+   "allianceBuffID": "69",
+   "allianceBuffSeriesID": "3",
+   "level": "1",
+   "maxLevel": "20",
+   "costC2": "150",
+   "effects": "17&8"
+  },
+  {
+   "allianceBuffID": "70",
+   "allianceBuffSeriesID": "3",
+   "level": "2",
+   "maxLevel": "20",
+   "costC2": "522",
+   "effects": "17&16"
+  },
+  {
+   "allianceBuffID": "71",
+   "allianceBuffSeriesID": "3",
+   "level": "3",
+   "maxLevel": "20",
+   "costC2": "1083",
+   "effects": "17&24"
+  },
+  {
+   "allianceBuffID": "72",
+   "allianceBuffSeriesID": "3",
+   "level": "4",
+   "maxLevel": "20",
+   "costC2": "1818",
+   "effects": "17&32"
+  },
+  {
+   "allianceBuffID": "73",
+   "allianceBuffSeriesID": "3",
+   "level": "5",
+   "maxLevel": "20",
+   "costC2": "2717",
+   "effects": "17&40"
+  },
+  {
+   "allianceBuffID": "74",
+   "allianceBuffSeriesID": "3",
+   "level": "6",
+   "maxLevel": "20",
+   "costC2": "3773",
+   "effects": "17&48"
+  },
+  {
+   "allianceBuffID": "75",
+   "allianceBuffSeriesID": "3",
+   "level": "7",
+   "maxLevel": "20",
+   "costC2": "4980",
+   "effects": "17&56"
+  },
+  {
+   "allianceBuffID": "76",
+   "allianceBuffSeriesID": "3",
+   "level": "8",
+   "maxLevel": "20",
+   "costC2": "6333",
+   "effects": "17&64"
+  },
+  {
+   "allianceBuffID": "77",
+   "allianceBuffSeriesID": "3",
+   "level": "9",
+   "maxLevel": "20",
+   "costC2": "7829",
+   "effects": "17&72"
+  },
+  {
+   "allianceBuffID": "78",
+   "allianceBuffSeriesID": "3",
+   "level": "10",
+   "maxLevel": "20",
+   "costC2": "9464",
+   "effects": "17&80"
+  },
+  {
+   "allianceBuffID": "79",
+   "allianceBuffSeriesID": "3",
+   "level": "11",
+   "maxLevel": "20",
+   "costC2": "11235",
+   "effects": "17&88"
+  },
+  {
+   "allianceBuffID": "80",
+   "allianceBuffSeriesID": "3",
+   "level": "12",
+   "maxLevel": "20",
+   "costC2": "13140",
+   "effects": "17&96"
+  },
+  {
+   "allianceBuffID": "81",
+   "allianceBuffSeriesID": "3",
+   "level": "13",
+   "maxLevel": "20",
+   "costC2": "15177",
+   "effects": "17&104"
+  },
+  {
+   "allianceBuffID": "82",
+   "allianceBuffSeriesID": "3",
+   "level": "14",
+   "maxLevel": "20",
+   "costC2": "17342",
+   "effects": "17&112"
+  },
+  {
+   "allianceBuffID": "83",
+   "allianceBuffSeriesID": "3",
+   "level": "15",
+   "maxLevel": "20",
+   "costC2": "19636",
+   "effects": "17&120"
+  },
+  {
+   "allianceBuffID": "84",
+   "allianceBuffSeriesID": "3",
+   "level": "16",
+   "maxLevel": "20",
+   "costC2": "22055",
+   "effects": "17&128"
+  },
+  {
+   "allianceBuffID": "85",
+   "allianceBuffSeriesID": "3",
+   "level": "17",
+   "maxLevel": "20",
+   "costC2": "24597",
+   "effects": "17&136"
+  },
+  {
+   "allianceBuffID": "86",
+   "allianceBuffSeriesID": "3",
+   "level": "18",
+   "maxLevel": "20",
+   "costC2": "27263",
+   "effects": "17&144"
+  },
+  {
+   "allianceBuffID": "87",
+   "allianceBuffSeriesID": "3",
+   "level": "19",
+   "maxLevel": "20",
+   "costC2": "30050",
+   "effects": "17&152"
+  },
+  {
+   "allianceBuffID": "88",
+   "allianceBuffSeriesID": "3",
+   "level": "20",
+   "maxLevel": "20",
+   "costC2": "32956",
+   "effects": "17&160"
+  },
+  {
+   "allianceBuffID": "89",
+   "allianceBuffSeriesID": "4",
+   "level": "0",
+   "maxLevel": "20",
+   "isDefaultLevel": "1",
+   "effects": "111&0"
+  },
+  {
+   "allianceBuffID": "90",
+   "allianceBuffSeriesID": "4",
+   "level": "1",
+   "maxLevel": "20",
+   "costWood": "500",
+   "costStone": "400",
+   "costC1": "400",
+   "costC2": "500",
+   "effects": "111&1"
+  },
+  {
+   "allianceBuffID": "91",
+   "allianceBuffSeriesID": "4",
+   "level": "2",
+   "maxLevel": "20",
+   "costWood": "1866",
+   "costStone": "1714",
+   "costC1": "1392",
+   "costC2": "1624",
+   "effects": "111&2"
+  },
+  {
+   "allianceBuffID": "92",
+   "allianceBuffSeriesID": "4",
+   "level": "3",
+   "maxLevel": "20",
+   "costWood": "4031",
+   "costStone": "4018",
+   "costC1": "2889",
+   "costC2": "3236",
+   "effects": "111&3"
+  },
+  {
+   "allianceBuffID": "93",
+   "allianceBuffSeriesID": "4",
+   "level": "4",
+   "maxLevel": "20",
+   "costWood": "6964",
+   "costStone": "7351",
+   "costC1": "4850",
+   "costC2": "5278",
+   "effects": "111&4"
+  },
+  {
+   "allianceBuffID": "94",
+   "allianceBuffSeriesID": "4",
+   "level": "5",
+   "maxLevel": "20",
+   "costWood": "10641",
+   "costStone": "11746",
+   "costC1": "7247",
+   "costC2": "7712",
+   "effects": "111&5"
+  },
+  {
+   "allianceBuffID": "95",
+   "allianceBuffSeriesID": "4",
+   "level": "6",
+   "maxLevel": "20",
+   "costWood": "15047",
+   "costStone": "17225",
+   "costC1": "10063",
+   "costC2": "10515",
+   "effects": "111&6"
+  },
+  {
+   "allianceBuffID": "96",
+   "allianceBuffSeriesID": "4",
+   "level": "7",
+   "maxLevel": "20",
+   "costWood": "20167",
+   "costStone": "23810",
+   "costC1": "13281",
+   "costC2": "13665",
+   "effects": "111&8"
+  },
+  {
+   "allianceBuffID": "97",
+   "allianceBuffSeriesID": "4",
+   "level": "8",
+   "maxLevel": "20",
+   "costWood": "25992",
+   "costStone": "31517",
+   "costC1": "16889",
+   "costC2": "17148",
+   "effects": "111&10"
+  },
+  {
+   "allianceBuffID": "98",
+   "allianceBuffSeriesID": "4",
+   "level": "9",
+   "maxLevel": "20",
+   "costWood": "32511",
+   "costStone": "40361",
+   "costC1": "20878",
+   "costC2": "20949",
+   "effects": "111&12"
+  },
+  {
+   "allianceBuffID": "99",
+   "allianceBuffSeriesID": "4",
+   "level": "10",
+   "maxLevel": "20",
+   "costWood": "39716",
+   "costStone": "50357",
+   "costC1": "25238",
+   "costC2": "25059",
+   "effects": "111&14"
+  },
+  {
+   "allianceBuffID": "100",
+   "allianceBuffSeriesID": "4",
+   "level": "11",
+   "maxLevel": "20",
+   "costWood": "47601",
+   "costStone": "61515",
+   "costC1": "29961",
+   "costC2": "29467",
+   "effects": "111&16"
+  },
+  {
+   "allianceBuffID": "101",
+   "allianceBuffSeriesID": "4",
+   "level": "12",
+   "maxLevel": "20",
+   "costWood": "56158",
+   "costStone": "73848",
+   "costC1": "35041",
+   "costC2": "34164",
+   "effects": "111&18"
+  },
+  {
+   "allianceBuffID": "102",
+   "allianceBuffSeriesID": "4",
+   "level": "13",
+   "maxLevel": "20",
+   "costWood": "65382",
+   "costStone": "87365",
+   "costC1": "40472",
+   "costC2": "39144",
+   "effects": "111&20"
+  },
+  {
+   "allianceBuffID": "103",
+   "allianceBuffSeriesID": "4",
+   "level": "14",
+   "maxLevel": "20",
+   "costWood": "75268",
+   "costStone": "102077",
+   "costC1": "46247",
+   "costC2": "44400",
+   "effects": "111&22"
+  },
+  {
+   "allianceBuffID": "104",
+   "allianceBuffSeriesID": "4",
+   "level": "15",
+   "maxLevel": "20",
+   "costWood": "85811",
+   "costStone": "117991",
+   "costC1": "52362",
+   "costC2": "49925",
+   "effects": "111&25"
+  },
+  {
+   "allianceBuffID": "105",
+   "allianceBuffSeriesID": "4",
+   "level": "16",
+   "maxLevel": "20",
+   "costWood": "97005",
+   "costStone": "135117",
+   "costC1": "58813",
+   "costC2": "55715",
+   "effects": "111&28"
+  },
+  {
+   "allianceBuffID": "106",
+   "allianceBuffSeriesID": "4",
+   "level": "17",
+   "maxLevel": "20",
+   "costWood": "108848",
+   "costStone": "153462",
+   "costC1": "65594",
+   "costC2": "61763",
+   "effects": "111&31"
+  },
+  {
+   "allianceBuffID": "107",
+   "allianceBuffSeriesID": "4",
+   "level": "18",
+   "maxLevel": "20",
+   "costWood": "121335",
+   "costStone": "173034",
+   "costC1": "72702",
+   "costC2": "68066",
+   "effects": "111&34"
+  },
+  {
+   "allianceBuffID": "108",
+   "allianceBuffSeriesID": "4",
+   "level": "19",
+   "maxLevel": "20",
+   "costWood": "134462",
+   "costStone": "193839",
+   "costC1": "80133",
+   "costC2": "74619",
+   "effects": "111&37"
+  },
+  {
+   "allianceBuffID": "109",
+   "allianceBuffSeriesID": "4",
+   "level": "20",
+   "maxLevel": "20",
+   "costWood": "148226",
+   "costStone": "215885",
+   "costC1": "87884",
+   "costC2": "81418",
+   "effects": "111&40"
+  },
+  {
+   "allianceBuffID": "110",
+   "allianceBuffSeriesID": "5",
+   "level": "0",
+   "maxLevel": "20",
+   "isDefaultLevel": "1",
+   "effects": "19&0"
+  },
+  {
+   "allianceBuffID": "111",
+   "allianceBuffSeriesID": "5",
+   "level": "1",
+   "maxLevel": "20",
+   "costWood": "350",
+   "costStone": "400",
+   "costC1": "300",
+   "effects": "19&4"
+  },
+  {
+   "allianceBuffID": "112",
+   "allianceBuffSeriesID": "5",
+   "level": "2",
+   "maxLevel": "20",
+   "costWood": "1500",
+   "costStone": "1600",
+   "costC1": "1200",
+   "effects": "19&8"
+  },
+  {
+   "allianceBuffID": "113",
+   "allianceBuffSeriesID": "5",
+   "level": "3",
+   "maxLevel": "20",
+   "costWood": "3515",
+   "costStone": "3600",
+   "costC1": "2700",
+   "costC2": "4031",
+   "effects": "19&15"
+  },
+  {
+   "allianceBuffID": "114",
+   "allianceBuffSeriesID": "5",
+   "level": "4",
+   "maxLevel": "20",
+   "costWood": "6432",
+   "costStone": "6400",
+   "costC1": "4800",
+   "costC2": "6964",
+   "effects": "19&20"
+  },
+  {
+   "allianceBuffID": "115",
+   "allianceBuffSeriesID": "5",
+   "level": "5",
+   "maxLevel": "20",
+   "costWood": "10277",
+   "costStone": "10000",
+   "costC1": "7500",
+   "costC2": "10641",
+   "effects": "19&25"
+  },
+  {
+   "allianceBuffID": "116",
+   "allianceBuffSeriesID": "5",
+   "level": "6",
+   "maxLevel": "20",
+   "costWood": "15072",
+   "costStone": "14400",
+   "costC1": "10800",
+   "costC2": "15047",
+   "effects": "19&30"
+  },
+  {
+   "allianceBuffID": "117",
+   "allianceBuffSeriesID": "5",
+   "level": "7",
+   "maxLevel": "20",
+   "costWood": "20834",
+   "costStone": "19600",
+   "costC1": "14700",
+   "costC2": "20167",
+   "effects": "19&35"
+  },
+  {
+   "allianceBuffID": "118",
+   "allianceBuffSeriesID": "5",
+   "level": "8",
+   "maxLevel": "20",
+   "costWood": "27577",
+   "costStone": "25600",
+   "costC1": "19200",
+   "costC2": "25992",
+   "effects": "19&40"
+  },
+  {
+   "allianceBuffID": "119",
+   "allianceBuffSeriesID": "5",
+   "level": "9",
+   "maxLevel": "20",
+   "costWood": "35316",
+   "costStone": "32400",
+   "costC1": "24300",
+   "costC2": "32511",
+   "effects": "19&45"
+  },
+  {
+   "allianceBuffID": "120",
+   "allianceBuffSeriesID": "5",
+   "level": "10",
+   "maxLevel": "20",
+   "costWood": "44062",
+   "costStone": "40000",
+   "costC1": "30000",
+   "costC2": "39716",
+   "effects": "19&50"
+  },
+  {
+   "allianceBuffID": "121",
+   "allianceBuffSeriesID": "5",
+   "level": "11",
+   "maxLevel": "20",
+   "costWood": "53826",
+   "costStone": "48400",
+   "costC1": "36300",
+   "costC2": "47601",
+   "effects": "19&55"
+  },
+  {
+   "allianceBuffID": "122",
+   "allianceBuffSeriesID": "5",
+   "level": "12",
+   "maxLevel": "20",
+   "costWood": "64617",
+   "costStone": "57600",
+   "costC1": "43200",
+   "costC2": "56158",
+   "effects": "19&60"
+  },
+  {
+   "allianceBuffID": "123",
+   "allianceBuffSeriesID": "5",
+   "level": "13",
+   "maxLevel": "20",
+   "costWood": "76444",
+   "costStone": "67600",
+   "costC1": "50700",
+   "costC2": "65382",
+   "effects": "19&65"
+  },
+  {
+   "allianceBuffID": "124",
+   "allianceBuffSeriesID": "5",
+   "level": "14",
+   "maxLevel": "20",
+   "costWood": "89317",
+   "costStone": "78400",
+   "costC1": "58800",
+   "costC2": "75268",
+   "effects": "19&70"
+  },
+  {
+   "allianceBuffID": "125",
+   "allianceBuffSeriesID": "5",
+   "level": "15",
+   "maxLevel": "20",
+   "costWood": "103242",
+   "costStone": "90000",
+   "costC1": "67500",
+   "costC2": "85811",
+   "effects": "19&75"
+  },
+  {
+   "allianceBuffID": "126",
+   "allianceBuffSeriesID": "5",
+   "level": "16",
+   "maxLevel": "20",
+   "costWood": "118227",
+   "costStone": "102400",
+   "costC1": "76800",
+   "costC2": "97005",
+   "effects": "19&80"
+  },
+  {
+   "allianceBuffID": "127",
+   "allianceBuffSeriesID": "5",
+   "level": "17",
+   "maxLevel": "20",
+   "costWood": "134279",
+   "costStone": "115600",
+   "costC1": "86700",
+   "costC2": "108848",
+   "effects": "19&85"
+  },
+  {
+   "allianceBuffID": "128",
+   "allianceBuffSeriesID": "5",
+   "level": "18",
+   "maxLevel": "20",
+   "costWood": "151405",
+   "costStone": "129600",
+   "costC1": "97200",
+   "costC2": "121335",
+   "effects": "19&90"
+  },
+  {
+   "allianceBuffID": "129",
+   "allianceBuffSeriesID": "5",
+   "level": "19",
+   "maxLevel": "20",
+   "costWood": "169609",
+   "costStone": "144400",
+   "costC1": "108300",
+   "costC2": "134462",
+   "effects": "19&95"
+  },
+  {
+   "allianceBuffID": "130",
+   "allianceBuffSeriesID": "5",
+   "level": "20",
+   "maxLevel": "20",
+   "costWood": "188899",
+   "costStone": "160000",
+   "costC1": "120000",
+   "costC2": "148226",
+   "effects": "19&100"
+  },
+  {
+   "allianceBuffID": "131",
+   "allianceBuffSeriesID": "6",
+   "level": "0",
+   "maxLevel": "30",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "132",
+   "allianceBuffSeriesID": "6",
+   "level": "1",
+   "maxLevel": "30",
+   "isDefaultLevel": "1",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "133",
+   "allianceBuffSeriesID": "6",
+   "level": "2",
+   "maxLevel": "30",
+   "costWood": "1000",
+   "costStone": "1200",
+   "costC1": "400",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "134",
+   "allianceBuffSeriesID": "6",
+   "level": "3",
+   "maxLevel": "30",
+   "costWood": "12900",
+   "costStone": "15500",
+   "costC1": "6100",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "135",
+   "allianceBuffSeriesID": "6",
+   "level": "4",
+   "maxLevel": "30",
+   "costWood": "58200",
+   "costStone": "69900",
+   "costC1": "27300",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "136",
+   "allianceBuffSeriesID": "6",
+   "level": "5",
+   "maxLevel": "30",
+   "costWood": "168800",
+   "costStone": "202600",
+   "costC1": "79300",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "137",
+   "allianceBuffSeriesID": "6",
+   "level": "6",
+   "maxLevel": "30",
+   "costWood": "385600",
+   "costStone": "462700",
+   "costC1": "181200",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "138",
+   "allianceBuffSeriesID": "6",
+   "level": "7",
+   "maxLevel": "30",
+   "costWood": "757100",
+   "costStone": "908500",
+   "costC1": "355800",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "139",
+   "allianceBuffSeriesID": "6",
+   "level": "8",
+   "maxLevel": "30",
+   "costWood": "879600",
+   "costStone": "998600",
+   "costC1": "414700",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "140",
+   "allianceBuffSeriesID": "6",
+   "level": "9",
+   "maxLevel": "30",
+   "costWood": "1097500",
+   "costStone": "1317000",
+   "costC1": "515800",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "141",
+   "allianceBuffSeriesID": "6",
+   "level": "10",
+   "maxLevel": "30",
+   "costWood": "1696900",
+   "costStone": "2036300",
+   "costC1": "797600",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "142",
+   "allianceBuffSeriesID": "6",
+   "level": "11",
+   "maxLevel": "30",
+   "costWood": "2505900",
+   "costStone": "3007100",
+   "costC1": "1177800",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "143",
+   "allianceBuffSeriesID": "6",
+   "level": "12",
+   "maxLevel": "30",
+   "costWood": "3565500",
+   "costStone": "4278600",
+   "costC1": "1675800",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "144",
+   "allianceBuffSeriesID": "6",
+   "level": "13",
+   "maxLevel": "30",
+   "costWood": "4919700",
+   "costStone": "5903700",
+   "costC1": "2312300",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "145",
+   "allianceBuffSeriesID": "6",
+   "level": "14",
+   "maxLevel": "30",
+   "costWood": "6615500",
+   "costStone": "7938600",
+   "costC1": "3109300",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "146",
+   "allianceBuffSeriesID": "6",
+   "level": "15",
+   "maxLevel": "30",
+   "costWood": "8702500",
+   "costStone": "10443000",
+   "costC1": "4090200",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "147",
+   "allianceBuffSeriesID": "6",
+   "level": "16",
+   "maxLevel": "30",
+   "costWood": "11233300",
+   "costStone": "13480000",
+   "costC1": "5279700",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "148",
+   "allianceBuffSeriesID": "6",
+   "level": "17",
+   "maxLevel": "30",
+   "costWood": "14263100",
+   "costStone": "17115700",
+   "costC1": "6703700",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "149",
+   "allianceBuffSeriesID": "6",
+   "level": "18",
+   "maxLevel": "30",
+   "costWood": "17849700",
+   "costStone": "21419600",
+   "costC1": "8389400",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "150",
+   "allianceBuffSeriesID": "6",
+   "level": "19",
+   "maxLevel": "30",
+   "costWood": "22053500",
+   "costStone": "26464200",
+   "costC1": "10365200",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "151",
+   "allianceBuffSeriesID": "6",
+   "level": "20",
+   "maxLevel": "30",
+   "costWood": "26937600",
+   "costStone": "32325100",
+   "costC1": "12660700",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "152",
+   "allianceBuffSeriesID": "6",
+   "level": "21",
+   "maxLevel": "30",
+   "costWood": "48875200",
+   "costStone": "54650200",
+   "costC1": "23321400",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "153",
+   "allianceBuffSeriesID": "6",
+   "level": "22",
+   "maxLevel": "30",
+   "costWood": "69875200",
+   "costStone": "79650200",
+   "costC1": "36669800",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "154",
+   "allianceBuffSeriesID": "6",
+   "level": "23",
+   "maxLevel": "30",
+   "costWood": "92675200",
+   "costStone": "111210300",
+   "costC1": "43557300",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "155",
+   "allianceBuffSeriesID": "6",
+   "level": "24",
+   "maxLevel": "30",
+   "costWood": "109242800",
+   "costStone": "131091400",
+   "costC1": "51344100",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "156",
+   "allianceBuffSeriesID": "6",
+   "level": "25",
+   "maxLevel": "30",
+   "costWood": "127873800",
+   "costStone": "153448500",
+   "costC1": "60100600",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "157",
+   "allianceBuffSeriesID": "6",
+   "level": "26",
+   "maxLevel": "30",
+   "costWood": "148722900",
+   "costStone": "178467500",
+   "costC1": "69899700",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "158",
+   "allianceBuffSeriesID": "6",
+   "level": "27",
+   "maxLevel": "30",
+   "costWood": "171949600",
+   "costStone": "206339600",
+   "costC1": "80816300",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "159",
+   "allianceBuffSeriesID": "6",
+   "level": "28",
+   "maxLevel": "30",
+   "costWood": "197717800",
+   "costStone": "237261400",
+   "costC1": "92927300",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "160",
+   "allianceBuffSeriesID": "6",
+   "level": "29",
+   "maxLevel": "30",
+   "costWood": "226195800",
+   "costStone": "271435000",
+   "costC1": "106312000",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "181",
+   "allianceBuffSeriesID": "6",
+   "level": "30",
+   "maxLevel": "30",
+   "costWood": "257556500",
+   "costStone": "309067800",
+   "costC1": "121051500",
+   "availableInAllianceFunds": "0"
+  },
+  {
+   "allianceBuffID": "191",
+   "allianceBuffSeriesID": "7",
+   "level": "0",
+   "maxLevel": "1",
+   "isDefaultLevel": "1",
+   "isTemporary": "1"
+  },
+  {
+   "allianceBuffID": "182",
+   "allianceBuffSeriesID": "7",
+   "level": "1",
+   "maxLevel": "1",
+   "costWood": "2797700",
+   "costStone": "3087200",
+   "costC1": "924300",
+   "costC2": "55400",
+   "effects": "20&5",
+   "requiredBuffID": "15",
+   "duration": "1800",
+   "isTemporary": "1"
+  },
+  {
+   "allianceBuffID": "192",
+   "allianceBuffSeriesID": "8",
+   "level": "0",
+   "maxLevel": "1",
+   "isDefaultLevel": "1",
+   "isTemporary": "1"
+  },
+  {
+   "allianceBuffID": "183",
+   "allianceBuffSeriesID": "8",
+   "level": "1",
+   "maxLevel": "1",
+   "costWood": "2448000",
+   "costStone": "2701300",
+   "costC1": "808800",
+   "costC2": "48400",
+   "effects": "21&5",
+   "requiredBuffID": "15",
+   "duration": "1800",
+   "isTemporary": "1"
+  },
+  {
+   "allianceBuffID": "193",
+   "allianceBuffSeriesID": "9",
+   "level": "0",
+   "maxLevel": "1",
+   "isDefaultLevel": "1",
+   "isTemporary": "1"
+  },
+  {
+   "allianceBuffID": "184",
+   "allianceBuffSeriesID": "9",
+   "level": "1",
+   "maxLevel": "1",
+   "costWood": "1316700",
+   "costStone": "1388500",
+   "costC1": "372500",
+   "costC2": "23000",
+   "effects": "22&100",
+   "requiredBuffID": "10",
+   "duration": "3600",
+   "isTemporary": "1"
+  },
+  {
+   "allianceBuffID": "194",
+   "allianceBuffSeriesID": "10",
+   "level": "0",
+   "maxLevel": "1",
+   "isDefaultLevel": "1",
+   "isTemporary": "1"
+  },
+  {
+   "allianceBuffID": "185",
+   "allianceBuffSeriesID": "10",
+   "level": "1",
+   "maxLevel": "1",
+   "costWood": "538200",
+   "costStone": "530000",
+   "costC1": "169300",
+   "costC2": "10200",
+   "effects": "15&300",
+   "requiredBuffID": "5",
+   "duration": "3600",
+   "isTemporary": "1"
+  },
+  {
+   "allianceBuffID": "200",
+   "allianceBuffSeriesID": "12",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "201",
+   "allianceBuffSeriesID": "12",
+   "level": "1",
+   "maxLevel": "5",
+   "costCoal": "3500",
+   "costIron": "3500",
+   "costC1": "35000",
+   "costFuryDoubloon": "3",
+   "effects": "281&3",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "202",
+   "allianceBuffSeriesID": "12",
+   "level": "2",
+   "maxLevel": "5",
+   "costCoal": "10500",
+   "costIron": "10500",
+   "costC1": "105000",
+   "costFuryDoubloon": "6",
+   "effects": "281&6",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "203",
+   "allianceBuffSeriesID": "12",
+   "level": "3",
+   "maxLevel": "5",
+   "costCoal": "31500",
+   "costIron": "31500",
+   "costC1": "315000",
+   "costFuryDoubloon": "9",
+   "effects": "281&12",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "204",
+   "allianceBuffSeriesID": "12",
+   "level": "4",
+   "maxLevel": "5",
+   "costCoal": "94500",
+   "costIron": "94500",
+   "costC1": "945000",
+   "costFuryDoubloon": "12",
+   "effects": "281&24",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "205",
+   "allianceBuffSeriesID": "12",
+   "level": "5",
+   "maxLevel": "5",
+   "costCoal": "283500",
+   "costIron": "283500",
+   "costC1": "2835000",
+   "costFuryDoubloon": "15",
+   "effects": "281&48",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "206",
+   "allianceBuffSeriesID": "13",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "207",
+   "allianceBuffSeriesID": "13",
+   "level": "1",
+   "maxLevel": "5",
+   "costStone": "35000",
+   "costOil": "2500",
+   "costGlass": "2500",
+   "costTimeDoubloon": "3",
+   "effects": "282&2",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "208",
+   "allianceBuffSeriesID": "13",
+   "level": "2",
+   "maxLevel": "5",
+   "costStone": "105000",
+   "costOil": "7500",
+   "costGlass": "7500",
+   "costTimeDoubloon": "6",
+   "effects": "282&4",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "209",
+   "allianceBuffSeriesID": "13",
+   "level": "3",
+   "maxLevel": "5",
+   "costStone": "315000",
+   "costOil": "22500",
+   "costGlass": "22500",
+   "costTimeDoubloon": "9",
+   "effects": "282&8",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "210",
+   "allianceBuffSeriesID": "13",
+   "level": "4",
+   "maxLevel": "5",
+   "costStone": "945000",
+   "costOil": "67500",
+   "costGlass": "67500",
+   "costTimeDoubloon": "12",
+   "effects": "282&16",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "211",
+   "allianceBuffSeriesID": "13",
+   "level": "5",
+   "maxLevel": "5",
+   "costStone": "2835000",
+   "costOil": "202500",
+   "costGlass": "202500",
+   "costTimeDoubloon": "15",
+   "effects": "282&34",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "212",
+   "allianceBuffSeriesID": "14",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "213",
+   "allianceBuffSeriesID": "14",
+   "level": "1",
+   "maxLevel": "5",
+   "costWood": "35000",
+   "costOil": "2500",
+   "costGlass": "2500",
+   "costTimeDoubloon": "3",
+   "effects": "283&2",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "214",
+   "allianceBuffSeriesID": "14",
+   "level": "2",
+   "maxLevel": "5",
+   "costWood": "105000",
+   "costOil": "7500",
+   "costGlass": "7500",
+   "costTimeDoubloon": "6",
+   "effects": "283&4",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "215",
+   "allianceBuffSeriesID": "14",
+   "level": "3",
+   "maxLevel": "5",
+   "costWood": "315000",
+   "costOil": "22500",
+   "costGlass": "22500",
+   "costTimeDoubloon": "9",
+   "effects": "283&8",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "216",
+   "allianceBuffSeriesID": "14",
+   "level": "4",
+   "maxLevel": "5",
+   "costWood": "945000",
+   "costOil": "67500",
+   "costGlass": "67500",
+   "costTimeDoubloon": "12",
+   "effects": "283&16",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "217",
+   "allianceBuffSeriesID": "14",
+   "level": "5",
+   "maxLevel": "5",
+   "costWood": "2835000",
+   "costOil": "202500",
+   "costGlass": "202500",
+   "costTimeDoubloon": "15",
+   "effects": "283&34",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "218",
+   "allianceBuffSeriesID": "15",
+   "level": "0",
+   "maxLevel": "1",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "isBattleground": "1",
+   "allianceBattleGroundScoringIDs": "1"
+  },
+  {
+   "allianceBuffID": "219",
+   "allianceBuffSeriesID": "15",
+   "level": "1",
+   "maxLevel": "1",
+   "costC2": "100000",
+   "effects": "286&15",
+   "duration": "86400",
+   "isTemporary": "1",
+   "isBattleground": "1",
+   "allianceBattleGroundScoringIDs": "1"
+  },
+  {
+   "allianceBuffID": "220",
+   "allianceBuffSeriesID": "16",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "221",
+   "allianceBuffSeriesID": "16",
+   "level": "1",
+   "maxLevel": "5",
+   "costWood": "35000",
+   "costCoal": "3500",
+   "costC1": "35000",
+   "costVigorDoubloon": "3",
+   "effects": "25&2",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "222",
+   "allianceBuffSeriesID": "16",
+   "level": "2",
+   "maxLevel": "5",
+   "costWood": "105000",
+   "costCoal": "10500",
+   "costC1": "105000",
+   "costVigorDoubloon": "6",
+   "effects": "25&4",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "223",
+   "allianceBuffSeriesID": "16",
+   "level": "3",
+   "maxLevel": "5",
+   "costWood": "315000",
+   "costCoal": "31500",
+   "costC1": "315000",
+   "costVigorDoubloon": "9",
+   "effects": "25&8",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "224",
+   "allianceBuffSeriesID": "16",
+   "level": "4",
+   "maxLevel": "5",
+   "costWood": "945000",
+   "costCoal": "94500",
+   "costC1": "945000",
+   "costVigorDoubloon": "12",
+   "effects": "25&16",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "225",
+   "allianceBuffSeriesID": "16",
+   "level": "5",
+   "maxLevel": "5",
+   "costWood": "2835000",
+   "costCoal": "283500",
+   "costC1": "2835000",
+   "costVigorDoubloon": "15",
+   "effects": "25&32",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "226",
+   "allianceBuffSeriesID": "17",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "227",
+   "allianceBuffSeriesID": "17",
+   "level": "1",
+   "maxLevel": "5",
+   "costStone": "35000",
+   "costOil": "2500",
+   "costC1": "35000",
+   "costSpiritDoubloon": "3",
+   "effects": "26&2",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "228",
+   "allianceBuffSeriesID": "17",
+   "level": "2",
+   "maxLevel": "5",
+   "costStone": "105000",
+   "costOil": "7500",
+   "costC1": "105000",
+   "costSpiritDoubloon": "6",
+   "effects": "26&4",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "229",
+   "allianceBuffSeriesID": "17",
+   "level": "3",
+   "maxLevel": "5",
+   "costStone": "315000",
+   "costOil": "22500",
+   "costC1": "315000",
+   "costSpiritDoubloon": "9",
+   "effects": "26&8",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "230",
+   "allianceBuffSeriesID": "17",
+   "level": "4",
+   "maxLevel": "5",
+   "costStone": "945000",
+   "costOil": "67500",
+   "costC1": "945000",
+   "costSpiritDoubloon": "12",
+   "effects": "26&16",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "231",
+   "allianceBuffSeriesID": "17",
+   "level": "5",
+   "maxLevel": "5",
+   "costStone": "2835000",
+   "costOil": "202500",
+   "costC1": "2835000",
+   "costSpiritDoubloon": "15",
+   "effects": "26&32",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "232",
+   "allianceBuffSeriesID": "18",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "233",
+   "allianceBuffSeriesID": "18",
+   "level": "1",
+   "maxLevel": "5",
+   "costStone": "35000",
+   "costGlass": "2500",
+   "costC1": "35000",
+   "costRampartDoubloon": "3",
+   "effects": "27&2",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "234",
+   "allianceBuffSeriesID": "18",
+   "level": "2",
+   "maxLevel": "5",
+   "costStone": "105000",
+   "costGlass": "7500",
+   "costC1": "105000",
+   "costRampartDoubloon": "6",
+   "effects": "27&4",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "235",
+   "allianceBuffSeriesID": "18",
+   "level": "3",
+   "maxLevel": "5",
+   "costStone": "315000",
+   "costGlass": "22500",
+   "costC1": "315000",
+   "costRampartDoubloon": "9",
+   "effects": "27&8",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "236",
+   "allianceBuffSeriesID": "18",
+   "level": "4",
+   "maxLevel": "5",
+   "costStone": "945000",
+   "costGlass": "67500",
+   "costC1": "945000",
+   "costRampartDoubloon": "12",
+   "effects": "27&16",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "237",
+   "allianceBuffSeriesID": "18",
+   "level": "5",
+   "maxLevel": "5",
+   "costStone": "2835000",
+   "costGlass": "202500",
+   "costC1": "2835000",
+   "costRampartDoubloon": "15",
+   "effects": "27&32",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "238",
+   "allianceBuffSeriesID": "19",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "239",
+   "allianceBuffSeriesID": "19",
+   "level": "1",
+   "maxLevel": "5",
+   "costWood": "35000",
+   "costIron": "3500",
+   "costC1": "35000",
+   "costBastionDoubloon": "3",
+   "effects": "28&30",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "240",
+   "allianceBuffSeriesID": "19",
+   "level": "2",
+   "maxLevel": "5",
+   "costWood": "105000",
+   "costIron": "10500",
+   "costC1": "105000",
+   "costBastionDoubloon": "6",
+   "effects": "28&60",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "241",
+   "allianceBuffSeriesID": "19",
+   "level": "3",
+   "maxLevel": "5",
+   "costWood": "315000",
+   "costIron": "31500",
+   "costC1": "315000",
+   "costBastionDoubloon": "9",
+   "effects": "28&120",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "242",
+   "allianceBuffSeriesID": "19",
+   "level": "4",
+   "maxLevel": "5",
+   "costWood": "945000",
+   "costIron": "94500",
+   "costC1": "945000",
+   "costBastionDoubloon": "12",
+   "effects": "28&250",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "243",
+   "allianceBuffSeriesID": "19",
+   "level": "5",
+   "maxLevel": "5",
+   "costWood": "2835000",
+   "costIron": "283500",
+   "costC1": "2835000",
+   "costBastionDoubloon": "15",
+   "effects": "28&500",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "244",
+   "allianceBuffSeriesID": "20",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "245",
+   "allianceBuffSeriesID": "20",
+   "level": "1",
+   "maxLevel": "5",
+   "costWood": "35000",
+   "costOil": "2500",
+   "costC1": "35000",
+   "costBastionDoubloon": "3",
+   "effects": "365&2",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "246",
+   "allianceBuffSeriesID": "20",
+   "level": "2",
+   "maxLevel": "5",
+   "costWood": "105000",
+   "costOil": "7500",
+   "costC1": "105000",
+   "costBastionDoubloon": "6",
+   "effects": "365&4",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "247",
+   "allianceBuffSeriesID": "20",
+   "level": "3",
+   "maxLevel": "5",
+   "costWood": "315000",
+   "costOil": "22500",
+   "costC1": "315000",
+   "costBastionDoubloon": "9",
+   "effects": "365&8",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "248",
+   "allianceBuffSeriesID": "20",
+   "level": "4",
+   "maxLevel": "5",
+   "costWood": "945000",
+   "costOil": "67500",
+   "costC1": "945000",
+   "costBastionDoubloon": "12",
+   "effects": "365&16",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "249",
+   "allianceBuffSeriesID": "20",
+   "level": "5",
+   "maxLevel": "5",
+   "costWood": "2835000",
+   "costOil": "202500",
+   "costC1": "2835000",
+   "costBastionDoubloon": "15",
+   "effects": "365&34",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "250",
+   "allianceBuffSeriesID": "21",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "251",
+   "allianceBuffSeriesID": "21",
+   "level": "1",
+   "maxLevel": "5",
+   "costStone": "35000",
+   "costGlass": "2500",
+   "costC1": "35000",
+   "costBastionDoubloon": "3",
+   "effects": "366&2",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "252",
+   "allianceBuffSeriesID": "21",
+   "level": "2",
+   "maxLevel": "5",
+   "costStone": "105000",
+   "costGlass": "7500",
+   "costC1": "105000",
+   "costBastionDoubloon": "6",
+   "effects": "366&4",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "253",
+   "allianceBuffSeriesID": "21",
+   "level": "3",
+   "maxLevel": "5",
+   "costStone": "315000",
+   "costGlass": "22500",
+   "costC1": "315000",
+   "costBastionDoubloon": "9",
+   "effects": "366&8",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "254",
+   "allianceBuffSeriesID": "21",
+   "level": "4",
+   "maxLevel": "5",
+   "costStone": "945000",
+   "costGlass": "67500",
+   "costC1": "945000",
+   "costBastionDoubloon": "12",
+   "effects": "366&16",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "255",
+   "allianceBuffSeriesID": "21",
+   "level": "5",
+   "maxLevel": "5",
+   "costStone": "2835000",
+   "costGlass": "202500",
+   "costC1": "2835000",
+   "costBastionDoubloon": "15",
+   "effects": "366&34",
+   "duration": "10800",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "256",
+   "allianceBuffSeriesID": "22",
+   "level": "0",
+   "maxLevel": "4",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "257",
+   "allianceBuffSeriesID": "22",
+   "level": "1",
+   "maxLevel": "4",
+   "costC2": "5000",
+   "costAllianceCoin": "0",
+   "costRiftCoin": "500",
+   "costLegendaryRiftCoin": "0",
+   "effects": "775&20",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "258",
+   "allianceBuffSeriesID": "22",
+   "level": "2",
+   "maxLevel": "4",
+   "costC2": "5000",
+   "costAllianceCoin": "1",
+   "costRiftCoin": "1500",
+   "costLegendaryRiftCoin": "50",
+   "effects": "775&50",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "259",
+   "allianceBuffSeriesID": "22",
+   "level": "3",
+   "maxLevel": "4",
+   "costC2": "10000",
+   "costAllianceCoin": "2",
+   "costRiftCoin": "4500",
+   "costLegendaryRiftCoin": "100",
+   "effects": "775&75",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "260",
+   "allianceBuffSeriesID": "22",
+   "level": "4",
+   "maxLevel": "4",
+   "costC2": "15000",
+   "costAllianceCoin": "3",
+   "costRiftCoin": "13500",
+   "costLegendaryRiftCoin": "150",
+   "effects": "775&100",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "261",
+   "allianceBuffSeriesID": "23",
+   "level": "0",
+   "maxLevel": "4",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "262",
+   "allianceBuffSeriesID": "23",
+   "level": "1",
+   "maxLevel": "4",
+   "costC2": "7500",
+   "costAllianceCoin": "0",
+   "costRiftCoin": "1000",
+   "costLegendaryRiftCoin": "0",
+   "effects": "776&40",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "263",
+   "allianceBuffSeriesID": "23",
+   "level": "2",
+   "maxLevel": "4",
+   "costC2": "7500",
+   "costAllianceCoin": "1",
+   "costRiftCoin": "3000",
+   "costLegendaryRiftCoin": "100",
+   "effects": "776&100",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "264",
+   "allianceBuffSeriesID": "23",
+   "level": "3",
+   "maxLevel": "4",
+   "costC2": "12500",
+   "costAllianceCoin": "2",
+   "costRiftCoin": "9000",
+   "costLegendaryRiftCoin": "150",
+   "effects": "776&175",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "265",
+   "allianceBuffSeriesID": "23",
+   "level": "4",
+   "maxLevel": "4",
+   "costC2": "17500",
+   "costAllianceCoin": "3",
+   "costRiftCoin": "27000",
+   "costLegendaryRiftCoin": "200",
+   "effects": "776&250",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "271",
+   "allianceBuffSeriesID": "25",
+   "level": "0",
+   "maxLevel": "4",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "272",
+   "allianceBuffSeriesID": "25",
+   "level": "1",
+   "maxLevel": "4",
+   "costC2": "12500",
+   "costAllianceCoin": "0",
+   "costRiftCoin": "3000",
+   "costLegendaryRiftCoin": "0",
+   "effects": "778&60",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "273",
+   "allianceBuffSeriesID": "25",
+   "level": "2",
+   "maxLevel": "4",
+   "costC2": "12500",
+   "costAllianceCoin": "1",
+   "costRiftCoin": "9000",
+   "costLegendaryRiftCoin": "200",
+   "effects": "778&150",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "274",
+   "allianceBuffSeriesID": "25",
+   "level": "3",
+   "maxLevel": "4",
+   "costC2": "17500",
+   "costAllianceCoin": "2",
+   "costRiftCoin": "27000",
+   "costLegendaryRiftCoin": "250",
+   "effects": "778&250",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "275",
+   "allianceBuffSeriesID": "25",
+   "level": "4",
+   "maxLevel": "4",
+   "costC2": "22500",
+   "costAllianceCoin": "3",
+   "costRiftCoin": "81000",
+   "costLegendaryRiftCoin": "300",
+   "effects": "778&350",
+   "duration": "3600",
+   "isTemporary": "1",
+   "hiddenBattleGround": "1"
+  },
+  {
+   "allianceBuffID": "276",
+   "allianceBuffSeriesID": "26",
+   "level": "0",
+   "maxLevel": "10",
+   "isDefaultLevel": "1",
+   "effects": "861&0",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "277",
+   "allianceBuffSeriesID": "26",
+   "level": "1",
+   "maxLevel": "10",
+   "costC2": "10000",
+   "effects": "861&50",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "278",
+   "allianceBuffSeriesID": "26",
+   "level": "2",
+   "maxLevel": "10",
+   "costC2": "20000",
+   "effects": "861&75",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "279",
+   "allianceBuffSeriesID": "26",
+   "level": "3",
+   "maxLevel": "10",
+   "costC2": "50000",
+   "effects": "861&100",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "280",
+   "allianceBuffSeriesID": "26",
+   "level": "4",
+   "maxLevel": "10",
+   "costC2": "100000",
+   "effects": "861&150",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "281",
+   "allianceBuffSeriesID": "26",
+   "level": "5",
+   "maxLevel": "10",
+   "costC2": "150000",
+   "effects": "861&200",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "282",
+   "allianceBuffSeriesID": "26",
+   "level": "6",
+   "maxLevel": "10",
+   "costC2": "200000",
+   "effects": "861&250",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "283",
+   "allianceBuffSeriesID": "26",
+   "level": "7",
+   "maxLevel": "10",
+   "costC2": "250000",
+   "effects": "861&300",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "284",
+   "allianceBuffSeriesID": "26",
+   "level": "8",
+   "maxLevel": "10",
+   "costC2": "275000",
+   "effects": "861&400",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "285",
+   "allianceBuffSeriesID": "26",
+   "level": "9",
+   "maxLevel": "10",
+   "costC2": "300000",
+   "effects": "861&500",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "286",
+   "allianceBuffSeriesID": "26",
+   "level": "10",
+   "maxLevel": "10",
+   "costC2": "350000",
+   "effects": "861&600",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "287",
+   "allianceBuffSeriesID": "27",
+   "level": "0",
+   "maxLevel": "10",
+   "isDefaultLevel": "1",
+   "effects": "862&0",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "288",
+   "allianceBuffSeriesID": "27",
+   "level": "1",
+   "maxLevel": "10",
+   "costC2": "10000",
+   "effects": "862&25",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "289",
+   "allianceBuffSeriesID": "27",
+   "level": "2",
+   "maxLevel": "10",
+   "costC2": "20000",
+   "effects": "862&35",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "290",
+   "allianceBuffSeriesID": "27",
+   "level": "3",
+   "maxLevel": "10",
+   "costC2": "50000",
+   "effects": "862&50",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "291",
+   "allianceBuffSeriesID": "27",
+   "level": "4",
+   "maxLevel": "10",
+   "costC2": "100000",
+   "effects": "862&75",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "292",
+   "allianceBuffSeriesID": "27",
+   "level": "5",
+   "maxLevel": "10",
+   "costC2": "150000",
+   "effects": "862&100",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "293",
+   "allianceBuffSeriesID": "27",
+   "level": "6",
+   "maxLevel": "10",
+   "costC2": "200000",
+   "effects": "862&125",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "294",
+   "allianceBuffSeriesID": "27",
+   "level": "7",
+   "maxLevel": "10",
+   "costC2": "250000",
+   "effects": "862&150",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "295",
+   "allianceBuffSeriesID": "27",
+   "level": "8",
+   "maxLevel": "10",
+   "costC2": "275000",
+   "effects": "862&200",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "296",
+   "allianceBuffSeriesID": "27",
+   "level": "9",
+   "maxLevel": "10",
+   "costC2": "300000",
+   "effects": "862&250",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "297",
+   "allianceBuffSeriesID": "27",
+   "level": "10",
+   "maxLevel": "10",
+   "costC2": "350000",
+   "effects": "862&300",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "298",
+   "allianceBuffSeriesID": "28",
+   "level": "0",
+   "maxLevel": "10",
+   "isDefaultLevel": "1",
+   "effects": "863&0",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "299",
+   "allianceBuffSeriesID": "28",
+   "level": "1",
+   "maxLevel": "10",
+   "costC2": "10000",
+   "effects": "863&10",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "300",
+   "allianceBuffSeriesID": "28",
+   "level": "2",
+   "maxLevel": "10",
+   "costC2": "20000",
+   "effects": "863&15",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "301",
+   "allianceBuffSeriesID": "28",
+   "level": "3",
+   "maxLevel": "10",
+   "costC2": "50000",
+   "effects": "863&20",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "302",
+   "allianceBuffSeriesID": "28",
+   "level": "4",
+   "maxLevel": "10",
+   "costC2": "100000",
+   "effects": "863&40",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "303",
+   "allianceBuffSeriesID": "28",
+   "level": "5",
+   "maxLevel": "10",
+   "costC2": "150000",
+   "effects": "863&60",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "304",
+   "allianceBuffSeriesID": "28",
+   "level": "6",
+   "maxLevel": "10",
+   "costC2": "200000",
+   "effects": "863&80",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "305",
+   "allianceBuffSeriesID": "28",
+   "level": "7",
+   "maxLevel": "10",
+   "costC2": "250000",
+   "effects": "863&100",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "306",
+   "allianceBuffSeriesID": "28",
+   "level": "8",
+   "maxLevel": "10",
+   "costC2": "275000",
+   "effects": "863&130",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "307",
+   "allianceBuffSeriesID": "28",
+   "level": "9",
+   "maxLevel": "10",
+   "costC2": "300000",
+   "effects": "863&160",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "308",
+   "allianceBuffSeriesID": "28",
+   "level": "10",
+   "maxLevel": "10",
+   "costC2": "350000",
+   "effects": "863&200",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "309",
+   "allianceBuffSeriesID": "29",
+   "level": "0",
+   "maxLevel": "6",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "310",
+   "allianceBuffSeriesID": "29",
+   "level": "1",
+   "maxLevel": "6",
+   "costC2": "10000",
+   "effects": "864&50",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "311",
+   "allianceBuffSeriesID": "29",
+   "level": "2",
+   "maxLevel": "6",
+   "costC2": "20000",
+   "effects": "864&100",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "312",
+   "allianceBuffSeriesID": "29",
+   "level": "3",
+   "maxLevel": "6",
+   "costC2": "50000",
+   "effects": "864&150",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "313",
+   "allianceBuffSeriesID": "29",
+   "level": "4",
+   "maxLevel": "6",
+   "costC2": "100000",
+   "effects": "864&50",
+   "duration": "32400",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "314",
+   "allianceBuffSeriesID": "29",
+   "level": "5",
+   "maxLevel": "6",
+   "costC2": "150000",
+   "effects": "864&100",
+   "duration": "32400",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "315",
+   "allianceBuffSeriesID": "29",
+   "level": "6",
+   "maxLevel": "6",
+   "costC2": "200000",
+   "effects": "864&150",
+   "duration": "32400",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "316",
+   "allianceBuffSeriesID": "30",
+   "level": "0",
+   "maxLevel": "6",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "317",
+   "allianceBuffSeriesID": "30",
+   "level": "1",
+   "maxLevel": "6",
+   "costC2": "10000",
+   "effects": "865&50",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "318",
+   "allianceBuffSeriesID": "30",
+   "level": "2",
+   "maxLevel": "6",
+   "costC2": "20000",
+   "effects": "865&150",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "319",
+   "allianceBuffSeriesID": "30",
+   "level": "3",
+   "maxLevel": "6",
+   "costC2": "50000",
+   "effects": "865&250",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "320",
+   "allianceBuffSeriesID": "30",
+   "level": "4",
+   "maxLevel": "6",
+   "costC2": "100000",
+   "effects": "865&50",
+   "duration": "32400",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "321",
+   "allianceBuffSeriesID": "30",
+   "level": "5",
+   "maxLevel": "6",
+   "costC2": "150000",
+   "effects": "865&150",
+   "duration": "32400",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "322",
+   "allianceBuffSeriesID": "30",
+   "level": "6",
+   "maxLevel": "6",
+   "costC2": "200000",
+   "effects": "865&250",
+   "duration": "32400",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "323",
+   "allianceBuffSeriesID": "31",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "effects": "803&93+0",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "324",
+   "allianceBuffSeriesID": "31",
+   "level": "1",
+   "maxLevel": "5",
+   "costC2": "10000",
+   "effects": "803&93+1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "325",
+   "allianceBuffSeriesID": "31",
+   "level": "2",
+   "maxLevel": "5",
+   "costC2": "20000",
+   "effects": "803&93+3",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "326",
+   "allianceBuffSeriesID": "31",
+   "level": "3",
+   "maxLevel": "5",
+   "costC2": "50000",
+   "effects": "803&93+5",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "327",
+   "allianceBuffSeriesID": "31",
+   "level": "4",
+   "maxLevel": "5",
+   "costC2": "100000",
+   "effects": "803&93+10",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "328",
+   "allianceBuffSeriesID": "31",
+   "level": "5",
+   "maxLevel": "5",
+   "costC2": "150000",
+   "effects": "803&93+15",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "329",
+   "allianceBuffSeriesID": "32",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "effects": "871&94+0",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "330",
+   "allianceBuffSeriesID": "32",
+   "level": "1",
+   "maxLevel": "5",
+   "costC2": "10000",
+   "effects": "871&94+1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "331",
+   "allianceBuffSeriesID": "32",
+   "level": "2",
+   "maxLevel": "5",
+   "costC2": "20000",
+   "effects": "871&94+3",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "332",
+   "allianceBuffSeriesID": "32",
+   "level": "3",
+   "maxLevel": "5",
+   "costC2": "50000",
+   "effects": "871&94+5",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "333",
+   "allianceBuffSeriesID": "32",
+   "level": "4",
+   "maxLevel": "5",
+   "costC2": "100000",
+   "effects": "871&94+10",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "334",
+   "allianceBuffSeriesID": "32",
+   "level": "5",
+   "maxLevel": "5",
+   "costC2": "150000",
+   "effects": "871&94+15",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "335",
+   "allianceBuffSeriesID": "33",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "effects": "800&0",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "336",
+   "allianceBuffSeriesID": "33",
+   "level": "1",
+   "maxLevel": "5",
+   "costC2": "10000",
+   "effects": "800&1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "337",
+   "allianceBuffSeriesID": "33",
+   "level": "2",
+   "maxLevel": "5",
+   "costC2": "20000",
+   "effects": "800&3",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "338",
+   "allianceBuffSeriesID": "33",
+   "level": "3",
+   "maxLevel": "5",
+   "costC2": "50000",
+   "effects": "800&5",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "339",
+   "allianceBuffSeriesID": "33",
+   "level": "4",
+   "maxLevel": "5",
+   "costC2": "100000",
+   "effects": "800&10",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "340",
+   "allianceBuffSeriesID": "33",
+   "level": "5",
+   "maxLevel": "5",
+   "costC2": "150000",
+   "effects": "800&15",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "341",
+   "allianceBuffSeriesID": "34",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "effects": "872&0",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "342",
+   "allianceBuffSeriesID": "34",
+   "level": "1",
+   "maxLevel": "5",
+   "costC2": "10000",
+   "effects": "872&10000",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "343",
+   "allianceBuffSeriesID": "34",
+   "level": "2",
+   "maxLevel": "5",
+   "costC2": "20000",
+   "effects": "872&20000",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "344",
+   "allianceBuffSeriesID": "34",
+   "level": "3",
+   "maxLevel": "5",
+   "costC2": "50000",
+   "effects": "872&30000",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "345",
+   "allianceBuffSeriesID": "34",
+   "level": "4",
+   "maxLevel": "5",
+   "costC2": "100000",
+   "effects": "872&40000",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "346",
+   "allianceBuffSeriesID": "34",
+   "level": "5",
+   "maxLevel": "5",
+   "costC2": "150000",
+   "effects": "872&50000",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "347",
+   "allianceBuffSeriesID": "35",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "348",
+   "allianceBuffSeriesID": "35",
+   "level": "1",
+   "maxLevel": "5",
+   "costC2": "7500",
+   "effects": "808&95+5",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "349",
+   "allianceBuffSeriesID": "35",
+   "level": "2",
+   "maxLevel": "5",
+   "costC2": "10000",
+   "effects": "808&95+10",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "350",
+   "allianceBuffSeriesID": "35",
+   "level": "3",
+   "maxLevel": "5",
+   "costC2": "12500",
+   "effects": "808&95+15",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "351",
+   "allianceBuffSeriesID": "35",
+   "level": "4",
+   "maxLevel": "5",
+   "costC2": "15000",
+   "effects": "808&95+20",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "352",
+   "allianceBuffSeriesID": "35",
+   "level": "5",
+   "maxLevel": "5",
+   "costC2": "20000",
+   "effects": "808&95+25",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "353",
+   "allianceBuffSeriesID": "36",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "354",
+   "allianceBuffSeriesID": "36",
+   "level": "1",
+   "maxLevel": "5",
+   "costC2": "7500",
+   "effects": "809&97+5",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "355",
+   "allianceBuffSeriesID": "36",
+   "level": "2",
+   "maxLevel": "5",
+   "costC2": "10000",
+   "effects": "809&97+10",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "356",
+   "allianceBuffSeriesID": "36",
+   "level": "3",
+   "maxLevel": "5",
+   "costC2": "12500",
+   "effects": "809&97+15",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "357",
+   "allianceBuffSeriesID": "36",
+   "level": "4",
+   "maxLevel": "5",
+   "costC2": "15000",
+   "effects": "809&97+20",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "358",
+   "allianceBuffSeriesID": "36",
+   "level": "5",
+   "maxLevel": "5",
+   "costC2": "20000",
+   "effects": "809&97+25",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "359",
+   "allianceBuffSeriesID": "37",
+   "level": "0",
+   "maxLevel": "5",
+   "isDefaultLevel": "1",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "360",
+   "allianceBuffSeriesID": "37",
+   "level": "1",
+   "maxLevel": "5",
+   "costC2": "7500",
+   "effects": "810&98+5",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "361",
+   "allianceBuffSeriesID": "37",
+   "level": "2",
+   "maxLevel": "5",
+   "costC2": "10000",
+   "effects": "810&98+10",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "362",
+   "allianceBuffSeriesID": "37",
+   "level": "3",
+   "maxLevel": "5",
+   "costC2": "12500",
+   "effects": "810&98+15",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "363",
+   "allianceBuffSeriesID": "37",
+   "level": "4",
+   "maxLevel": "5",
+   "costC2": "15000",
+   "effects": "810&98+20",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  },
+  {
+   "allianceBuffID": "364",
+   "allianceBuffSeriesID": "37",
+   "level": "5",
+   "maxLevel": "5",
+   "costC2": "20000",
+   "effects": "810&98+25",
+   "duration": "10800",
+   "isTemporary": "1",
+   "allianceBattleGroundScoringIDs": "3"
+  }
+ ],
+ "attackSetupSlots": [
+  {
+   "slotID": "0",
+   "costC2": "0"
+  },
+  {
+   "slotID": "1",
+   "costC2": "2200"
+  },
+  {
+   "slotID": "2",
+   "costC2": "4650"
+  },
+  {
+   "slotID": "3",
+   "costC2": "7100"
+  },
+  {
+   "slotID": "4",
+   "costC2": "9600"
+  },
+  {
+   "slotID": "5",
+   "costC2": "10000"
+  },
+  {
+   "slotID": "6",
+   "costC2": "10500"
+  },
+  {
+   "slotID": "7",
+   "costC2": "11000"
+  },
+  {
+   "slotID": "8",
+   "costC2": "11500"
+  },
+  {
+   "slotID": "9",
+   "costC2": "12000"
+  },
+  {
+   "slotID": "10",
+   "costC2": "15000"
+  },
+  {
+   "slotID": "11",
+   "costC2": "18000"
+  },
+  {
+   "slotID": "12",
+   "costC2": "21000"
+  },
+  {
+   "slotID": "13",
+   "costC2": "24000"
+  },
+  {
+   "slotID": "14",
+   "costC2": "27000"
+  },
+  {
+   "slotID": "15",
+   "costC2": "30000"
+  },
+  {
+   "slotID": "16",
+   "costC2": "33000"
+  },
+  {
+   "slotID": "17",
+   "costC2": "36000"
+  },
+  {
+   "slotID": "18",
+   "costC2": "39000"
+  },
+  {
+   "slotID": "19",
+   "costC2": "42000"
+  },
+  {
+   "slotID": "20",
+   "costC2": "45000"
+  },
+  {
+   "slotID": "21",
+   "costC2": "48000"
+  },
+  {
+   "slotID": "22",
+   "costC2": "51000"
+  },
+  {
+   "slotID": "23",
+   "costC2": "54000"
+  },
+  {
+   "slotID": "24",
+   "costC2": "57000"
+  },
+  {
+   "slotID": "25",
+   "costC2": "60000"
+  },
+  {
+   "slotID": "26",
+   "costC2": "63000"
+  },
+  {
+   "slotID": "27",
+   "costC2": "66000"
+  },
+  {
+   "slotID": "28",
+   "costC2": "69000"
+  },
+  {
+   "slotID": "29",
+   "costC2": "72000"
+  }
+ ],
+ "lords": [
+  {
+   "lordID": "-12",
+   "Comment1": "für alle Schatzkarten",
+   "type": "Treasuremap",
+   "wearerID": "2"
+  },
+  {
+   "lordID": "-13",
+   "Comment1": "für alle Schattenangriffe",
+   "type": "Shadow",
+   "wearerID": "2",
+   "effects": "57&20,61&21,62&21"
+  },
+  {
+   "lordID": "-160",
+   "Comment1": "Schattenangriffe Level 1-9",
+   "minLevel": 1,
+   "maxLevel": "9",
+   "shownLevel": "1",
+   "type": "Shadow",
+   "wearerID": "2",
+   "effects": "61&12,62&11"
+  },
+  {
+   "lordID": "-161",
+   "Comment1": "Schattenangriffe Level 10-19",
+   "minLevel": 10,
+   "maxLevel": "19",
+   "shownLevel": "2",
+   "type": "Shadow",
+   "wearerID": "2",
+   "effects": "61&16,62&15"
+  },
+  {
+   "lordID": "-162",
+   "Comment1": "Schattenangriffe Level 20-29",
+   "minLevel": 20,
+   "maxLevel": "29",
+   "shownLevel": "3",
+   "type": "Shadow",
+   "wearerID": "2",
+   "effects": "61&20,62&21,57&21"
+  },
+  {
+   "lordID": "-163",
+   "Comment1": "Schattenangriffe Level 30-39",
+   "minLevel": 30,
+   "maxLevel": "39",
+   "shownLevel": "4",
+   "type": "Shadow",
+   "wearerID": "2",
+   "effects": "61&29,62&30,57&38"
+  },
+  {
+   "lordID": "-164",
+   "Comment1": "Schattenangriffe Level 40-49",
+   "minLevel": 40,
+   "maxLevel": "49",
+   "shownLevel": "5",
+   "type": "Shadow",
+   "wearerID": "2",
+   "effects": "61&35,62&37,57&53,58&53"
+  },
+  {
+   "lordID": "-165",
+   "Comment1": "Schattenangriffe Level 50-59",
+   "minLevel": 50,
+   "maxLevel": "59",
+   "shownLevel": "6",
+   "type": "Shadow",
+   "wearerID": "2",
+   "effects": "61&49,62&51,57&74,58&74"
+  },
+  {
+   "lordID": "-166",
+   "Comment1": "Schattenangriffe Level 60-69",
+   "minLevel": 60,
+   "maxLevel": "69",
+   "shownLevel": "7",
+   "type": "Shadow",
+   "wearerID": "2",
+   "effects": "61&61,62&63,57&82,58&82"
+  },
+  {
+   "lordID": "-167",
+   "SchattenangriffeLevelx": ">70",
+   "minLevel": 70,
+   "maxLevel": "70",
+   "shownLevel": "8",
+   "type": "Shadow",
+   "wearerID": "2",
+   "effects": "61&90,62&90,57&100,58&100,239&20,238&20"
+  },
+  {
+   "lordID": "-14",
+   "Comment1": "für Angriffe mit gekauften Feldherren",
+   "type": "Premium",
+   "wearerID": "2",
+   "effects": "57&23,61&19,62&19"
+  },
+  {
+   "lordID": "-15",
+   "Comment1": "für alle Angriffe von RBB (WK Commander)",
+   "generalID": "106",
+   "type": "Dungeongeneral",
+   "wearerID": "2",
+   "effects": "57&14,58&12,61&12,62&10"
+  },
+  {
+   "lordID": "-21",
+   "Comment1": "RRB Level 1-9",
+   "generalID": "115",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&15,11&15"
+  },
+  {
+   "lordID": "-22",
+   "Comment1": "RRB Level 10-19",
+   "generalID": "115",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&19,11&19"
+  },
+  {
+   "lordID": "-23",
+   "Comment1": "RRB Level 20-29",
+   "generalID": "115",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,10&19,11&19"
+  },
+  {
+   "lordID": "-24",
+   "Comment1": "RRB Level 30-44",
+   "generalID": "115",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,8&15,10&20,11&19"
+  },
+  {
+   "lordID": "-25",
+   "Comment1": "RRB Level 45-60",
+   "generalID": "115",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&20,8&19,10&26,11&25"
+  },
+  {
+   "lordID": "-26",
+   "Comment1": "NomadCamps",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&36,8&34,10&50,11&53"
+  },
+  {
+   "lordID": "-27",
+   "Comment1": "NomadCamps",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&60,8&60,10&70,11&70"
+  },
+  {
+   "lordID": "-28",
+   "Comment1": "RRB Level 61-70",
+   "generalID": "115",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&30,8&27,10&38,11&36"
+  },
+  {
+   "lordID": "-29",
+   "Comment1": "RRB Level 71-80",
+   "generalID": "115",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&40,8&35,10&50,11&47"
+  },
+  {
+   "lordID": "-30",
+   "Comment1": "RRB Level 81-90",
+   "generalID": "115",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&40,8&33,10&42,11&38"
+  },
+  {
+   "lordID": "-61",
+   "Comment1": "RRB Level 1-9",
+   "generalID": "117",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&15,11&15"
+  },
+  {
+   "lordID": "-62",
+   "Comment1": "RRB Level 10-19",
+   "generalID": "117",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&19,11&19"
+  },
+  {
+   "lordID": "-63",
+   "Comment1": "RRB Level 20-29",
+   "generalID": "117",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,10&19,11&19"
+  },
+  {
+   "lordID": "-64",
+   "Comment1": "RRB Level 30-44",
+   "generalID": "117",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,8&15,10&20,11&19"
+  },
+  {
+   "lordID": "-65",
+   "Comment1": "RRB Level 45-60",
+   "generalID": "117",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&20,8&19,10&26,11&25"
+  },
+  {
+   "lordID": "-66",
+   "Comment1": "RRB Level 61-70",
+   "generalID": "117",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&30,8&27,10&38,11&36"
+  },
+  {
+   "lordID": "-67",
+   "Comment1": "RRB Level 71-80",
+   "generalID": "117",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&40,8&35,10&50,11&47"
+  },
+  {
+   "lordID": "-68",
+   "Comment1": "RRB Level 81-90",
+   "generalID": "117",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&40,8&33,10&42,11&38"
+  },
+  {
+   "lordID": "-69",
+   "Comment1": "RRB Level 1-9",
+   "generalID": "116",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&15,11&15"
+  },
+  {
+   "lordID": "-70",
+   "Comment1": "RRB Level 10-19",
+   "generalID": "116",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&19,11&19"
+  },
+  {
+   "lordID": "-71",
+   "Comment1": "RRB Level 20-29",
+   "generalID": "116",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,10&19,11&19"
+  },
+  {
+   "lordID": "-72",
+   "Comment1": "RRB Level 30-44",
+   "generalID": "116",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,8&15,10&20,11&19"
+  },
+  {
+   "lordID": "-73",
+   "Comment1": "RRB Level 45-60",
+   "generalID": "116",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&20,8&19,10&26,11&25"
+  },
+  {
+   "lordID": "-74",
+   "Comment1": "RRB Level 61-70",
+   "generalID": "116",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&30,8&27,10&38,11&36"
+  },
+  {
+   "lordID": "-75",
+   "Comment1": "RRB Level 71-80",
+   "generalID": "116",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&40,8&35,10&50,11&47"
+  },
+  {
+   "lordID": "-76",
+   "Comment1": "RRB Level 81-90",
+   "generalID": "116",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&40,8&33,10&42,11&38"
+  },
+  {
+   "lordID": "-77",
+   "Comment1": "RRB Level 1-9",
+   "generalID": "118",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&15,11&15"
+  },
+  {
+   "lordID": "-78",
+   "Comment1": "RRB Level 10-19",
+   "generalID": "118",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&19,11&19"
+  },
+  {
+   "lordID": "-79",
+   "Comment1": "RRB Level 20-29",
+   "generalID": "118",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,10&19,11&19"
+  },
+  {
+   "lordID": "-80",
+   "Comment1": "RRB Level 30-44",
+   "generalID": "118",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,8&15,10&20,11&19"
+  },
+  {
+   "lordID": "-81",
+   "Comment1": "RRB Level 45-60",
+   "generalID": "118",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&20,8&19,10&26,11&25"
+  },
+  {
+   "lordID": "-82",
+   "Comment1": "RRB Level 61-70",
+   "generalID": "118",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&30,8&27,10&38,11&36"
+  },
+  {
+   "lordID": "-83",
+   "Comment1": "RRB Level 71-80",
+   "generalID": "118",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&40,8&35,10&50,11&47"
+  },
+  {
+   "lordID": "-84",
+   "Comment1": "RRB Level 81-90",
+   "generalID": "118",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&40,8&33,10&42,11&38"
+  },
+  {
+   "lordID": "-45",
+   "Comment1": "für alle Angriffe von Bossdungeons",
+   "generalID": "115",
+   "type": "Bossdungeongeneral",
+   "wearerID": "2",
+   "effects": "57&20,58&18,61&16,62&15"
+  },
+  {
+   "lordID": "-51",
+   "Comment1": "Eventdungeon - Raubritterkönig (WK Baron)",
+   "generalID": "115",
+   "type": "Bossdungeonbaron",
+   "wearerID": "1",
+   "effects": "7&20,8&15,10&15,11&15"
+  },
+  {
+   "lordID": "-52",
+   "Comment1": "Boss im Eis",
+   "generalID": "117",
+   "type": "Bossdungeonbaron",
+   "wearerID": "1",
+   "effects": "7&17,8&16,10&21,11&20"
+  },
+  {
+   "lordID": "-53",
+   "Comment1": "Boss in der Wüste",
+   "generalID": "116",
+   "type": "Bossdungeonbaron",
+   "wearerID": "1",
+   "effects": "7&28,8&24,10&25,11&23"
+  },
+  {
+   "lordID": "-54",
+   "Comment1": "Boss im Feuer",
+   "generalID": "118",
+   "type": "Bossdungeonbaron",
+   "wearerID": "1",
+   "effects": "7&39,8&32,10&34,11&31"
+  },
+  {
+   "lordID": "-101",
+   "Comment1": "Eventkönigreich - rote Dörfer",
+   "generalID": "113",
+   "type": "Factionbaronred",
+   "wearerID": "1",
+   "effects": "7&14,8&16,10&16,11&19"
+  },
+  {
+   "lordID": "-102",
+   "Comment1": "Eventkönigreich - blaue Dörfer",
+   "generalID": "114",
+   "type": "Factionbaronblue",
+   "wearerID": "1",
+   "effects": "7&14,8&16,10&16,11&19"
+  },
+  {
+   "lordID": "-103",
+   "Comment1": "Eventkönigreich - rote RRB",
+   "generalID": "113",
+   "type": "Factionbaronred",
+   "wearerID": "1",
+   "effects": "7&41,8&25,10&32,11&24"
+  },
+  {
+   "lordID": "-104",
+   "Comment1": "Eventkönigreich - blaue RRB",
+   "generalID": "114",
+   "type": "Factionbaronblue",
+   "wearerID": "1",
+   "effects": "7&41,8&25,10&32,11&24"
+  },
+  {
+   "lordID": "-105",
+   "Comment1": "Eventkönigreich - roter Bossdungeon",
+   "generalID": "113",
+   "type": "Factionbaronred",
+   "wearerID": "1",
+   "effects": "7&41,8&25,10&32,11&24"
+  },
+  {
+   "lordID": "-106",
+   "Comment1": "Eventkönigreich - blauer Bossdungeon",
+   "generalID": "114",
+   "type": "Factionbaronblue",
+   "wearerID": "1",
+   "effects": "7&41,8&25,10&32,11&24"
+  },
+  {
+   "lordID": "-151",
+   "Comment1": "Landmark Baron - Green ",
+   "generalID": "115",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&70,8&70,10&75,11&75"
+  },
+  {
+   "lordID": "-152",
+   "Comment1": "Capital Baron - Ice",
+   "generalID": "117",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&70,8&70,10&75,11&75"
+  },
+  {
+   "lordID": "-153",
+   "Comment1": "Capital Baron - Desert",
+   "generalID": "116",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&80,8&80,10&90,11&90"
+  },
+  {
+   "lordID": "-154",
+   "Comment1": "Capital Baron - Vulcano",
+   "generalID": "118",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&80,8&80,10&90,11&90"
+  },
+  {
+   "lordID": "-200",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&60,10&60,7&30,8&30,9&10,4&0,208&20"
+  },
+  {
+   "lordID": "-201",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&60,10&60,7&40,8&40,9&10,4&10,208&20"
+  },
+  {
+   "lordID": "-202",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&70,10&70,7&40,8&40,9&20,4&20,208&20"
+  },
+  {
+   "lordID": "-203",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&70,10&70,7&50,8&50,9&30,4&30,208&30"
+  },
+  {
+   "lordID": "-204",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&70,10&70,7&60,8&60,9&30,4&40,208&30"
+  },
+  {
+   "lordID": "-205",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&80,10&80,7&70,8&70,9&40,4&50,208&30"
+  },
+  {
+   "lordID": "-206",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&80,10&80,7&80,8&80,9&50,4&60,208&40"
+  },
+  {
+   "lordID": "-207",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&80,10&80,7&90,8&90,9&60,4&70,208&40"
+  },
+  {
+   "lordID": "-208",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&90,10&90,7&90,8&90,9&60,4&80,208&40"
+  },
+  {
+   "lordID": "-209",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&90,10&90,7&100,8&100,9&70,4&80,208&50"
+  },
+  {
+   "lordID": "-210",
+   "Comment1": "alliance city",
+   "type": "AllianceCitybaron",
+   "wearerID": "1",
+   "effects": "11&100,10&100,7&100,8&100,9&80,4&90,208&50"
+  },
+  {
+   "lordID": "-211",
+   "Comment1": "Temp Server",
+   "generalID": "115",
+   "type": "ChargeCampbaron",
+   "wearerID": "1"
+  },
+  {
+   "lordID": "-212",
+   "Comment1": "BtH",
+   "type": "AllianceTowerBaron",
+   "wearerID": "1"
+  },
+  {
+   "lordID": "-213",
+   "Comment1": "für alle Angriffe von RBB (Wolfking Commander)",
+   "generalID": "106",
+   "type": "Dungeongeneral",
+   "wearerID": "2",
+   "effects": "57&14,58&12,61&12,62&10"
+  },
+  {
+   "lordID": "-214",
+   "Comment1": "Eventdungeon - Raubritterkönig (Wolfking Baron)",
+   "generalID": "106",
+   "type": "Bossdungeonbaron",
+   "wearerID": "1",
+   "effects": "7&20,8&15,10&15,11&15"
+  },
+  {
+   "lordID": "-215",
+   "Comment1": "EDS Khan attack cosmetic lord",
+   "generalID": "109",
+   "type": "Dungeongeneral",
+   "wearerID": "2"
+  },
+  {
+   "lordID": "-216",
+   "Comment1": "EDS Daimyo attack cosmetic lord",
+   "generalID": "110",
+   "type": "Dungeongeneral",
+   "wearerID": "2"
+  },
+  {
+   "lordID": "-217",
+   "Comment1": "EDS cosmetic lord nomad",
+   "generalID": "109",
+   "type": "Dungeonbaron",
+   "wearerID": "1"
+  },
+  {
+   "lordID": "-218",
+   "Comment1": "EDS cosmetic lord samurai",
+   "generalID": "110",
+   "type": "Dungeonbaron",
+   "wearerID": "1"
+  },
+  {
+   "lordID": "-219",
+   "Comment1": "EDS cosmetic lord bloodcrow",
+   "generalID": "111",
+   "type": "Dungeonbaron",
+   "wearerID": "1"
+  },
+  {
+   "lordID": "-220",
+   "Comment1": "EDS cosmetic lord alien",
+   "generalID": "112",
+   "type": "Dungeonbaron",
+   "wearerID": "1"
+  },
+  {
+   "lordID": "-221",
+   "Comment1": "Berimond red 1",
+   "generalID": "113",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&15,11&15"
+  },
+  {
+   "lordID": "-222",
+   "Comment1": "Berimond red 2",
+   "generalID": "113",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&19,11&19"
+  },
+  {
+   "lordID": "-223",
+   "Comment1": "Berimond red 3",
+   "generalID": "113",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,10&19,11&19"
+  },
+  {
+   "lordID": "-224",
+   "Comment1": "Berimond red 4",
+   "generalID": "113",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,8&15,10&20,11&19"
+  },
+  {
+   "lordID": "-225",
+   "Comment1": "Berimond blue 1",
+   "generalID": "114",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&15,11&15"
+  },
+  {
+   "lordID": "-226",
+   "Comment1": "Berimond blue 2",
+   "generalID": "114",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&19,11&19"
+  },
+  {
+   "lordID": "-227",
+   "Comment1": "Berimond blue 3",
+   "generalID": "114",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,10&19,11&19"
+  },
+  {
+   "lordID": "-228",
+   "Comment1": "Berimond blue 4",
+   "generalID": "114",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "7&16,8&15,10&20,11&19"
+  },
+  {
+   "lordID": "-400",
+   "Comment1": "ARE Necromancer Boss",
+   "type": "Dungeonbaron",
+   "wearerID": "1"
+  },
+  {
+   "lordID": "-401",
+   "Comment1": "ARE Fungal Swarm Boss",
+   "type": "Dungeonbaron",
+   "wearerID": "1"
+  },
+  {
+   "lordID": "-229",
+   "Comment1": "BtH Palace Fortress - Jade Sentinel",
+   "generalID": "138",
+   "type": "Dungeonbaron",
+   "wearerID": "1",
+   "effects": "10&15,11&15"
+  }
+ ],
+ "viplevels": [
+  {
+   "vipLevelID": "1",
+   "thresholdMin": "0",
+   "thresholdMax": "299",
+   "woodBoosts": "1+5",
+   "stoneBoosts": "1+5",
+   "bonusLoginKeys": "1"
+  },
+  {
+   "vipLevelID": "2",
+   "thresholdMin": "300",
+   "thresholdMax": "999",
+   "woodBoosts": "1+5",
+   "stoneBoosts": "1+5",
+   "foodBoosts": "1+5",
+   "bonusLoginKeys": "1",
+   "attackSpeedBoost": "5"
+  },
+  {
+   "vipLevelID": "3",
+   "thresholdMin": "1000",
+   "thresholdMax": "2999",
+   "woodBoosts": "1+10",
+   "stoneBoosts": "1+10",
+   "foodBoosts": "1+5",
+   "bonusLoginKeys": "1",
+   "attackSpeedBoost": "10",
+   "attackFameBoost": "5",
+   "taxCollectorBoost": "5",
+   "productionBonusSlots": "1"
+  },
+  {
+   "vipLevelID": "4",
+   "thresholdMin": "3000",
+   "thresholdMax": "7999",
+   "woodBoosts": "1+15#4+5",
+   "stoneBoosts": "1+15#4+5",
+   "foodBoosts": "1+10",
+   "bonusLoginKeys": "2",
+   "attackSpeedBoost": "15",
+   "attackFameBoost": "5",
+   "taxCollectorBoost": "10",
+   "productionBonusSlots": "1",
+   "recruitmentBonusSlots": "1"
+  },
+  {
+   "vipLevelID": "5",
+   "thresholdMin": "8000",
+   "thresholdMax": "19999",
+   "woodBoosts": "1+20#4+10",
+   "stoneBoosts": "1+20#4+10",
+   "foodBoosts": "1+15#4+10",
+   "bonusLoginKeys": "3",
+   "attackSpeedBoost": "20",
+   "attackFameBoost": "10",
+   "taxCollectorBoost": "15",
+   "productionBonusSlots": "1",
+   "recruitmentBonusSlots": "1",
+   "freePremiumGeneralsPerDay": "25",
+   "magicFindBoost": "5"
+  },
+  {
+   "vipLevelID": "6",
+   "thresholdMin": "20000",
+   "thresholdMax": "49999",
+   "woodBoosts": "1+30#4+10",
+   "stoneBoosts": "1+30#4+10",
+   "foodBoosts": "1+20#4+10",
+   "bonusLoginKeys": "3",
+   "attackSpeedBoost": "25",
+   "attackFameBoost": "20",
+   "taxCollectorBoost": "20",
+   "productionBonusSlots": "2",
+   "recruitmentBonusSlots": "1",
+   "freePremiumGeneralsPerDay": "50",
+   "magicFindBoost": "10",
+   "taxCollectorNoRubies12": "1"
+  },
+  {
+   "vipLevelID": "7",
+   "thresholdMin": "50000",
+   "thresholdMax": "124999",
+   "woodBoosts": "1+30#4+15#12+5",
+   "stoneBoosts": "1+30#4+15#12+5",
+   "foodBoosts": "1+30#4+15",
+   "bonusLoginKeys": "4",
+   "attackSpeedBoost": "30",
+   "attackFameBoost": "20",
+   "taxCollectorBoost": "20",
+   "productionBonusSlots": "2",
+   "recruitmentBonusSlots": "2",
+   "freePremiumGeneralsPerDay": "100",
+   "magicFindBoost": "20",
+   "taxCollectorNoRubies12": "1"
+  },
+  {
+   "vipLevelID": "8",
+   "thresholdMin": "125000",
+   "thresholdMax": "249999",
+   "woodBoosts": "1+30#4+20#12+10",
+   "stoneBoosts": "1+30#4+20#12+10",
+   "foodBoosts": "1+30#4+20#12+5",
+   "bonusLoginKeys": "4",
+   "attackSpeedBoost": "35",
+   "attackFameBoost": "25",
+   "taxCollectorBoost": "25",
+   "productionBonusSlots": "2",
+   "recruitmentBonusSlots": "2",
+   "freePremiumGeneralsPerDay": "150",
+   "magicFindBoost": "30",
+   "taxCollectorNoRubies12": "1"
+  },
+  {
+   "vipLevelID": "9",
+   "thresholdMin": "250000",
+   "thresholdMax": "499999",
+   "woodBoosts": "1+30#4+25#12+15",
+   "stoneBoosts": "1+30#4+25#12+15",
+   "foodBoosts": "1+30#4+20#12+15",
+   "bonusLoginKeys": "5",
+   "attackSpeedBoost": "40",
+   "attackFameBoost": "30",
+   "taxCollectorBoost": "25",
+   "productionBonusSlots": "3",
+   "recruitmentBonusSlots": "2",
+   "freePremiumGeneralsPerDay": "200",
+   "magicFindBoost": "40",
+   "taxCollectorNoRubies12": "1"
+  },
+  {
+   "vipLevelID": "10",
+   "thresholdMin": "500000",
+   "thresholdMax": "500000",
+   "woodBoosts": "1+30#4+30#12+30",
+   "stoneBoosts": "1+30#4+30#12+30",
+   "foodBoosts": "1+30#4+30#12+30",
+   "bonusLoginKeys": "6",
+   "attackSpeedBoost": "50",
+   "attackFameBoost": "40",
+   "taxCollectorBoost": "30",
+   "productionBonusSlots": "3",
+   "recruitmentBonusSlots": "3",
+   "freePremiumGeneralsPerDay": "300",
+   "magicFindBoost": "80",
+   "taxCollectorNoRubies12": "1",
+   "taxCollectorNoRubies24": "1"
+  }
+ ],
+ "monuments": [
+  {
+   "level": "1",
+   "fameBoost": "2",
+   "requiredPoints": "0"
+  },
+  {
+   "level": "2",
+   "fameBoost": "3",
+   "requiredPoints": "54892"
+  },
+  {
+   "level": "3",
+   "fameBoost": "4",
+   "requiredPoints": "359148"
+  },
+  {
+   "level": "4",
+   "fameBoost": "5",
+   "requiredPoints": "1010581"
+  },
+  {
+   "level": "5",
+   "fameBoost": "6",
+   "requiredPoints": "2058641"
+  },
+  {
+   "level": "6",
+   "fameBoost": "7",
+   "requiredPoints": "2430313"
+  },
+  {
+   "level": "7",
+   "fameBoost": "8",
+   "requiredPoints": "2821500"
+  },
+  {
+   "level": "8",
+   "fameBoost": "9",
+   "requiredPoints": "3223688"
+  },
+  {
+   "level": "9",
+   "fameBoost": "10",
+   "requiredPoints": "3636875"
+  },
+  {
+   "level": "10",
+   "fameBoost": "11",
+   "requiredPoints": "4061063"
+  },
+  {
+   "level": "11",
+   "fameBoost": "12",
+   "requiredPoints": "4496250"
+  },
+  {
+   "level": "12",
+   "fameBoost": "13",
+   "requiredPoints": "4942438"
+  },
+  {
+   "level": "13",
+   "fameBoost": "14",
+   "requiredPoints": "5399625"
+  },
+  {
+   "level": "14",
+   "fameBoost": "15",
+   "requiredPoints": "5867813"
+  },
+  {
+   "level": "15",
+   "fameBoost": "16",
+   "requiredPoints": "6347000"
+  },
+  {
+   "level": "16",
+   "fameBoost": "17",
+   "requiredPoints": "6837188"
+  },
+  {
+   "level": "17",
+   "fameBoost": "18",
+   "requiredPoints": "7338375"
+  },
+  {
+   "level": "18",
+   "fameBoost": "19",
+   "requiredPoints": "7850563"
+  },
+  {
+   "level": "19",
+   "fameBoost": "20",
+   "requiredPoints": "8373750"
+  }
+ ],
+ "sceatSkillTrees": [
+  {
+   "skillTreeID": "3",
+   "tabID": "1"
+  },
+  {
+   "skillTreeID": "4",
+   "tabID": "2"
+  },
+  {
+   "skillTreeID": "5",
+   "tabID": "1"
+  },
+  {
+   "skillTreeID": "6",
+   "tabID": "2"
+  },
+  {
+   "skillTreeID": "7",
+   "tabID": "1"
+  },
+  {
+   "skillTreeID": "8",
+   "tabID": "2"
+  }
+ ],
+ "playerNameChanges": [
+  {
+   "nameChangeID": "1",
+   "costC2": "0"
+  },
+  {
+   "nameChangeID": "2",
+   "costC2": "10000"
+  },
+  {
+   "nameChangeID": "3",
+   "costC2": "12500"
+  },
+  {
+   "nameChangeID": "4",
+   "costC2": "15000"
+  },
+  {
+   "nameChangeID": "5",
+   "costC2": "17500"
+  },
+  {
+   "nameChangeID": "6",
+   "costC2": "20000"
+  },
+  {
+   "nameChangeID": "7",
+   "costC2": "22500"
+  },
+  {
+   "nameChangeID": "8",
+   "costC2": "25000"
+  },
+  {
+   "nameChangeID": "9",
+   "costC2": "27500"
+  },
+  {
+   "nameChangeID": "10",
+   "costC2": "30000"
+  },
+  {
+   "nameChangeID": "11",
+   "costC2": "32500"
+  },
+  {
+   "nameChangeID": "12",
+   "costC2": "35000"
+  },
+  {
+   "nameChangeID": "13",
+   "costC2": "37500"
+  },
+  {
+   "nameChangeID": "14",
+   "costC2": "40000"
+  },
+  {
+   "nameChangeID": "15",
+   "costC2": "42500"
+  },
+  {
+   "nameChangeID": "16",
+   "costC2": "45000"
+  },
+  {
+   "nameChangeID": "17",
+   "costC2": "47500"
+  },
+  {
+   "nameChangeID": "18",
+   "costC2": "50000"
+  }
+ ],
+ "currencies": [
+  {
+   "currencyID": "33",
+   "Name": "FuryDoubloon",
+   "JSONKey": "FD",
+   "assetName": "FuryDoubloon"
+  },
+  {
+   "currencyID": "34",
+   "Name": "TimeDoubloon",
+   "JSONKey": "TD",
+   "assetName": "TimeDoubloon"
+  },
+  {
+   "currencyID": "41",
+   "Name": "SpiritDoubloon",
+   "JSONKey": "SD",
+   "assetName": "SpiritDoubloon"
+  },
+  {
+   "currencyID": "42",
+   "Name": "VigorDoubloon",
+   "JSONKey": "VD",
+   "assetName": "VigorDoubloon"
+  },
+  {
+   "currencyID": "43",
+   "Name": "BastionDoubloon",
+   "JSONKey": "BD",
+   "assetName": "BastionDoubloon"
+  },
+  {
+   "currencyID": "44",
+   "Name": "RampartDoubloon",
+   "JSONKey": "RD",
+   "assetName": "RampartDoubloon"
+  },
+  {
+   "currencyID": "83",
+   "Name": "AllianceCoin",
+   "JSONKey": "AC",
+   "assetName": "AllianceCoin"
+  },
+  {
+   "currencyID": "85",
+   "Name": "RiftCoin",
+   "JSONKey": "RC",
+   "assetName": "RiftCoin"
+  },
+  {
+   "currencyID": "86",
+   "Name": "LegendaryRiftCoin",
+   "JSONKey": "LRC",
+   "assetName": "LegendaryRiftCoin"
+  }
+ ]
+}

@@ -32,7 +32,15 @@ from empire_core.enums import (
     WearerType,
 )
 from empire_core.protocol.base import EmpireModel
-from empire_core.protocol.js import js_falsy, js_number, js_number_or_none, js_parse_float, js_parse_int, js_truthy
+from empire_core.protocol.js import (
+    js_falsy,
+    js_int,
+    js_number,
+    js_number_or_none,
+    js_parse_float,
+    js_parse_int,
+    js_truthy,
+)
 
 from .collectables import _XML_COST_PREFIX, Collectable
 from .lenient import GameDataId, GameDataKey
@@ -663,7 +671,9 @@ class EffectDef(_Row):
         default=0,
         description="The effect type it modifies",
     )
-    cap_id: int | None = Field(validation_alias="capID", default=None)
+    cap_id: EffectCapId | None = Field(
+        validation_alias="capID", default=None, description="The cap it stacks up to; None when it names none"
+    )
     area_type_ids: tuple[GameDataId[MapItemType], ...] = Field(
         validation_alias="areaTypeID",
         default=(),
@@ -774,19 +784,43 @@ class EffectTypeDef(_Row):
         return self.sort_category == ECONOMY_SORT_CATEGORY
 
 
+EffectCapId = NewType("EffectCapId", int)
+"""The ``capID`` of an ``effectCaps`` row, the group of effects that stack up to one ceiling, that
+:attr:`GameData.effect_caps` describes.
+
+The rows have no name, so no generated enum names them; this type marks the id space instead.
+"""
+
+
 class EffectCapDef(_Row):
     """
     The ceiling a group of effects stacks up to.
 
-    A row without ``maxTotalBonus`` - cap 99 among them - is uncapped, which is
-    why the field is optional rather than defaulting to zero.
+    Client: ``EffectCapVO.parseXml`` (split.js line 575856), keyed by its id in ``CastleEffectsData``
+    (split.js line 575789) through ``CastleXMLUtils.createDicFromXmlNode`` (split.js line 5902)
     """
 
-    cap_id: int = Field(validation_alias="capID")
-    max_total_bonus: float | None = Field(validation_alias="maxTotalBonus", default=None)
+    cap_id: EffectCapId = Field(validation_alias="capID", description="The cap")
+    max_total_bonus: int | None = Field(
+        validation_alias="maxTotalBonus",
+        default=None,
+        description="The most its effects add up to; None when uncapped",
+    )
+
+    @field_validator("cap_id", mode="before")
+    @classmethod
+    def _id(cls, value: object) -> int:
+        return _parse_int_or_default(value, -1)
+
+    @field_validator("max_total_bonus", mode="before")
+    @classmethod
+    def _ceiling(cls, value: object) -> int | None:
+        # int(maxTotalBonus) || Number.MAX_VALUE: no number, or 0, is no ceiling
+        return js_int(value) or None
 
     @property
     def is_uncapped(self) -> bool:
+        """Whether its effects stack without a ceiling."""
         return self.max_total_bonus is None
 
 
@@ -996,14 +1030,23 @@ class ConstructionItemDef(EffectSpecRow):
         return js_truthy(value)
 
 
+AllianceBuffId = NewType("AllianceBuffId", int)
+"""The ``allianceBuffID`` of an ``alliancebuffs`` row, one level of an alliance buff, that
+:attr:`GameData.alliance_buffs` describes.
+
+The rows have no name, so no generated enum names them; this type marks the id space instead.
+"""
+
+
 class AllianceBuffDef(EffectSpecRow):
     """One alliance buff level and its alliance treasury cost.
 
-    Client: AllianceBuffVO.fillFromParamXml (bundle lines 70591–70593),
-    AllianceBuffData.getCosts (27731–27732).
+    Client: ``AllianceBuffVO.fillFromParamXml`` (split.js line 465129), whose id
+    ``AllianceBuffData.getBuffLevelByBuffID`` and ``getBuffSeriesIDByBuffID`` (split.js lines 271359, 271365)
+    look a level up by; ``AllianceBuffData.getCosts`` (split.js line 271350)
     """
 
-    alliance_buff_id: int = Field(validation_alias="allianceBuffID", description="Individual buff level row")
+    alliance_buff_id: AllianceBuffId = Field(validation_alias="allianceBuffID", description="The buff level")
     series_id: GameDataId[AllianceBuffType] = Field(
         validation_alias="allianceBuffSeriesID",
         default=0,
@@ -1014,8 +1057,10 @@ class AllianceBuffDef(EffectSpecRow):
     duration_seconds: int = Field(
         validation_alias="duration", default=-1, description="Boost duration; -1 is permanent"
     )
-    required_buff_id: int = Field(
-        validation_alias="requiredBuffID", default=-1, description="Required buff; -1 is none"
+    required_buff_id: AllianceBuffId = Field(
+        validation_alias="requiredBuffID",
+        default=AllianceBuffId(-1),
+        description="The buff level it requires; -1 for none",
     )
     costs: tuple[Collectable, ...] = Field(default=(), description="Costs paid from the alliance treasury")
 
@@ -1064,13 +1109,23 @@ class GlobalEffectDef(EffectSpecRow):
     max_level: int = Field(validation_alias="maxLevel", default=0)
 
 
+SceatSkillTreeId = NewType("SceatSkillTreeId", int)
+"""The ``skillTreeID`` of a ``sceatSkillTrees`` row, a Hall of Legends sceat skill tree, that
+:attr:`GameData.sceat_skill_trees` describes.
+
+The rows have no name, so no generated enum names them; this type marks the id space instead.
+"""
+
+
 class SceatSkillDef(EffectSpecRow):
     """One level of a sceat skill, from the Hall of Legends trees."""
 
     skill_id: GameDataId["SceatSkill"] = Field(validation_alias="skillID", description="The sceat skill")
     skill_group_id: int = Field(validation_alias="skillGroupID", default=0)
     level: int = 0
-    skill_tree_id: int = Field(validation_alias="skillTreeID", default=0)
+    skill_tree_id: SceatSkillTreeId = Field(
+        validation_alias="skillTreeID", default=SceatSkillTreeId(0), description="Its tree"
+    )
     tier: int = 0
 
 
@@ -1082,7 +1137,7 @@ class SceatSkillTreeDef(_Row):
     the tree under its ``tabID`` in ``sceatTreeTabMap``
     """
 
-    skill_tree_id: int = Field(validation_alias="skillTreeID", description="The tree, a SceatSkill.skill_tree_id")
+    skill_tree_id: SceatSkillTreeId = Field(validation_alias="skillTreeID", description="The tree")
     tab_id: GameDataId[SceatSkillTab] = Field(
         validation_alias="tabID", default=-1, description="The tab it shows in; -1 for none"
     )
@@ -1415,6 +1470,13 @@ class HorseStats(_Row):
         return value if isinstance(value, bool) else _parse_int_or_default(value, 0) != 0
 
 
+DefaultCommanderId = NewType("DefaultCommanderId", int)
+"""The ``lordID`` of a ``lords`` row, a default commander, that :attr:`GameData.default_commanders` describes.
+
+The ids are negative and the rows have no name, so no generated enum names them; this type marks the id space instead.
+"""
+
+
 class DefaultCommanderDef(EquipmentEffectSpecRow):
     """
     A default commander, one of the negative commander ids.
@@ -1423,13 +1485,13 @@ class DefaultCommanderDef(EquipmentEffectSpecRow):
     attack, -21 the NPC that holds a camp, and so on. Its ``effects`` name
     equipment effect ids.
 
-    Client: ``DefaultLordVO.parseFromXml`` (bundle line 101999) parses each
-    effect with ``EquipmentBonusVO.parseEquipmentFromValueString``.
+    Client: ``DefaultLordVO.parseFromXml`` (split.js line 524928) parses each
+    effect with ``EquipmentBonusVO.parseEquipmentFromValueString``; ``CastleLordData`` (split.js line 201292)
+    keys the rows by ``lordID``
     """
 
-    commander_id: int = Field(validation_alias="lordID")
-    commander_type: str = Field(validation_alias="type", default="")
-    wearer_id: GameDataId[WearerType] = Field(validation_alias="wearerID", default=0, description="Who wears it")
+    commander_id: DefaultCommanderId = Field(validation_alias="lordID", description="The default commander")
+    commander_type: str = Field(validation_alias="type", default="", description="What it commands, e.g. Shadow")
 
 
 GeneralAbilityEffectId = NewType("GeneralAbilityEffectId", int)

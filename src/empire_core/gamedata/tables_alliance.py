@@ -25,7 +25,7 @@ from empire_core.protocol.js import js_int32, js_parse_float, js_parse_int, js_t
 
 from .collectables import Collectable
 from .lenient import GameDataId, GameDataKey
-from .models import _parse_int_or_default, _Row
+from .models import DefaultCommanderId, _parse_int_or_default, _Row
 from .tables import HorizonScoringId, RewardId, _client_bool, _text, row_id
 
 if TYPE_CHECKING:
@@ -341,8 +341,8 @@ class AllianceTowerDef(_Row):
         validation_alias="countVictory", default=0, description="The victories the level starts at"
     )
     level: int = Field(validation_alias="level", default=0, description="The tower level")
-    commander_id: int = Field(
-        validation_alias="lordID", default=0, description="Its defending commander, a GameData.default_commanders id"
+    commander_id: DefaultCommanderId = Field(
+        validation_alias="lordID", default=DefaultCommanderId(0), description="Its defending default commander"
     )
     unit_capacity: int = Field(validation_alias="unitCapacity", default=0, description="How many units it holds")
     defeated_pvp_base_points: int = Field(

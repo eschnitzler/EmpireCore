@@ -21,6 +21,7 @@ from empire_core.army import SpyArmy
 from empire_core.enums import BoosterId, CollectableKind, Kingdom, ToolCategory, ToolSide, UnitRole
 from empire_core.exceptions import AmbiguousLookupError, GameDataNotLoadedError, NetworkError
 from empire_core.gamedata import (
+    DefaultCommanderId,
     Effect,
     EffectValue,
     Event,
@@ -788,7 +789,7 @@ class TestCombatTables:
         assert (horse.cost_factor_c1, horse.cost_factor_c2, horse.is_instant_spy_horse) == (0, 0, False)
 
     def test_default_lords_explain_the_lid_sentinels(self):
-        commander = GameData.parse("783.01", FULL_PAYLOAD).get_default_commander(-12)
+        commander = GameData.parse("783.01", FULL_PAYLOAD).get_default_commander(DefaultCommanderId(-12))
         assert commander is not None
         assert commander.commander_type == "Treasuremap"
 
