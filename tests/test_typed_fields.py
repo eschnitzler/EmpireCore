@@ -113,8 +113,8 @@ OPAQUE: dict[str, str] = {
     ),
     "gamedata.collectables.Collectable.value": (
         "an OTHER entry as sent, which the client drops (CollectableHelper.createVO, split.js line 9387); "
-        "deferred: a relic (CollectableItemRelicVO.parseServerObject, split.js line 56802), whose blueprints are in "
-        "relic data the library does not load, and an equipment row sent as a random equipment "
+        "deferred: a relic (CollectableItemRelicVO.parseServerObject, split.js line 56802), whose blueprint "
+        "GameData.relic_blueprints now loads, and an equipment row sent as a random equipment "
         "(CollectableItemEquipmentRarenessVO.parseServerObject, split.js line 133302), read by the commanders models"
     ),
     "events.models.EventEntry.entry": (

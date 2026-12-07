@@ -770,7 +770,7 @@ def equipment_set_bonuses(items: Iterable[Equipment], *, game_data: GameData | N
         items: The items worn, see ``Commander.worn_items``
     """
     game_data = game_data if game_data is not None else GameData.require()
-    counts: dict[int, int] = {}
+    counts: dict[EquipmentSetId, int] = {}
     gems_counted: set[int] = set()
     for item in items:
         if item.has_set:
@@ -782,7 +782,7 @@ def equipment_set_bonuses(items: Iterable[Equipment], *, game_data: GameData | N
     return [
         bonus
         for set_id, count in counts.items()
-        if (equipment_set := game_data.equipment_sets.get(EquipmentSetId(set_id))) is not None
+        if (equipment_set := game_data.equipment_sets.get(set_id)) is not None
         for bonus in effect_value_bonuses(equipment_set.reached(count))
     ]
 

@@ -83,8 +83,8 @@ def _item_effects(value: object) -> object:
     """
     An item row's ``effects``: ``id&value`` entries joined by ``,``, a value of two numbers joined by its first ``+``.
 
-    Each number is ``parseInt`` of its text. An entry without ``&`` makes the client fail on the row, so it is left
-    out.
+    Each number is ``parseInt`` of its text. An entry without ``&`` makes the client fail on the row, so the row is
+    left out.
 
     Client: ``BasicEquipmentVO.parseXML`` (split.js lines 39548-39566)
     """
