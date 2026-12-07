@@ -11,6 +11,7 @@ from empire_core.commanders.models.equipment import EquipmentBonus, RelicBonus
 from empire_core.commanders.models.roster import CommanderEffect
 from empire_core.enums import Unit
 from empire_core.gamedata import (
+    VALUE_CLASSES,
     EffectAmount,
     EffectAmounts,
     EffectCurrencyValues,
@@ -122,3 +123,10 @@ class TestPacketValues:
         )
         assert RelicBonus.model_validate([5, 84]).effect_value(data) is None
         assert RelicBonus.model_validate([1, 84, [1]]).effect_value(data) is None
+
+
+def test_the_registry_holds_the_types_the_client_registers_a_class_for() -> None:
+    assert sorted(int(effect_type) for effect_type in VALUE_CLASSES) == [
+        47, 51, 57, 61, 70, 71, 72, 79, 90, 102, 116, 148, 149, 150, 154,
+        168, 169, 170, 178, 188, 193, 208, 213, 214, 221, 1019, 1026,
+    ]  # fmt: skip
