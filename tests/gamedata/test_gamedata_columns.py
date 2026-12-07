@@ -238,6 +238,19 @@ class TestPrebuiltCastleBuildings:
         assert data.prebuilt_castle_buildings(data.prebuilt_castles[5]) == ()
         assert data.prebuilt_castle_buildings(data.prebuilt_castles[6]) == ()
 
+    def test_a_position_without_a_castle_counts_for_none(self) -> None:
+        data = parse(
+            buildings=self.BUILDINGS,
+            prebuiltcastles=[{"preBuiltCastleID": "5"}],
+            buildingPositions=[{"buildingWodID": "402", "preBuiltCastleID": "5"}, {"buildingWodID": "403"}],
+        )
+        assert data.building_positions[-1].prebuilt_castle_id is None
+        assert _ids(data.prebuilt_castle_buildings(data.prebuilt_castles[5])) == [
+            [402, 1],
+            [450, 1],
+            [501, 1],
+        ]
+
     @pytest.mark.parametrize("building", ["999", "x"])
     def test_a_building_the_game_data_lacks_raises(self, building: str) -> None:
         data = self.castle("402", building)
