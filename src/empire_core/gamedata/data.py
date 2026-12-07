@@ -40,6 +40,7 @@ from empire_core.enums import (
     HelpType,
     Kingdom,
     MessageType,
+    Rareness,
     RerollType,
     UnitRole,
 )
@@ -71,7 +72,6 @@ from .models import (
     EffectValue,
     EquipmentEffectDef,
     EquipmentEffectValue,
-    EquipmentSetDef,
     FortificationDef,
     GemDef,
     GeneralAbilityDef,
@@ -87,7 +87,6 @@ from .models import (
     LevelBoosterDef,
     MonumentLevelDef,
     RaidBossDef,
-    RelicEffectDef,
     SceatSkillDef,
     SceatSkillTreeDef,
     SceatSkillTreeId,
@@ -257,6 +256,34 @@ from .tables_currency import (
     RerollCostDef,
     RerollCostId,
 )
+from .tables_equipment import (
+    EQUIPMENT_MODELS,
+    EquipmentDef,
+    EquipmentId,
+    EquipmentRarenessDef,
+    EquipmentSetDef,
+    EquipmentSetId,
+    GemLevelDef,
+    RelicBlueprintDef,
+    RelicBlueprintId,
+    RelicCategoryDef,
+    RelicCategoryId,
+    RelicEffectDef,
+    RelicEffectId,
+    RelicEffectListDef,
+    RelicEffectListId,
+    RelicEnchanterDef,
+    RelicPowerDistributionDef,
+    RelicPowerRatingDef,
+    RelicPowerRatingId,
+    RelicTypeDef,
+    RelicTypeId,
+    WorldMapSkinDef,
+    WorldMapSkinId,
+    is_equipment_column,
+    max_enchanter_level,
+    star_rating,
+)
 from .tables_progress import (
     GeneralAbilityEffectDef,
     GeneralSkillTierDef,
@@ -370,9 +397,7 @@ _CACHED_MODELS = (
     EffectTypeDef,
     EffectCapDef,
     EquipmentEffectDef,
-    EquipmentSetDef,
     GemDef,
-    RelicEffectDef,
     FortificationDef,
     ConstructionItemDef,
     AllianceBuffDef,
@@ -506,6 +531,7 @@ _CACHED_MODELS = (
     DivisionRoundDef,
     RaidBossLevelDef,
     RaidBossStageDef,
+    *EQUIPMENT_MODELS,
 )
 """Every row model the cache stores; the fingerprint covers each one's fields."""
 
@@ -847,6 +873,18 @@ _TABLES: dict[str, _TableSource] = {
     "attack_slots": _TableSource("attackSetupSlots", AttackSlotDef, "slot_id", reads=is_cost_column),
     "default_commanders": _TableSource("lords", DefaultCommanderDef, "commander_id", key=js_int),
     "monument_levels": _TableSource("monuments", MonumentLevelDef, "level"),
+    "equipments": _TableSource("equipments", EquipmentDef, "equipment_id", reads=is_equipment_column),
+    "equipment_rarenesses": _TableSource("equipment_rarenesses", EquipmentRarenessDef, "rareness_id"),
+    "gem_levels": _TableSource("gemlevels", GemLevelDef, "level"),
+    "world_map_skins": _TableSource("worldmapskins", WorldMapSkinDef, "skin_id"),
+    "relic_types": _TableSource("relicTypes", RelicTypeDef, "relic_type_id"),
+    "relic_categories": _TableSource("relicCategories", RelicCategoryDef, "relic_category_id"),
+    "relic_effects": _TableSource("relicEffects", RelicEffectDef, "relic_effect_id"),
+    "relic_effect_lists": _TableSource("relicEffectLists", RelicEffectListDef, "relic_effect_list_id"),
+    "relic_blueprints": _TableSource("relicBluePrints", RelicBlueprintDef, "blueprint_id"),
+    "relic_power_ratings": _TableSource("relicEffectPowerRatings", RelicPowerRatingDef, "rating_id"),
+    "relic_power_distributions": _TableSource("relicPowerDistributions", RelicPowerDistributionDef, "power"),
+    "relic_enchanter_levels": _TableSource("relicEnchanters", RelicEnchanterDef, "level"),
 }
 """The GameData tables read lazily, by attribute name: each a :class:`Table` built from these rows."""
 
@@ -950,9 +988,8 @@ class GameData(EmpireModel):
     schema_fingerprint: str = ""
     """Hash of the table fields, so a cache from older tables is not reused."""
 
-    relic_effects: dict[int, RelicEffectDef] = Field(default_factory=dict)
-    equipment_sets: dict[int, list[EquipmentSetDef]] = Field(default_factory=dict)
-    """Each equipment set's threshold rows by set id, in the order listed."""
+    equipment_sets: dict[EquipmentSetId, EquipmentSetDef] = Field(default_factory=dict)
+    """The equipment sets and their bonuses, by set id."""
     fortifications: dict[GameDataId["Building"], FortificationDef] = Field(default_factory=dict)
     tool_categories: dict[int, ToolCategoryDef] = Field(default_factory=dict)
     vip_levels: list[VipLevelDef] = Field(default_factory=list)
@@ -1896,6 +1933,75 @@ class GameData(EmpireModel):
         """The monument levels (``monuments``), by level; :meth:`monument_level` finds the one points reach."""
         return self._table("monument_levels")
 
+    @cached_property
+    def equipments(self) -> Table[EquipmentId, EquipmentDef]:
+        """The fixed equipment items (``equipments``) by the unique id an item names, ``Equipment.unique_id``."""
+        return self._table("equipments", context={"currency_ids": self._currency_ids()})
+
+    @cached_property
+    def equipment_rarenesses(self) -> Table[GameDataId[Rareness], EquipmentRarenessDef]:
+        """The equipment rarities (``equipment_rarenesses``) by ``Rareness``."""
+        return self._table("equipment_rarenesses")
+
+    @cached_property
+    def gem_levels(self) -> Table[int, GemLevelDef]:
+        """The gem levels (``gemlevels``) by level, from 0."""
+        return self._table("gem_levels")
+
+    @cached_property
+    def world_map_skins(self) -> Table[WorldMapSkinId, WorldMapSkinDef]:
+        """The world map castle skins (``worldmapskins``) by the id a skin item names."""
+        return self._table("world_map_skins")
+
+    @cached_property
+    def relic_types(self) -> Table[RelicTypeId, RelicTypeDef]:
+        """The relic types (``relicTypes``) by the id a relic names."""
+        return self._table("relic_types")
+
+    @cached_property
+    def relic_categories(self) -> Table[RelicCategoryId, RelicCategoryDef]:
+        """The relic categories (``relicCategories``) by the id a relic names."""
+        return self._table("relic_categories")
+
+    @cached_property
+    def relic_effects(self) -> Table[RelicEffectId, RelicEffectDef]:
+        """The relic effects (``relicEffects``) by the id a relic bonus names: not the effects' id space."""
+        return self._table("relic_effects")
+
+    @cached_property
+    def relic_effect_lists(self) -> Table[RelicEffectListId, RelicEffectListDef]:
+        """The relic effect lists (``relicEffectLists``) a blueprint rolls from."""
+        return self._table("relic_effect_lists")
+
+    @cached_property
+    def relic_blueprints(self) -> Table[RelicBlueprintId, RelicBlueprintDef]:
+        """The relic blueprints (``relicBluePrints``) by the id a dropped relic names."""
+        return self._table("relic_blueprints")
+
+    @cached_property
+    def relic_power_ratings(self) -> Table[RelicPowerRatingId, RelicPowerRatingDef]:
+        """The stars of a relic bonus's rating (``relicEffectPowerRatings``); :meth:`relic_star_rating` counts them."""
+        return self._table("relic_power_ratings")
+
+    @cached_property
+    def relic_power_distributions(self) -> Table[int, RelicPowerDistributionDef]:
+        """How often a relic bonus rolls each power (``relicPowerDistributions``), by power."""
+        return self._table("relic_power_distributions")
+
+    @cached_property
+    def relic_enchanter_levels(self) -> Table[int, RelicEnchanterDef]:
+        """The relic enchanter's levels (``relicEnchanters``), by level."""
+        return self._table("relic_enchanter_levels")
+
+    def relic_star_rating(self, power: float) -> int:
+        """The stars a relic bonus of ``power`` earns (:func:`~empire_core.gamedata.tables_equipment.star_rating`)."""
+        return star_rating(power, self.relic_power_ratings.values())
+
+    @property
+    def max_relic_enchanter_level(self) -> int:
+        """The relic enchanter's highest level; 0 without levels."""
+        return max_enchanter_level(self.relic_enchanter_levels)
+
     # ------------------------------------------------------------------
     # Lookups
     # ------------------------------------------------------------------
@@ -2437,8 +2543,10 @@ class GameData(EmpireModel):
 
         Relic bonuses index the relic effect table, which then names a normal
         effect; the two id spaces overlap and disagree.
+
+        Client: ``RelicBonusVO.parseRelicFromValueArray`` (split.js line 233690)
         """
-        relic = self.relic_effects.get(relic_effect_id)
+        relic = self.relic_effects.get(RelicEffectId(relic_effect_id))
         if relic is None:
             return None
         return self.effects.get(relic.effect_id)
@@ -2609,9 +2717,6 @@ class GameData(EmpireModel):
     @classmethod
     def parse(cls, version: str, items_data: dict[str, Any]) -> "GameData":
         """Trim a full items payload down to the combat-relevant tables."""
-        equipment_sets: dict[int, list[EquipmentSetDef]] = {}
-        for row in _rows(items_data.get("equipment_sets"), EquipmentSetDef):
-            equipment_sets.setdefault(row.set_id, []).append(row)
         table_rows = {name: source.rows(name, source.entries(items_data)) for name, source in _TABLES.items()}
         default_commanders: Table[DefaultCommanderId, DefaultCommanderDef] = Table(
             DefaultCommanderDef, "commander_id", table_rows["default_commanders"], name="default_commanders"
@@ -2620,8 +2725,7 @@ class GameData(EmpireModel):
         data = cls(
             version=version,
             schema_fingerprint=_schema_fingerprint(),
-            relic_effects={r.relic_effect_id: r for r in _rows(items_data.get("relicEffects"), RelicEffectDef)},
-            equipment_sets=equipment_sets,
+            equipment_sets=EquipmentSetDef.from_rows(items_data.get("equipment_sets")),
             fortifications={
                 row.wod_id: row
                 for row in _rows(

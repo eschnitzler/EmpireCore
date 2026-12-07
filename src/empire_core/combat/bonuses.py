@@ -29,6 +29,7 @@ from empire_core.gamedata import (
     EffectValue,
     EnumOrInt,
     EquipmentEffectValue,
+    EquipmentSetId,
     GameData,
     GlobalEffectDef,
     ToolStats,
@@ -781,9 +782,8 @@ def equipment_set_bonuses(items: Iterable[Equipment], *, game_data: GameData | N
     return [
         bonus
         for set_id, count in counts.items()
-        for row in game_data.equipment_sets.get(set_id, [])
-        if row.needed_items <= count
-        for bonus in effect_value_bonuses(row.effects)
+        if (equipment_set := game_data.equipment_sets.get(EquipmentSetId(set_id))) is not None
+        for bonus in effect_value_bonuses(equipment_set.reached(count))
     ]
 
 

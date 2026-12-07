@@ -76,8 +76,7 @@ are `None` until a skill list arrives; title reads require login data.
 The cache keeps each table as JSON text until the table is first read, so
 loading from the cache does not build rows nobody reads.
 
-`relic_effects` is a plain dict by plain id, validated at load, as the game
-names none of its rows. An alliance buff's `series_id` is the
+An alliance buff's `series_id` is the
 `AllianceBuffType` it is a level of. `equipment_effects` is keyed by
 `EquipmentEffect`, named from the effect each gives, its bonus and its wearer;
 `daimyo_castles` and `daimyo_townships` by `DaimyoCastle` and `DaimyoTownship`,
@@ -122,6 +121,13 @@ and `outer_realms_daily_task_rewards`; the Storm Islands' `storm_isles`,
 `kingdoms_league_settings`, `kingdoms_league_ranks`, `kingdoms_league_medals` and its end, event
 and promotion rewards; `daimyo_end_rewards`; the Grand Tournament's and Rift Raid's
 `division_rounds`; and the Rift Raid's `raid_boss_levels` and `raid_boss_stages`.
+The equipment tables: `equipments`, the fixed items by the `EquipmentId` an item's `unique_id`
+names, `equipment_sets` by `EquipmentSetId` (`reached(worn)` lists what a set grants),
+`equipment_rarenesses` by `Rareness`, `gem_levels` by level and `world_map_skins`. The relics:
+`relic_types`, `relic_categories`, `relic_effects` (relic bonus ids, their own id space;
+`resolve_relic_effect(id)` gives the effect one grants), `relic_effect_lists`, `relic_blueprints`,
+`relic_power_ratings` (`relic_star_rating(power)` counts a bonus's stars),
+`relic_power_distributions` and `relic_enchanter_levels`.
 `raw("bossdungeons")` returns a table that is not modeled yet, exactly as the
 items file has it.
 

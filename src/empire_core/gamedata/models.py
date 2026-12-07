@@ -25,7 +25,6 @@ from empire_core.enums import (
     Kingdom,
     MapItemType,
     PlayerRelation,
-    RelicEffectType,
     SceatSkillTab,
     ToolCategory,
     ToolSide,
@@ -125,6 +124,10 @@ def parse_ids(value: str | None) -> tuple[int, ...]:
 def _id_list(value: object) -> object:
     """A comma-separated id column as its ids (:func:`parse_ids`); a list, as the cache has it, as it is."""
     return list(parse_ids(value)) if value is None or isinstance(value, str) else value
+
+
+EquipmentSetId = NewType("EquipmentSetId", int)
+"""The ``setID`` an item, a gem and the ``equipment_sets`` rows share: an equipment set."""
 
 
 READING_CACHE: ContextVar[bool] = ContextVar("reading_game_data_cache", default=False)
@@ -961,10 +964,9 @@ class EffectSpecRow(_Row):
 
 class EquipmentEffectSpecRow(_Row):
     """
-    Base for tables whose ``effects`` column names equipment effect ids: equipment sets and default commanders.
+    Base for tables whose ``effects`` column names equipment effect ids: the default commanders.
 
-    Client: ``XmlEquipmentSetVO.addEffect`` (bundle line 144229), ``DefaultLordVO.parseFromXml`` (bundle line
-    102001)
+    Client: ``DefaultLordVO.parseFromXml`` (bundle line 102001)
     """
 
     effects: tuple[EquipmentEffectValue, ...] = Field(default=(), description="The bonuses it grants")
@@ -1229,28 +1231,6 @@ class FortificationDef(_Row):
     moat_bonus: float = Field(validation_alias="moatBonus", default=0)
 
 
-class RelicEffectDef(_Row):
-    """
-    A relic effect, which is a *different id space* from a plain effect.
-
-    A relic item's bonus ids index this table, not ``effects``: id 4 is
-    ``perceptionBonus`` as a plain effect but ``gateReduction`` as a relic
-    effect. Resolving in the wrong space yields a plausible, wrong answer.
-    """
-
-    relic_effect_id: int = Field(validation_alias="id")
-    effect_id: GameDataId["Effect"] = Field(
-        validation_alias="effectID", default=0, description="The effect it resolves to"
-    )
-    minimum_value: float = Field(validation_alias="minimumValue", default=0)
-    maximum_value: float = Field(validation_alias="maximumValue", default=0)
-    relic_effect_type: GameDataKey[RelicEffectType] = Field(
-        validation_alias="relicEffectType",
-        default="",
-        description="Its kind; empty for none",
-    )
-
-
 class EquipmentEffectDef(_Row):
     """
     A bonus an equipment item can roll.
@@ -1318,39 +1298,15 @@ class GemDef(EffectSpecRow):
         default=-1,
         description="The gem whose look and name it shares; -1 for its own",
     )
-    set_id: int = Field(
+    set_id: EquipmentSetId = Field(
         validation_alias="setID",
-        default=-1,
+        default=EquipmentSetId(-1),
         description="Equipment set the gem counts toward; -1 for none",
     )
     trigger_chance: int = Field(
         validation_alias="triggerChance",
         default=100,
         description="Trigger chance; the effect totals do not apply it",
-    )
-
-
-class EquipmentSetDef(EquipmentEffectSpecRow):
-    """
-    One threshold of an equipment set: the bonuses worn items of the set grant from ``needed_items`` on.
-
-    Its ``effects`` name equipment effect ids.
-
-    Client: ``EquipmentXml.parseEquipmentSets`` (bundle line 144122) groups the
-    rows by ``setID``; ``XmlEquipmentSetVO.addEffect`` (bundle line 144227)
-    parses each effect with ``EquipmentBonusVO.parseEquipmentFromValueString``
-    (bundle line 20940).
-    """
-
-    row_id: int = Field(validation_alias="ID", default=-1, description="Row id")
-    set_id: int = Field(
-        validation_alias="setID",
-        description="Equipment set id, as in Equipment.set_id and GemDef.set_id",
-    )
-    needed_items: int = Field(
-        validation_alias="neededItems",
-        default=0,
-        description="Set items and gems worn from which the bonuses apply",
     )
 
 
@@ -2147,14 +2103,13 @@ __all__ = [
     "EffectValue",
     "EquipmentEffectSpecRow",
     "EquipmentEffectValue",
+    "EquipmentSetId",
     "GeneralAbilityDef",
     "RaidBossDef",
     "FortificationDef",
-    "EquipmentSetDef",
     "GemDef",
     "GeneralSkillDef",
     "GlobalEffectDef",
-    "RelicEffectDef",
     "SceatSkillDef",
     "SceatSkillTreeDef",
     "ToolCategoryDef",

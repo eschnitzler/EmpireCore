@@ -59,10 +59,8 @@ ALLOWED: dict[str, str] = {
     "events.models.GetEventPointsResponse.max_points": "points, one per score the event keeps; not ids",
     "events.models.GetEventPointsResponse.own_points": "points, one per score the event keeps; not ids",
     "events.models.GetEventPointsResponse.own_ranks": "ranks, one per score the event keeps; not ids",
-    "gamedata.data.GameData.equipment_sets": "keyed by equipment set id: equipment sets have no name for an enum",
     "gamedata.tables.LeagueTypeEventDef.needed_points": "points thresholds; not ids",
     "gamedata.tables.LeagueTypeEventDef.top_x": "ranks the top-rank rewards go to; not ids",
-    "gamedata.data.GameData.relic_effects": "keyed by relic effect id: relic effects have no name for an enum",
     "gamedata.data.GameData.tool_categories": (
         "keyed by toolCategoryID, the row id of the items' toolCategories table, which the client never reads; "
         "a unit names its category by text (BasicUnitVO.toolCategory, bundle line 19343), typed as ToolCategory"
@@ -94,6 +92,7 @@ ALLOWED: dict[str, str] = {
     "gamedata.tables_seasons.DivisionRoundDef.subdivision_sizes": "subdivision sizes, one per division; not ids",
     "gamedata.tables_seasons.DivisionRoundDef.promotes": "alliance counts, one per division; not ids",
     "gamedata.tables_seasons.DivisionRoundDef.demotes": "alliance counts, one per division; not ids",
+    "gamedata.tables_equipment.RelicCategoryDef.needed_ratings": "star ratings, not ids",
 }
 
 
@@ -147,15 +146,11 @@ GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.models.ConstructionItemDef.group_id": "construction item groups have no name",
     "gamedata.models.ConstructionItemDef.rareness_id": "not established that it shares the equipment Rareness ids",
     "gamedata.models.ConstructionItemDef.slot_type_id": "construction item slot types: the client names none",
-    "gamedata.models.EquipmentSetDef.row_id": "a row number, not referenced",
-    "gamedata.models.EquipmentSetDef.set_id": "equipment sets have no name to make an enum of",
-    "gamedata.models.GemDef.set_id": "equipment sets have no name to make an enum of",
     "gamedata.models.GeneralAbilityDef.ability_group_id": "ability groups have no table",
     "gamedata.models.GeneralAbilityDef.ability_trigger_id": "ability triggers: the client names none",
     "gamedata.models.GeneralSkillDef.skill_group_id": "skill groups have no table",
     "gamedata.models.LegendarySkillDef.skill_group_id": "skill groups have no table",
     "gamedata.models.LegendarySkillDef.skill_tree_id": "skill trees have no table",
-    "gamedata.models.RelicEffectDef.relic_effect_id": "relic effects have no name to make an enum of",
     "gamedata.models.SceatSkillDef.skill_group_id": "skill groups have no table",
     "gamedata.models.ToolCategoryDef.tool_category_id": "the row id; categories are typed by name (ToolCategory)",
     "gamedata.models.VipLevelDef.vip_level_id": "a VIP level number",

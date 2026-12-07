@@ -36,9 +36,10 @@ from empire_core.gamedata import (
     Effect,
     EffectDef,
     EffectValue,
-    EquipmentEffectValue,
     EquipmentGroupDef,
+    EquipmentSetBonus,
     EquipmentSetDef,
+    EquipmentSetId,
     EventDef,
     EventDifficultyId,
     GachaId,
@@ -260,9 +261,11 @@ class TestEffects:
         ]
 
     def test_equipment_sets_name_equipment_effects(self):
-        row = EquipmentSetDef.model_validate({"setID": "3", "effects": "422&513+5#514+5"})
+        sets = EquipmentSetDef.from_rows([{"setID": "3", "neededItems": "2", "effects": "422&513+5#514+5"}])
 
-        assert row.effects == (EquipmentEffectValue(equipment_effect_id=422, values=((513, 5), (514, 5))),)
+        assert sets[EquipmentSetId(3)].bonuses == (
+            EquipmentSetBonus(equipment_effect_id=422, values=((513, 5), (514, 5)), needed_items=2),
+        )
 
     def test_effects_survive_the_cache(self, tmp_path):
         data = GameData.parse("786.03", {"titles": [{"titleID": "1", "effects": "504&20,22001&602+13#608+13"}]})
