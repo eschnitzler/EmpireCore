@@ -93,7 +93,7 @@ RANK_ITEMS = {table: ALLIANCE_ITEMS[table] for table in ("allianceranks", "allia
 MANAGED_COMMANDS = ("akm", "arm")
 
 
-def with_rank(player_id: int, rank: int) -> dict[str, Any]:
+def with_rank(player_id: int, rank: int | str) -> dict[str, Any]:
     """GOLDEN_AIN with member ``player_id`` at ``rank``."""
     members = [{**member, "AR": rank} if member["OID"] == player_id else member for member in GOLDEN_AIN["A"]["M"]]
     return {"A": {**GOLDEN_AIN["A"], "M": members}}
