@@ -54,11 +54,6 @@ SELL_PREFIX = "sell"
 """``ClientConstCollectable.XML_PREFIX_SELL`` (split.js line 15704): the ``sell<name>`` columns of an item."""
 
 
-def _nan_int(value: object, default: str = "") -> int | None:
-    """``parseInt(value || default)``: None where the client reads NaN."""
-    return _landmark_int(value, default)
-
-
 def _int_or_minus_one(value: object) -> int:
     """``int(CastleXMLUtils.getIntAttribute(key, row, -1))``."""
     return _int_attribute(value, -1)
@@ -170,7 +165,7 @@ class EquipmentDef(_Row):
         if not isinstance(row, dict) or "sell_currencies" in row:
             return row
         currency_ids = (info.context or {}).get("currency_ids", {})
-        rareness = -1 if _nan_int(row.get("unique"), "0") == 1 else _nan_int(row.get("rarenessID"), "0")
+        rareness = -1 if _landmark_int(row.get("unique"), "0") == 1 else _landmark_int(row.get("rarenessID"), "0")
         sell = _named(Collectable.from_columns(row, SELL_PREFIX, currency_ids))
         return {**row, "rarenessID": rareness, "sell_currencies": tuple(sell)}
 
@@ -182,12 +177,12 @@ class EquipmentDef(_Row):
     @field_validator("slot_id", "wearer_id", mode="before")
     @classmethod
     def _int(cls, value: object) -> int | None:
-        return _nan_int(value)
+        return _landmark_int(value, "")
 
     @field_validator("duration_seconds", mode="before")
     @classmethod
     def _hours(cls, value: object) -> int | None:
-        hours = _nan_int(value, "0")
+        hours = _landmark_int(value, "0")
         return None if hours is None else hours * 3600
 
     @field_validator("graphic", mode="before")
@@ -205,8 +200,8 @@ class EquipmentDef(_Row):
         mode="before",
     )
     @classmethod
-    def _int_or_minus_one(cls, value: object) -> int | None:
-        return _nan_int(value, "-1")
+    def _minus_one_default(cls, value: object) -> int | None:
+        return _landmark_int(value, "-1")
 
     @field_validator("equipment_type", mode="before")
     @classmethod
@@ -216,7 +211,7 @@ class EquipmentDef(_Row):
     @field_validator("can_slot_gem", mode="before")
     @classmethod
     def _can_slot_gem(cls, value: object) -> bool:
-        return value if isinstance(value, bool) else bool(_nan_int(value, "1"))
+        return value if isinstance(value, bool) else bool(_landmark_int(value, "1"))
 
     @field_validator("effects", mode="before")
     @classmethod
@@ -259,7 +254,7 @@ class EquipmentSetDef(_Row):
         """Every set of the ``equipment_sets`` rows; a row without a readable ``setID`` is left out."""
         bonuses: dict[EquipmentSetId, list[EquipmentSetBonus]] = {}
         for row in rows if isinstance(rows, list) else ():
-            if not isinstance(row, dict) or (set_id := _nan_int(row.get("setID"))) is None:
+            if not isinstance(row, dict) or (set_id := _landmark_int(row.get("setID"), "")) is None:
                 continue
             needed = js_int(row.get("neededItems") or "")
             entries = EquipmentEffectValue.parse_list(_text(row.get("effects")))
@@ -340,14 +335,14 @@ class GemLevelDef(_Row):
     @field_validator("sale_value", "insert_cost_coins", mode="before")
     @classmethod
     def _nan(cls, value: object) -> int | None:
-        return _nan_int(value)
+        return _landmark_int(value, "")
 
     @field_validator(
         "craft_success_chance", "craft_cost_coins", "craft_cost_rubies", "removal_cost_rubies", mode="before"
     )
     @classmethod
     def _zero(cls, value: object) -> int | None:
-        return _nan_int(value, "0")
+        return _landmark_int(value, "0")
 
 
 class WorldMapSkinDef(_Row):
@@ -481,7 +476,7 @@ class RelicEffectDef(_Row):
     @field_validator("minimum_value", "maximum_value", mode="before")
     @classmethod
     def _bound(cls, value: object) -> int | None:
-        return _nan_int(value, "-1")
+        return _landmark_int(value, "-1")
 
     @field_validator("relic_effect_type", "value_text_type", mode="before")
     @classmethod
