@@ -27,7 +27,6 @@ TABLES = {
     "alliance_buffs": "alliancebuffs",
     "attack_slots": "attackSetupSlots",
     "default_commanders": "lords",
-    "vip_levels": "viplevels",
     "monument_levels": "monuments",
     "sceat_skill_trees": "sceatSkillTrees",
     "player_name_changes": "playerNameChanges",
@@ -51,6 +50,10 @@ def test_every_row_is_read(data, caplog, attribute, items_table):
     assert caplog.records == []
 
 
+def test_every_vip_level_is_read(data):
+    assert len(data.vip_levels) == len(ITEMS["viplevels"])
+
+
 def test_the_tables_survive_the_cache(data, tmp_path):
     data._write_cache(tmp_path / "cache.json")
 
@@ -59,6 +62,7 @@ def test_the_tables_survive_the_cache(data, tmp_path):
     assert again is not None
     for attribute in TABLES:
         assert dict(getattr(again, attribute)) == dict(getattr(data, attribute))
+    assert again.vip_levels == data.vip_levels
 
 
 class TestEffectCaps:
@@ -142,7 +146,7 @@ class TestDefaultCommanders:
 
 class TestVipLevels:
     def test_every_level_spans_the_clients_points(self, data):
-        rows = [[level.vip_level_id, level.min_points, level.max_points] for level in data.vip_levels.values()]
+        rows = [[level.vip_level_id, level.min_points, level.max_points] for level in data.vip_levels]
 
         assert rows == CLIENT["vipLevels"]
 
@@ -160,6 +164,27 @@ class TestVipLevels:
         data = parse(viplevels=rows)
 
         assert [data.vip_level(points).vip_level_id for points in (5, 15, 50)] == [1, 2, 2]  # type: ignore[union-attr]
+
+    def test_a_level_without_an_id_is_level_minus_one(self):
+        rows = [
+            {"vipLevelID": "2", "thresholdMin": "10", "thresholdMax": "19"},
+            {"thresholdMin": "0", "thresholdMax": "9"},
+        ]
+        data = parse(viplevels=rows)
+
+        assert [level.vip_level_id for level in data.vip_levels] == [-1, 2]
+        assert data.vip_level(5) is data.vip_levels[0]
+
+    def test_of_two_rows_for_one_level_the_first_listed_is_walked_first(self):
+        rows = [
+            {"vipLevelID": "1", "thresholdMin": "0", "thresholdMax": "9"},
+            {"vipLevelID": "1", "thresholdMin": "100", "thresholdMax": "199"},
+        ]
+        data = parse(viplevels=rows)
+
+        assert [(level.min_points, level.max_points) for level in data.vip_levels] == [(0, 9), (100, 199)]
+        assert data.vip_level(5) is data.vip_levels[0]
+        assert data.vip_level(150) is data.vip_levels[1]
 
 
 class TestMonumentLevels:

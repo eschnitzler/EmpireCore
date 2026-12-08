@@ -800,7 +800,7 @@ class TestCombatTables:
         ]
         data = GameData.parse("786.03", {"viplevels": rows})
 
-        assert [(level.vip_level_id, level.free_premium_commanders_per_day) for level in data.vip_levels.values()] == [
+        assert [(level.vip_level_id, level.free_premium_commanders_per_day) for level in data.vip_levels] == [
             (1, 0),
             (5, 25),
         ]
@@ -812,7 +812,7 @@ class TestCombatTables:
         ]
         data = GameData.parse("786.03", {"viplevels": rows})
 
-        assert [level.attack_speed_bonus for level in data.vip_levels.values()] == [0, 50]
+        assert [level.attack_speed_bonus for level in data.vip_levels] == [0, 50]
 
     @pytest.mark.parametrize(
         ("points", "level_id"), [(0, 1), (299, 1), (8000, 5), (19999, 5), (500, 5), (900000, 5), (-1, None)]

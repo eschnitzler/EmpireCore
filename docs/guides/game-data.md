@@ -47,9 +47,10 @@ names by nothing are keyed by an id type instead: `effect_caps` by
 commander ids; `get_default_commander(id)`) and `sceat_skill_trees` by
 `SceatSkillTreeId`, each tree with its Hall of Legends tab. The tables the game
 keys by a number rather than an id are keyed by plain int: `attack_slots` by
-preset index, `vip_levels` and `monument_levels` by level (`vip_level(points)`
-and `monument_level(points)` find the one points reach) and
-`player_name_changes` by which change it prices.
+preset index, `monument_levels` by level (`monument_level(points)` finds the one
+points reach) and `player_name_changes` by which change it prices. `vip_levels`
+is a list of every VIP level row, sorted by level as the client sorts them;
+`vip_level(points)` finds the first whose range holds the points.
 
 `rewards` is a `Table` by `RewardId`: each `RewardDef` holds the `Collectable`s
 a reward gives, read from the items' reward columns as the client reads them.

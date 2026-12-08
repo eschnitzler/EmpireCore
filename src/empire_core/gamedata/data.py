@@ -843,7 +843,6 @@ _TABLES: dict[str, _TableSource] = {
     "alliance_buffs": _TableSource("alliancebuffs", AllianceBuffDef, "alliance_buff_id", reads=is_cost_column),
     "attack_slots": _TableSource("attackSetupSlots", AttackSlotDef, "slot_id"),
     "default_commanders": _TableSource("lords", DefaultCommanderDef, "commander_id"),
-    "vip_levels": _TableSource("viplevels", VipLevelDef, "vip_level_id"),
     "monument_levels": _TableSource("monuments", MonumentLevelDef, "level"),
 }
 """The GameData tables read lazily, by attribute name: each a :class:`Table` built from these rows."""
@@ -953,6 +952,13 @@ class GameData(EmpireModel):
     """Each equipment set's threshold rows by set id, in the order listed."""
     fortifications: dict[GameDataId["Building"], FortificationDef] = Field(default_factory=dict)
     tool_categories: dict[int, ToolCategoryDef] = Field(default_factory=dict)
+    vip_levels: list[VipLevelDef] = Field(default_factory=list)
+    """
+    Every VIP level row (``viplevels``), sorted by level and in the order listed within one level;
+    :meth:`vip_level` finds the one VIP points reach.
+
+    Client: ``CastleVIPData.parseVIPLevels`` (split.js line 245583) sorts them with ``sortVIPLevelByAscendingID``
+    """
     level_boosters: list[LevelBoosterDef] = Field(default_factory=list)
     """The King's Market boosters bought in levels, a row per booster and level, in the order listed."""
     laboratory_levels: list[LaboratoryLevelDef] = Field(default_factory=list)
@@ -1883,11 +1889,6 @@ class GameData(EmpireModel):
         return self._table("default_commanders")
 
     @cached_property
-    def vip_levels(self) -> Table[int, VipLevelDef]:
-        """The VIP levels (``viplevels``), by level; :meth:`vip_level` finds the one VIP points reach."""
-        return self._table("vip_levels")
-
-    @cached_property
     def monument_levels(self) -> Table[int, MonumentLevelDef]:
         """The monument levels (``monuments``), by level; :meth:`monument_level` finds the one points reach."""
         return self._table("monument_levels")
@@ -2300,12 +2301,11 @@ class GameData(EmpireModel):
         The VIP level ``points`` VIP points reach: the one whose range holds them, else the
         top one when points are above 0, else None.
 
-        Client: ``CastleVIPData.getVIPLevelInfoVOByPoints`` (bundle line 47531)
+        Client: ``CastleVIPData.getVIPLevelInfoVOByPoints`` (split.js line 245617)
         """
-        levels = sorted(self.vip_levels.values(), key=lambda level: level.vip_level_id)
-        found = next((level for level in levels if level.in_point_range(points)), None)
-        if found is None and points > 0 and levels:
-            return levels[-1]
+        found = next((level for level in self.vip_levels if level.in_point_range(points)), None)
+        if found is None and points > 0 and self.vip_levels:
+            return self.vip_levels[-1]
         return found
 
     def monument_level(self, points: int) -> MonumentLevelDef | None:
@@ -2632,6 +2632,7 @@ class GameData(EmpireModel):
                 )
             },
             tool_categories={r.tool_category_id: r for r in _rows(items_data.get("toolCategories"), ToolCategoryDef)},
+            vip_levels=sorted(_rows(items_data.get("viplevels"), VipLevelDef), key=lambda level: level.vip_level_id),
             level_boosters=_rows(items_data.get("levelBoosters"), LevelBoosterDef),
             laboratory_levels=_rows(items_data.get("laboratories"), LaboratoryLevelDef),
             dungeons=_rows(
