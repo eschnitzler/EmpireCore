@@ -29,12 +29,14 @@ if TYPE_CHECKING:
 
 
 def _undefined(array: tuple[EffectValueItem, ...] | str, index: int) -> EffectValueItem:
-    """``array[index]``: None (``undefined``) past its end."""
-    return array[index] if index < len(array) else None
+    """``array[index]``; past its end ``undefined``, which every reader here reads as NaN, so NaN."""
+    return array[index] if index < len(array) else math.nan
 
 
 def _number(value: object) -> float:
-    """``Number(value)``, NaN kept; ``undefined``, which the client gets past an array's end, is None here."""
+    """``Number(value)``, NaN kept; a JSON null is 0."""
+    if value is None:
+        return 0.0
     number = js_number_or_none(value)
     return math.nan if number is None else float(number)
 
@@ -57,7 +59,7 @@ class EffectAmount(EmpireModel):
 
     @classmethod
     def from_array(cls, array: tuple[EffectValueItem, ...]) -> EffectAmount:
-        return cls(value=js_parse_float(_undefined(array, 0)) if array else math.nan)
+        return cls(value=js_parse_float(_undefined(array, 0)))
 
     @classmethod
     def from_text(cls, text: str) -> EffectAmount:
@@ -131,11 +133,11 @@ class EffectWodValues(EmpireModel):
 
 
 def _at(item: EffectValueItem, index: int) -> EffectValueScalar:
-    """``item[index]`` in JavaScript: an array's element, a text's character, ``undefined`` for anything else."""
+    """``item[index]`` in JavaScript: an array's element, a text's character, ``undefined`` (NaN) for anything else."""
     if isinstance(item, tuple | str):
         found = _undefined(item, index)
         return found if not isinstance(found, tuple) else js_string(found)
-    return None
+    return math.nan
 
 
 class EffectCurrencyValues(EmpireModel):
@@ -150,7 +152,7 @@ class EffectCurrencyValues(EmpireModel):
 
     @classmethod
     def from_array(cls, array: tuple[EffectValueItem, ...]) -> EffectCurrencyValues:
-        first = _undefined(array, 0) if array else None
+        first = _undefined(array, 0)
         pair = first if isinstance(first, tuple) else array
         key, value = _parse_int(_undefined(pair, 0)), _parse_int(_undefined(pair, 1))
         return cls(values=_ids([(key, value)]))  # type: ignore[arg-type]

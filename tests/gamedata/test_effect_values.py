@@ -45,6 +45,10 @@ class TestReaders:
             (((686, 30, 687, 30),), {Unit.KINGSSPEERMAN: 30}),
             (((686, 30), (687, "x")), {Unit.KINGSSPEERMAN: 30, Unit.KINGSBOWMAN: math.nan}),
             ((5,), {}),
+            ((None, 5), {0: 5}),
+            ((5, None), {Unit.VETERAN_SABERSLASHER: 0}),
+            (((None, 5),), {0: 5}),
+            (((5,),), {Unit.VETERAN_SABERSLASHER: math.nan}),
         ],
     )
     def test_a_wod_array_reads_flat_or_in_pairs(self, array: tuple, expected: dict) -> None:
