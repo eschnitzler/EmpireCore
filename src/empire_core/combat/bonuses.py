@@ -245,7 +245,7 @@ class EffectResolver:
         Returns:
             The summed strength, 0.0 when nothing applies
         """
-        buckets: dict[int | None, float] = {}
+        buckets: dict[EffectCapId, float] = {}
         for bonus in bonuses:
             effect = self.effect_for(bonus)
             if effect is None or effect.effect_type_id != effect_type:
@@ -300,9 +300,9 @@ class EffectResolver:
         row = self.game_data.equipment_effects.get(bonus.effect_id)
         return row is not None and row.ignore_cap
 
-    def _ceiling(self, cap_id: EffectCapId | None) -> float:
+    def _ceiling(self, cap_id: EffectCapId) -> float:
         """A cap's ceiling; unknown or uncapped groups have none."""
-        cap = self.game_data.effect_caps.get(cap_id) if cap_id is not None else None
+        cap = self.game_data.effect_caps.get(cap_id)
         if cap is None or cap.max_total_bonus is None:
             return math.inf
         return cap.max_total_bonus

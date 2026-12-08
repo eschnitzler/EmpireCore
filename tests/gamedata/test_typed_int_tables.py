@@ -83,8 +83,37 @@ class TestEffectCaps:
     def test_an_effect_names_its_cap(self):
         data = parse(effects=[{"effectID": "1", "capID": "33"}])
 
-        cap = data.effects[1].cap_id
-        assert cap is not None and data.effect_caps[cap].max_total_bonus == 30
+        assert data.effect_caps[data.effects[1].cap_id].max_total_bonus == 30
+
+    @pytest.mark.parametrize(("text", "cap"), [(None, -1), ("", -1), ("12.9", 12), ("1e3", 1), ("x", 0)])
+    def test_an_effects_cap_is_read_as_the_client_reads_it(self, text, cap):
+        row = {"effectID": "1"} if text is None else {"effectID": "1", "capID": text}
+
+        assert parse(effects=[row]).effects[1].cap_id == cap
+
+
+class TestEffects:
+    def test_empty_columns_read_as_the_clients_defaults(self):
+        effect = parse(
+            effects=[{"effectID": "1", "name": "", "effectTypeID": "", "capID": "", "isPvPFight": "", "isPvEFight": ""}]
+        ).effects[1]
+
+        assert (effect.name, effect.effect_type_id, effect.cap_id) == ("", 0, -1)
+        assert (effect.is_pvp_fight, effect.is_pve_fight) == (False, False)
+
+    @pytest.mark.parametrize(("text", "flag"), [("1", True), ("1x", True), ("0", False), ("2", False), ("x", False)])
+    def test_a_fight_flag_is_one(self, text, flag):
+        effect = parse(effects=[{"effectID": "1", "isPvPFight": text, "isPvEFight": text}]).effects[1]
+
+        assert (effect.is_pvp_fight, effect.is_pve_fight) == (flag, flag)
+
+    def test_an_effect_survives_the_cache(self, tmp_path):
+        data = parse(effects=[{"effectID": "1", "effectTypeID": "3", "isPvPFight": "1"}, {"effectID": "2"}])
+        data._write_cache(tmp_path / "cache.json")
+
+        again = GameData._read_cache(tmp_path / "cache.json", "test")
+
+        assert again is not None and dict(again.effects) == dict(data.effects)
 
 
 class TestAllianceBuffs:

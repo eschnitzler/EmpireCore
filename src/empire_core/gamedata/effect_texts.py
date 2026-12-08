@@ -270,7 +270,7 @@ def _with_cap(described: str, effect: EffectDef, game_data: GameData, lang: str)
 
     Client: ``ADecoBuildingVO.createAdditionalEffectItems`` (bundle line 11897)
     """
-    cap = game_data.effect_caps.get(effect.cap_id) if effect.cap_id is not None else None
+    cap = game_data.effect_caps.get(effect.cap_id)
     if cap is None or cap.max_total_bonus is None:
         return described
     nominal = effect.effect_type_id in _NOMINAL_TYPES

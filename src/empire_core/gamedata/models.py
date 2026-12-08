@@ -39,6 +39,7 @@ from empire_core.protocol.js import (
     js_number_or_none,
     js_parse_float,
     js_parse_int,
+    js_parse_int_or_zero,
     js_truthy,
 )
 
@@ -656,31 +657,45 @@ class ToolStats(_UnitRow):
         return slot_type in self.slot_types
 
 
+EffectCapId = NewType("EffectCapId", int)
+"""The ``capID`` of an ``effectCaps`` row, the group of effects that stack up to one ceiling, that
+:attr:`GameData.effect_caps` describes.
+
+The rows have no name, so no generated enum names them; this type marks the id space instead.
+"""
+
+
 class EffectDef(_Row):
     """
     An effect, e.g. ``relicOffensiveMeleeBonus``.
 
     An effect names *which* bonus an item grants; the effect type says what it
     modifies, and the cap says what it stacks with.
+
+    Client: ``EffectVO.parseXML`` (split.js line 216565)
     """
 
     effect_id: GameDataId["Effect"] = Field(validation_alias="effectID", description="The effect")
-    name: str = ""
+    name: str = Field(default="", description="Its name, e.g. relicOffensiveMeleeBonus")
     effect_type_id: GameDataId["EffectType"] = Field(
         validation_alias="effectTypeID",
         default=0,
         description="The effect type it modifies",
     )
-    cap_id: EffectCapId | None = Field(
-        validation_alias="capID", default=None, description="The cap it stacks up to; None when it names none"
+    cap_id: EffectCapId = Field(
+        validation_alias="capID", default=EffectCapId(-1), description="The cap it stacks up to; -1 for none"
     )
     area_type_ids: tuple[GameDataId[MapItemType], ...] = Field(
         validation_alias="areaTypeID",
         default=(),
         description="Area types it applies to; empty for every area",
     )
-    is_pvp_fight: bool = Field(validation_alias="isPvPFight", default=False)
-    is_pve_fight: bool = Field(validation_alias="isPvEFight", default=False)
+    is_pvp_fight: bool = Field(
+        validation_alias="isPvPFight", default=False, description="Whether it counts only in fights against players"
+    )
+    is_pve_fight: bool = Field(
+        validation_alias="isPvEFight", default=False, description="Whether it counts only in fights against NPCs"
+    )
     space_ids: tuple[GameDataId[Kingdom], ...] = Field(
         validation_alias="spaceIDs",
         default=(),
@@ -700,8 +715,28 @@ class EffectDef(_Row):
     @field_validator("area_type_ids", "space_ids", "raid_boss_ids", mode="before")
     @classmethod
     def _id_lists(cls, value: object) -> object:
-        # EffectVO.parseXML (bundle line 41702): getIntArrayFromString of each, comma separated
         return _id_list(value)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _name(cls, value: object) -> object:
+        return value or ""
+
+    @field_validator("effect_type_id", mode="before")
+    @classmethod
+    def _effect_type(cls, value: object) -> int:
+        return js_int(value or "")
+
+    @field_validator("cap_id", mode="before")
+    @classmethod
+    def _cap(cls, value: object) -> int:
+        # int(parseInt(capID || "-1")): text with no leading integer is NaN, which int() reads as 0
+        return js_parse_int_or_zero(value if js_truthy(value) else -1)
+
+    @field_validator("is_pvp_fight", "is_pve_fight", mode="before")
+    @classmethod
+    def _flag(cls, value: object) -> bool:
+        return value if isinstance(value, bool) else _parse_int_or_default(value, 0) == 1
 
     def applies_to_area(self, area_type: int | None) -> bool:
         """Whether the effect counts against a target of this area type; None or below 0 is every area.
@@ -782,14 +817,6 @@ class EffectTypeDef(_Row):
         Category 7 in the client's own grouping.
         """
         return self.sort_category == ECONOMY_SORT_CATEGORY
-
-
-EffectCapId = NewType("EffectCapId", int)
-"""The ``capID`` of an ``effectCaps`` row, the group of effects that stack up to one ceiling, that
-:attr:`GameData.effect_caps` describes.
-
-The rows have no name, so no generated enum names them; this type marks the id space instead.
-"""
 
 
 class EffectCapDef(_Row):
