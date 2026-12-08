@@ -14,6 +14,7 @@ from empire_core.gamedata import (
     Currency,
     EquipmentEffect,
     EquipmentEffectValue,
+    EquipmentDef,
     EquipmentId,
     EquipmentSetBonus,
     EquipmentSetId,
@@ -118,6 +119,14 @@ class TestEquipments:
     def test_an_unreadable_duration_is_none(self) -> None:
         item = parse(equipments=[{"equipmentID": "3", "duration": "x"}]).equipments[3]
         assert item.duration_seconds is None and not item.is_permanent
+
+    def test_a_row_built_by_name_or_read_back_from_its_dump_keeps_its_values(self) -> None:
+        raw = parse(equipments=[{"equipmentID": "3", "duration": "2", "rarenessID": "4"}]).equipments[3]
+        assert (raw.duration_seconds, raw.rareness_id) == (7200, Rareness.LEGENDARY)
+        assert EquipmentDef.model_validate(raw.model_dump(by_alias=True)) == raw
+        assert EquipmentDef.model_validate(raw.model_dump()) == raw
+        by_name = EquipmentDef(equipment_id=EquipmentId(1), duration_seconds=3600, rareness_id=Rareness.EPIC)
+        assert (by_name.duration_seconds, by_name.rareness_id) == (3600, Rareness.EPIC)
 
 
 class TestEquipmentSets:

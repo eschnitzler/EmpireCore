@@ -162,12 +162,18 @@ class EquipmentDef(_Row):
     @model_validator(mode="before")
     @classmethod
     def _read_row(cls, row: object, info: ValidationInfo) -> object:
-        if not isinstance(row, dict) or "sell_currencies" in row:
+        if not isinstance(row, dict) or "equipmentID" not in row or "sell_currencies" in row:
             return row
         currency_ids = (info.context or {}).get("currency_ids", {})
         rareness = -1 if _landmark_int(row.get("unique"), "0") == 1 else _landmark_int(row.get("rarenessID"), "0")
+        hours = _landmark_int(row.get("duration"), "0")
         sell = _named(Collectable.from_columns(row, SELL_PREFIX, currency_ids))
-        return {**row, "rarenessID": rareness, "sell_currencies": tuple(sell)}
+        return {
+            **row,
+            "rarenessID": rareness,
+            "duration": None if hours is None else hours * 3600,
+            "sell_currencies": tuple(sell),
+        }
 
     @field_validator("equipment_id", mode="before")
     @classmethod
@@ -178,12 +184,6 @@ class EquipmentDef(_Row):
     @classmethod
     def _int(cls, value: object) -> int | None:
         return _landmark_int(value, "")
-
-    @field_validator("duration_seconds", mode="before")
-    @classmethod
-    def _hours(cls, value: object) -> int | None:
-        hours = _landmark_int(value, "0")
-        return None if hours is None else hours * 3600
 
     @field_validator("graphic", mode="before")
     @classmethod
