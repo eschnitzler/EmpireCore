@@ -152,6 +152,23 @@ class TestAccumulation:
         total = resolver().accumulate([Bonus(effect_id=103, value=500), Bonus(effect_id=103, value=500)], 36)
         assert total == 1000
 
+    def test_a_ceiling_of_zero_is_no_ceiling(self):
+        # EffectCapVO.parseXml (split.js line 575856): int(maxTotalBonus) || Number.MAX_VALUE
+        payload = {
+            **PAYLOAD,
+            "effects": [{"effectID": "1", "effectTypeID": "36", "capID": "5"}],
+            "effectCaps": [{"capID": "5", "maxTotalBonus": "0"}],
+        }
+        bonuses = [Bonus(effect_id=1, value=40), Bonus(effect_id=1, value=40)]
+
+        assert EffectResolver(GameData.parse("test", payload)).accumulate(bonuses, 36) == 80
+
+    def test_an_effect_without_a_cap_is_uncapped(self):
+        payload = {**PAYLOAD, "effects": [{"effectID": "1", "effectTypeID": "36"}]}
+        bonuses = [Bonus(effect_id=1, value=400), Bonus(effect_id=1, value=400)]
+
+        assert EffectResolver(GameData.parse("test", payload)).accumulate(bonuses, 36) == 800
+
     def test_ignore_cap(self):
         bonuses = [Bonus(effect_id=100, value=40), Bonus(effect_id=101, value=40)]
         assert resolver().accumulate(bonuses, 36, ignore_cap=True) == 80
