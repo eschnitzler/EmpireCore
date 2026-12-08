@@ -62,8 +62,8 @@ CollectorEventOptionId = NewType("CollectorEventOptionId", int)
 :attr:`GameData.collector_event_options` describes."""
 
 CollectorEventRewardId = NewType("CollectorEventRewardId", int)
-"""The id of a ``collectorEventRewards`` row, a collector event reward step that
-:attr:`GameData.collector_event_rewards` describes."""
+"""The ``collectorEventRewardsID`` of a ``collectorEventRewards`` row, a collector event reward step that
+:attr:`GameData.collector_event_rewards` lists."""
 
 DonationTypeId = NewType("DonationTypeId", int)
 """The id of a ``donationTypes`` row, an Imperial Patronage point type that :attr:`GameData.donation_types`
@@ -86,11 +86,7 @@ PointEventTypeId = NewType("PointEventTypeId", int)
 
 PointEventQuestId = NewType("PointEventQuestId", int)
 """The id of a ``pointeventquests`` row, a point event's scoring for one league, that
-:attr:`GameData.point_event_quests` describes."""
-
-GrandNobilityPrizeQuestId = NewType("GrandNobilityPrizeQuestId", int)
-"""The id of a ``longtermpointeventquests`` row, the Grand Nobility Prize's scoring of one event for one league, that
-:attr:`GameData.grand_nobility_prize_quests` describes."""
+:attr:`GameData.point_event_quests` lists."""
 
 LootBoxTombolaEntryId = NewType("LootBoxTombolaEntryId", int)
 """The id of a ``lootBoxTombolas`` row, one draw of a mystery box, that :attr:`GameData.loot_box_tombolas`
@@ -373,10 +369,12 @@ class CollectorEventRewardDef(_Row):
     A collector event reward step: what collecting enough of the run's currency gives.
 
     Client: ``CollectorEventRewardVO`` (split.js line 669060), added to its run in ``CastleCollectorEventData``
-    (split.js line 668603)
+    (split.js line 668603), which keeps every row
     """
 
-    reward_row_id: CollectorEventRewardId = Field(validation_alias="collectorEventRewardsID", description="The step")
+    reward_row_id: CollectorEventRewardId = Field(
+        validation_alias="collectorEventRewardsID", default=CollectorEventRewardId(0), description="The step"
+    )
     option_id: CollectorEventOptionId = Field(
         validation_alias="eventOptionID", default=CollectorEventOptionId(0), description="The run it belongs to"
     )
@@ -385,8 +383,7 @@ class CollectorEventRewardDef(_Row):
     )
     reward_id: RewardId = Field(validation_alias="rewardID", default=RewardId(0), description="What it gives")
 
-    _id = field_validator("reward_row_id", mode="before")(row_id)
-    _ints = field_validator("option_id", "min_currency_amount", "reward_id", mode="before")(_int)
+    _ints = field_validator("reward_row_id", "option_id", "min_currency_amount", "reward_id", mode="before")(_int)
 
 
 class DonationTypeDef(_Row):
@@ -519,11 +516,6 @@ def _score_conditions(conditions: object, points_per_tier: object) -> list[Score
     ]
 
 
-def is_score_condition_column(column: str) -> bool:
-    """The column a quest row's conditions read beyond their own."""
-    return column == "pointsPerTier"
-
-
 class _QuestRow(_Row):
     conditions: tuple[ScoreCondition, ...] = Field(default=(), description="What it scores, in order")
 
@@ -562,11 +554,15 @@ class PointEventQuestDef(_QuestRow):
     309911, 309992)
     """
 
-    quest_id: PointEventQuestId = Field(validation_alias="pointEventQuestID", description="The quest")
+    quest_id: PointEventQuestId | None = Field(
+        validation_alias="pointEventQuestID", default=None, description="The quest; None when unreadable"
+    )
     league_type_id: GameDataId["LeagueType"] | None = Field(
         validation_alias="leaguetypeID", default=None, description="The league it is for; None when unreadable"
     )
-    sub_type: int = Field(validation_alias="subType", default=0, description="The score's sub type it is for")
+    sub_type: int | None = Field(
+        validation_alias="subType", default=0, description="The score's sub type it is for; None when unreadable"
+    )
     kingdom: GameDataId[Kingdom] = Field(
         validation_alias="kID", default=-1, description="The kingdom it scores in; -1 for every kingdom"
     )
@@ -583,9 +579,7 @@ class PointEventQuestDef(_QuestRow):
         validation_alias="hasInvisibleRanking", default=False, description="Whether the event shows no ranking"
     )
 
-    _id = field_validator("quest_id", mode="before")(row_id)
-    _league = field_validator("league_type_id", mode="before")(_int_or_nan)
-    _ints = field_validator("sub_type", mode="before")(_int)
+    _ints = field_validator("quest_id", "league_type_id", mode="before")(_int_or_nan)
     _top_x = field_validator("top_x", mode="before")(_int_array)
 
     @model_validator(mode="before")
@@ -595,6 +589,11 @@ class PointEventQuestDef(_QuestRow):
             return row
         keys = ("neededPointsForReward1", "neededPointsForReward2", "neededPointsForReward3")
         return {**row, "points_for_rewards": tuple(js_int(row.get(key)) for key in keys)}
+
+    @field_validator("sub_type", mode="before")
+    @classmethod
+    def _sub_type(cls, value: object) -> int | None:
+        return _int_or_nan(value, "0")
 
     @field_validator("kingdom", mode="before")
     @classmethod
@@ -617,11 +616,6 @@ class PointEventQuestDef(_QuestRow):
         return first, second * point_scale, third * point_scale
 
 
-def is_point_event_quest_column(column: str) -> bool:
-    """The columns a point event quest row reads beyond its fields."""
-    return is_score_condition_column(column) or column.startswith("neededPointsForReward")
-
-
 class GrandNobilityPrizeQuestDef(_QuestRow):
     """
     The Grand Nobility Prize's scoring of one event for one league.
@@ -630,7 +624,6 @@ class GrandNobilityPrizeQuestDef(_QuestRow):
     lines 597368, 597394)
     """
 
-    quest_id: GrandNobilityPrizeQuestId = Field(validation_alias="pointEventQuestID", description="The quest")
     league_type_id: GameDataId["LeagueType"] | None = Field(
         validation_alias="leaguetypeID", default=None, description="The league it is for; None when unreadable"
     )
@@ -638,7 +631,6 @@ class GrandNobilityPrizeQuestDef(_QuestRow):
         validation_alias="subEventID", default=None, description="The event it scores; None when unreadable"
     )
 
-    _id = field_validator("quest_id", mode="before")(row_id)
     _ints = field_validator("league_type_id", "event_id", mode="before")(_int_or_nan)
 
 
@@ -784,7 +776,6 @@ __all__ = [
     "FortuneTellerClassDef",
     "FortuneTellerClassId",
     "GrandNobilityPrizeQuestDef",
-    "GrandNobilityPrizeQuestId",
     "LootBoxDraw",
     "LootBoxKeyTombolaEntryDef",
     "LootBoxKeyTombolaEntryId",
@@ -795,6 +786,4 @@ __all__ = [
     "PointEventTypeDef",
     "PointEventTypeId",
     "ScoreCondition",
-    "is_point_event_quest_column",
-    "is_score_condition_column",
 ]

@@ -140,7 +140,8 @@ Traveling Knights' `artifacts` and `artifact_leagues`; the point events' `point_
 `grand_nobility_prize_quests` (`grand_nobility_prize_conditions(league_id)`); and the tombolas:
 `loot_box_tombolas` and `loot_box_key_tombolas` (`loot_box_draws(loot_box_id, key)` gives a mystery
 box's draws and chances for a `MysteryBoxKey`, `loot_box_key_chances(loot_box_id)` its key chances) and
-`disassembling_tombolas` (`disassembling_tombola(tombola_id)`).
+`disassembling_tombolas` (`disassembling_tombola(tombola_id)`). `collector_event_rewards`, `point_event_quests` and
+`grand_nobility_prize_quests` are lists in the items' order, as the client keys none of them by id.
 
 `raw("bossdungeons")` returns a table that is not modeled yet, exactly as the
 items file has it.

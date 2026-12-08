@@ -299,7 +299,6 @@ from .tables_events import (
     CollectorEventOptionDef,
     CollectorEventOptionId,
     CollectorEventRewardDef,
-    CollectorEventRewardId,
     DisassemblingTombolaEntryDef,
     DisassemblingTombolaEntryId,
     DisassemblingTombolaId,
@@ -315,19 +314,15 @@ from .tables_events import (
     FortuneTellerClassDef,
     FortuneTellerClassId,
     GrandNobilityPrizeQuestDef,
-    GrandNobilityPrizeQuestId,
     LootBoxDraw,
     LootBoxKeyTombolaEntryDef,
     LootBoxKeyTombolaEntryId,
     LootBoxTombolaEntryDef,
     LootBoxTombolaEntryId,
     PointEventQuestDef,
-    PointEventQuestId,
     PointEventTypeDef,
     PointEventTypeId,
     ScoreCondition,
-    is_point_event_quest_column,
-    is_score_condition_column,
 )
 from .tables_progress import (
     GeneralAbilityEffectDef,
@@ -958,18 +953,11 @@ _TABLES: dict[str, _TableSource] = {
         "saleDaysLuckyWheelRewardSets", AffluenceWheelRewardSetDef, "reward_set_id"
     ),
     "collector_event_options": _TableSource("collectorEventOptions", CollectorEventOptionDef, "option_id"),
-    "collector_event_rewards": _TableSource("collectorEventRewards", CollectorEventRewardDef, "reward_row_id"),
     "donation_types": _TableSource("donationTypes", DonationTypeDef, "donation_type_id"),
     "donation_rewards": _TableSource("donationRewards", DonationRewardDef, "donation_reward_id"),
     "artifacts": _TableSource("artifacts", ArtifactDef, "artifact_id"),
     "artifact_leagues": _TableSource("artifactsLeagues", ArtifactLeagueDef, "league_id"),
     "point_event_types": _TableSource("pointeventtypes", PointEventTypeDef, "point_event_type_id"),
-    "point_event_quests": _TableSource(
-        "pointeventquests", PointEventQuestDef, "quest_id", reads=is_point_event_quest_column
-    ),
-    "grand_nobility_prize_quests": _TableSource(
-        "longtermpointeventquests", GrandNobilityPrizeQuestDef, "quest_id", reads=is_score_condition_column
-    ),
     "loot_box_tombolas": _TableSource("lootBoxTombolas", LootBoxTombolaEntryDef, "entry_id"),
     "loot_box_key_tombolas": _TableSource("lootBoxKeyTombolas", LootBoxKeyTombolaEntryDef, "entry_id"),
     "disassembling_tombolas": _TableSource(
@@ -1030,7 +1018,7 @@ def _rows(entries: object, model: type[R], context: dict[str, Any] | None = None
         except ValueError:
             skipped += 1
     if skipped:
-        logger.debug(f"Skipped {skipped} unparseable {model.__name__} rows")
+        logger.warning(f"Skipped {skipped} unparseable {model.__name__} rows")
     return parsed
 
 
@@ -1103,6 +1091,15 @@ class GameData(EmpireModel):
     """The level-up rewards (``levelups``), in the order listed; :meth:`level_up` finds a level's."""
     highscore_bonuses: list[HighscoreBonusDef] = Field(default_factory=list)
     """The weekly honour rewards (``highscoreboni``), in the order listed; :meth:`highscore_bonus` finds a rank's."""
+    collector_event_rewards: list[CollectorEventRewardDef] = Field(default_factory=list)
+    """The collector event's reward steps (``collectorEventRewards``), in the order listed;
+    :meth:`collector_event_reward_steps` lists a run's."""
+    point_event_quests: list[PointEventQuestDef] = Field(default_factory=list)
+    """The point events' scoring (``pointeventquests``), in the order listed; :meth:`point_event_quest` finds an
+    event's."""
+    grand_nobility_prize_quests: list[GrandNobilityPrizeQuestDef] = Field(default_factory=list)
+    """The Grand Nobility Prize's scoring (``longtermpointeventquests``), in the order listed;
+    :meth:`grand_nobility_prize_conditions` groups a league's."""
     raw_tables: dict[str, list[Any]] = Field(default_factory=dict)
     _table_rows: _TableRows = PrivateAttr(default_factory=lambda: _TableRows({}))
 
@@ -2129,12 +2126,6 @@ class GameData(EmpireModel):
         return self._table("collector_event_options")
 
     @cached_property
-    def collector_event_rewards(self) -> Table[CollectorEventRewardId, CollectorEventRewardDef]:
-        """The collector event's reward steps (``collectorEventRewards``); :meth:`collector_event_reward_steps`
-        lists a run's."""
-        return self._table("collector_event_rewards")
-
-    @cached_property
     def donation_types(self) -> Table[DonationTypeId, DonationTypeDef]:
         """The Imperial Patronage's point types (``donationTypes``), by type id."""
         return self._table("donation_types")
@@ -2158,17 +2149,6 @@ class GameData(EmpireModel):
     def point_event_types(self) -> Table[PointEventTypeId, PointEventTypeDef]:
         """The point events' quest lists (``pointeventtypes``), by the type an event's ``PET`` names."""
         return self._table("point_event_types")
-
-    @cached_property
-    def point_event_quests(self) -> Table[PointEventQuestId, PointEventQuestDef]:
-        """The point events' scoring (``pointeventquests``); :meth:`point_event_quest` finds an event's."""
-        return self._table("point_event_quests")
-
-    @cached_property
-    def grand_nobility_prize_quests(self) -> Table[GrandNobilityPrizeQuestId, GrandNobilityPrizeQuestDef]:
-        """The Grand Nobility Prize's scoring (``longtermpointeventquests``); :meth:`grand_nobility_prize_conditions`
-        groups a league's."""
-        return self._table("grand_nobility_prize_quests")
 
     @cached_property
     def loot_box_tombolas(self) -> Table[LootBoxTombolaEntryId, LootBoxTombolaEntryDef]:
@@ -2949,7 +2929,7 @@ class GameData(EmpireModel):
         """
         if option_id not in self.collector_event_options:
             return ()
-        steps = [row for row in self.collector_event_rewards.values() if row.option_id == option_id]
+        steps = [row for row in self.collector_event_rewards if row.option_id == option_id]
         return tuple(sorted(steps, key=lambda row: row.min_currency_amount))
 
     def donation_reward_steps(
@@ -2970,7 +2950,8 @@ class GameData(EmpireModel):
         self, point_event_type: PointEventTypeId, league_id: LeagueType | int, sub_type: int = 0
     ) -> PointEventQuestDef:
         """
-        A point event's scoring for a league and sub type: the first of its type's quests that fits both.
+        A point event's scoring for a league and sub type: of its type's quests in order, the first row that fits
+        both.
 
         Raises:
             KeyError: The type has no quests, or none fits, where the client throws
@@ -2981,9 +2962,14 @@ class GameData(EmpireModel):
             self.point_event_types[point_event_type].quest_ids if point_event_type in self.point_event_types else ()
         )
         for quest_id in quest_ids:
-            quest = None if quest_id is None else self.point_event_quests.get(quest_id)
-            if quest is not None and quest.league_type_id == league_id and quest.sub_type == sub_type:
-                return quest
+            for quest in self.point_event_quests:
+                if (
+                    quest_id is not None
+                    and quest.quest_id == quest_id
+                    and quest.league_type_id == league_id
+                    and quest.sub_type == sub_type
+                ):
+                    return quest
         raise KeyError(f"no point event quest of type {point_event_type} for league {league_id}, sub type {sub_type}")
 
     def grand_nobility_prize_conditions(
@@ -2997,7 +2983,7 @@ class GameData(EmpireModel):
         """
         return {
             row.event_id: row.conditions
-            for row in self.grand_nobility_prize_quests.values()
+            for row in self.grand_nobility_prize_quests
             if row.league_type_id == league_id and row.event_id is not None
         }
 
@@ -3096,6 +3082,9 @@ class GameData(EmpireModel):
             building_positions=_rows(items_data.get("buildingPositions"), BuildingPositionDef),
             level_ups=_rows(items_data.get("levelups"), LevelUpDef),
             highscore_bonuses=_rows(items_data.get("highscoreboni"), HighscoreBonusDef),
+            collector_event_rewards=_rows(items_data.get("collectorEventRewards"), CollectorEventRewardDef),
+            point_event_quests=_rows(items_data.get("pointeventquests"), PointEventQuestDef),
+            grand_nobility_prize_quests=_rows(items_data.get("longtermpointeventquests"), GrandNobilityPrizeQuestDef),
             raw_tables={table: items_data[table] for table in RAW_TABLES if isinstance(items_data.get(table), list)},
         )
         data._table_rows = _TableRows(table_rows)

@@ -202,6 +202,16 @@ class TestCollectorEvent:
         option = parse(collectorEventOptions=[{"collectorEventOptionID": "1", "collectorEventColor": "zz"}])
         assert option.collector_event_options[1].color is None
 
+    def test_every_step_is_kept(self):
+        rows = [
+            {"collectorEventRewardsID": "1", "eventOptionID": "1", "minCurrencyAmount": "20"},
+            {"collectorEventRewardsID": "1", "eventOptionID": "1", "minCurrencyAmount": "10"},
+            {"eventOptionID": "1", "minCurrencyAmount": "30"},
+        ]
+        data = parse(collectorEventOptions=[{"collectorEventOptionID": "1"}], collectorEventRewards=rows)
+        steps = data.collector_event_reward_steps(CollectorEventOptionId(1))
+        assert [(step.reward_row_id, step.min_currency_amount) for step in steps] == [(1, 10), (1, 20), (0, 30)]
+
     def test_steps_of_a_missing_run_are_none(self):
         data = parse(
             collectorEventOptions=[], collectorEventRewards=[{"collectorEventRewardsID": "1", "eventOptionID": "1"}]
@@ -288,8 +298,41 @@ class TestPointEvents:
             } == expected
 
     def test_a_quest_whose_points_and_conditions_differ_is_left_out(self):
-        rows = [{"pointEventQuestID": "1", "conditions": "a+1#b+2", "pointsPerTier": "1"}]
-        assert PointEventQuestId(1) not in parse(pointeventquests=rows).point_event_quests
+        rows = [
+            {"pointEventQuestID": "1", "conditions": "a+1#b+2", "pointsPerTier": "1"},
+            {"pointEventQuestID": "2", "conditions": "a+1", "pointsPerTier": "1"},
+        ]
+        assert [quest.quest_id for quest in parse(pointeventquests=rows).point_event_quests] == [PointEventQuestId(2)]
+
+    @staticmethod
+    def quests(*rows: dict[str, str]) -> GameData:
+        quests = [{"conditions": "a+1", "pointsPerTier": "1", **row} for row in rows]
+        return parse(pointeventtypes=[{"pointEventTypeID": "1", "pointEventQuestIDs": "1,2"}], pointeventquests=quests)
+
+    def test_rows_sharing_an_id_are_tried_in_order(self):
+        data = self.quests(
+            {"pointEventQuestID": "1", "leaguetypeID": "1", "kID": "1"},
+            {"pointEventQuestID": "1", "leaguetypeID": "2", "kID": "2"},
+            {"pointEventQuestID": "1", "leaguetypeID": "2", "kID": "3"},
+        )
+        assert [data.point_event_quest(PointEventTypeId(1), league).kingdom for league in (1, 2)] == [1, 2]
+
+    def test_the_type_order_comes_before_the_row_order(self):
+        data = self.quests(
+            {"pointEventQuestID": "2", "leaguetypeID": "1", "kID": "2"},
+            {"pointEventQuestID": "1", "leaguetypeID": "1", "kID": "1"},
+        )
+        assert data.point_event_quest(PointEventTypeId(1), 1).quest_id == 1
+
+    def test_an_unreadable_sub_type_fits_no_lookup(self):
+        data = self.quests({"pointEventQuestID": "1", "leaguetypeID": "1", "subType": "x"})
+        assert data.point_event_quests[0].sub_type is None
+        with pytest.raises(KeyError):
+            data.point_event_quest(PointEventTypeId(1), 1, 0)
+
+    def test_a_missing_sub_type_is_zero(self):
+        data = self.quests({"pointEventQuestID": "1", "leaguetypeID": "1"})
+        assert data.point_event_quest(PointEventTypeId(1), 1).sub_type == 0
 
     def test_a_condition_without_parts_reads_as_the_client_does(self):
         quest = PointEventQuestDef.model_validate({"pointEventQuestID": "1", "pointsPerTier": "x"})
@@ -316,6 +359,42 @@ class TestGrandNobilityPrize:
 
     def test_events_are_typed(self, data):
         assert Event.WAR_OF_THE_REALMS in data.grand_nobility_prize_conditions(1)
+
+    def test_every_row_of_the_league_counts_whatever_its_id(self):
+        rows = [
+            {
+                "pointEventQuestID": "1",
+                "leaguetypeID": "1",
+                "subEventID": "71",
+                "conditions": "a+1",
+                "pointsPerTier": "1",
+            },
+            {
+                "pointEventQuestID": "1",
+                "leaguetypeID": "2",
+                "subEventID": "71",
+                "conditions": "b+1",
+                "pointsPerTier": "2",
+            },
+            {"leaguetypeID": "1", "subEventID": "72", "conditions": "c+1", "pointsPerTier": "3"},
+        ]
+        data = parse(longtermpointeventquests=rows)
+        assert {event: conditions(found) for event, found in data.grand_nobility_prize_conditions(1).items()} == {
+            71: [[1, "a", 1, -1]],
+            72: [[3, "c", 1, -1]],
+        }
+        assert conditions(data.grand_nobility_prize_conditions(2)[Event(71)]) == [[2, "b", 1, -1]]
+
+
+def test_the_listed_tables_survive_the_cache(data, tmp_path):
+    data._write_cache(tmp_path / "cache.json")
+
+    again = GameData._read_cache(tmp_path / "cache.json", data.version)
+
+    assert again is not None
+    assert again.collector_event_rewards == data.collector_event_rewards
+    assert again.point_event_quests == data.point_event_quests
+    assert again.grand_nobility_prize_quests == data.grand_nobility_prize_quests
 
 
 class TestLootBoxes:
