@@ -21,6 +21,7 @@ from empire_core.enums import (
     AllianceBuffType,
     BoosterId,
     CastleEffect,
+    CollectableKind,
     Kingdom,
     MapItemType,
     PlayerRelation,
@@ -1428,10 +1429,34 @@ class LegendarySkillDef(_Row):
 
 
 class AttackSlotDef(_Row):
-    """An attack-screen slot and what unlocking it costs."""
+    """
+    An attack preset slot and what unlocking it costs.
 
-    slot_id: int = Field(validation_alias="slotID", description="Attack slot id")
-    cost_rubies: int = Field(validation_alias="costC2", default=0, description="Rubies to unlock the slot")
+    Client: ``FightPresetData.parseXML`` and ``parsePrice`` (split.js lines 703700, 703720)
+    """
+
+    slot_id: int = Field(validation_alias="slotID", description="The preset's index")
+    costs: tuple[Collectable, ...] = Field(default=(), description="What unlocking it costs; empty for a free one")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _read_costs(cls, row: object) -> object:
+        if not isinstance(row, dict) or "costs" in row:
+            return row
+        return {**row, "costs": Collectable.goods_prices(row, _XML_COST_PREFIX)}
+
+    @field_validator("slot_id", mode="before")
+    @classmethod
+    def _index(cls, value: object) -> int:
+        index = js_parse_int(value)
+        if index is None:
+            raise ValueError(f"slot index {value!r} has no leading integer")
+        return index
+
+    @property
+    def cost_rubies(self) -> int:
+        """Rubies unlocking it costs."""
+        return sum(int(cost.amount) for cost in self.costs if cost.kind is CollectableKind.RUBIES)
 
 
 class ToolCategoryDef(_Row):

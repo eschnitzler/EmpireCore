@@ -160,6 +160,16 @@ class TestAttackSlots:
     def test_each_slot_has_the_clients_ruby_price(self, data):
         assert [[index, slot.cost_rubies] for index, slot in data.attack_slots.items()] == CLIENT["attackSlots"]
 
+    def test_a_slot_costs_each_goods_above_zero_in_the_clients_order(self):
+        row = {"slotID": "1", "costC2": "0", "costC1": "5000", "costWood": "10x", "costStone": "", "costFood": "-3"}
+        slot = parse(attackSetupSlots=[row]).attack_slots[1]
+
+        assert [(cost.kind, cost.amount) for cost in slot.costs] == [
+            (CollectableKind.WOOD, 10),
+            (CollectableKind.COINS, 5000),
+        ]
+        assert slot.cost_rubies == 0
+
 
 class TestDefaultCommanders:
     def test_every_commander_reads_as_the_client_does(self, data):

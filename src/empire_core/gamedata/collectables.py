@@ -722,6 +722,20 @@ class Collectable(EmpireModel):
         return tuple(found)
 
     @classmethod
+    def goods_prices(cls, row: Mapping[str, Any], prefix: str) -> tuple[Collectable, ...]:
+        """
+        Each goods' ``<prefix><name>`` column above 0, in the client's goods order.
+
+        Client: ``CollectableHelper.getGoodsKeySuffix`` (split.js line 9426) over
+        ``ClientConstCollectable.GROUP_LIST_GOODS`` (split.js line 15653)
+        """
+        return tuple(
+            cls(kind=kind, key=kind.server_key, amount=amount)
+            for kind in _GOODS
+            if (amount := _int_column(row.get(prefix + _goods_suffix(kind)))) > 0
+        )
+
+    @classmethod
     def package_costs(cls, row: Mapping[str, Any], currency_ids: Mapping[str, int]) -> tuple[Collectable, ...]:
         """
         What an event package row costs before discounts: each goods' ``packagePrice<name>`` above 0, in the
@@ -732,12 +746,7 @@ class Collectable(EmpireModel):
         Client: ``CollectableParserX2CEventPackages.createCostList`` (split.js line 325525),
         ``CollectableHelper.getGoodsKeySuffix`` (split.js line 9426)
         """
-        prices = [
-            cls(kind=kind, key=kind.server_key, amount=amount)
-            for kind in _GOODS
-            if (amount := _int_column(row.get(_PACKAGE_PRICE_PREFIX + _goods_suffix(kind)))) > 0
-        ]
-        costs = (*prices, *_named(cls.from_columns(row, _XML_COST_PREFIX, currency_ids)))
+        costs = (*cls.goods_prices(row, _PACKAGE_PRICE_PREFIX), *_named(cls.from_columns(row, _XML_COST_PREFIX, currency_ids)))
         return costs or (cls(kind=CollectableKind.RUBIES, key=CollectableKind.RUBIES.server_key, amount=0),)
 
     @classmethod

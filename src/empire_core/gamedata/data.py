@@ -844,7 +844,7 @@ _TABLES: dict[str, _TableSource] = {
     "raid_boss_stages": _TableSource("raidBossStages", RaidBossStageDef, "raid_boss_stage_id"),
     "effect_caps": _TableSource("effectCaps", EffectCapDef, "cap_id"),
     "alliance_buffs": _TableSource("alliancebuffs", AllianceBuffDef, "alliance_buff_id", reads=is_cost_column),
-    "attack_slots": _TableSource("attackSetupSlots", AttackSlotDef, "slot_id"),
+    "attack_slots": _TableSource("attackSetupSlots", AttackSlotDef, "slot_id", reads=is_cost_column),
     "default_commanders": _TableSource("lords", DefaultCommanderDef, "commander_id", key=js_int),
     "monument_levels": _TableSource("monuments", MonumentLevelDef, "level"),
 }
