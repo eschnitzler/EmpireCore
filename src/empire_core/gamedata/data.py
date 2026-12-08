@@ -2611,7 +2611,7 @@ class GameData(EmpireModel):
             equipment_sets.setdefault(row.set_id, []).append(row)
         table_rows = {name: source.rows(name, source.entries(items_data)) for name, source in _TABLES.items()}
         default_commanders: Table[DefaultCommanderId, DefaultCommanderDef] = Table(
-            DefaultCommanderDef, "commander_id", table_rows["default_commanders"]
+            DefaultCommanderDef, "commander_id", table_rows["default_commanders"], name="default_commanders"
         )
 
         data = cls(
@@ -2646,6 +2646,7 @@ class GameData(EmpireModel):
             raw_tables={table: items_data[table] for table in RAW_TABLES if isinstance(items_data.get(table), list)},
         )
         data._table_rows = _TableRows(table_rows)
+        vars(data)["default_commanders"] = default_commanders
         return data
 
     @classmethod

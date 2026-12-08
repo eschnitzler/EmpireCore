@@ -140,7 +140,7 @@ class TestDefaultCommanders:
     def test_a_camp_names_its_commander_from_the_table(self):
         data = parse(dungeons=[{"countVictories": "0", "kID": "0", "lordID": "-13"}, {"lordID": "-9999"}])
 
-        assert data.dungeons[0].commander == data.default_commanders[DefaultCommanderId(-13)]
+        assert data.dungeons[0].commander is data.default_commanders[DefaultCommanderId(-13)]
         assert data.dungeons[1].commander is None
 
 
