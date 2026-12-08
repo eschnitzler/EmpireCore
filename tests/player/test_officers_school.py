@@ -169,6 +169,23 @@ class TestReroll:
             client.player.reroll_training_programs(premium=True)
         assert conn(client).request_payloads == []
 
+    @pytest.mark.parametrize(("ruby_rerolls", "price"), [(0, 100), (1, 200), (5, 300)])
+    def test_the_premium_price_follows_the_ruby_reroll_count(self, ruby_rerolls, price):
+        # getRerollCostsByTypeAndCount(OFFICERS_SCHOOL, RCHC + 1): the row of the highest count past the last
+        client = school_client({**GTP, "RCHC": ruby_rerolls})
+        client.game_data = GameData.parse(
+            "test",
+            {
+                "rerollCosts": [
+                    {"id": str(20 + count), "type": "officersSchool", "rerollCount": str(count), "c2Cost": str(cost)}
+                    for count, cost in ((1, 100), (2, 200), (3, 300))
+                ]
+            },
+        )
+        with pytest.raises(ValueError, match=f"costs {price} rubies"):
+            client.player.reroll_training_programs(premium=True)
+        assert conn(client).request_payloads == []
+
     def test_consent_alone_sends_no_premium_reroll(self):
         client = school_client()
         client.player.reroll_training_programs(spend_rubies=True)
