@@ -135,6 +135,7 @@ class TestPacketValues:
             values={686: 30, 687: 5}
         )
         assert RelicBonus.model_validate([5, 84]).effect_value(data) is None
+        assert math.isnan(RelicBonus.model_validate([5, 84, []]).effect_value(data).value)  # type: ignore[union-attr]
         assert RelicBonus.model_validate([1, 84, [1]]).effect_value(data) is None
 
 

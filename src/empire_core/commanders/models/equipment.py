@@ -105,8 +105,9 @@ class RelicBonus(BasePayload):
 
     relic_effect_id: RelicEffectId = Field(description="The relic effect")
     power: float = Field(default=0, description="Power")
-    values: EffectValueArray = Field(
-        default=(), description="Value array; :meth:`effect_value` reads it by the effect's type"
+    values: EffectValueArray | None = Field(
+        default=None,
+        description="Value array, :meth:`effect_value` reads it by the effect's type; None when the row has none",
     )
 
     @model_validator(mode="before")
@@ -124,13 +125,13 @@ class RelicBonus(BasePayload):
     def effect_value(self, game_data: GameData | None = None) -> EffectReading | None:
         """
         The value read with its effect type's value class from the value's text; None when no relic effect or
-        effect has the id, or no value was sent.
+        effect has the id, or the row has no value.
 
         Client: ``RelicBonusVO.parseRelicFromValueArray`` (split.js line 233690)
         """
         game_data = game_data if game_data is not None else GameData.require()
         effect = game_data.resolve_relic_effect(self.relic_effect_id)
-        if effect is None or not self.values:
+        if effect is None or self.values is None:
             return None
         return read_effect_value(effect.effect_type_id, text=js_string(self.values))
 
