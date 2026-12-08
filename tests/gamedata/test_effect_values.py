@@ -159,14 +159,22 @@ class TestPacketValues:
         assert parse_bonus_entries([[bonus.effect_id, bonus.values]]) == [Bonus(effect_id=2, value=1, raw_values=(1,))]
 
     def test_an_alien_bonus_reads_its_array_as_sent(self, data: GameData) -> None:
-        alien = AlienEquipment.model_validate([[[900, [686, 30, 687, 20]]], [[900, [686, 30, 687, 20]], [2, 25]]])
+        alien = AlienEquipment.model_validate([[[900, [686, 30, 687, 20]]], [[900, [686, 30, 687, 20]]]])
         expected = EffectWodValues(values={686: 30, 687: 20})
         assert alien.hero_bonuses[0].effect_value(data) == expected
         assert alien.bonuses[0].effect_value(data) == expected
-        with pytest.raises(ValueError):
-            alien.bonuses[1].effect_value(data)
         unit_map = AlienEquipment.model_validate([[901, [686, 30]]]).bonuses[0].effect_value(data)
         assert unit_map == EffectMap[UnitOrTool](values={Unit.KINGSSPEERMAN: 30})
+
+    def test_an_alien_value_that_is_no_array_is_indexed_as_javascript_does(self, data: GameData) -> None:
+        number, text, obj, missing = AlienEquipment.model_validate(
+            [[2, 25], [900, "686,30"], [2, {"x": 2}], [2]]
+        ).bonuses
+        assert math.isnan(number.effect_value(data).value)  # type: ignore[union-attr]
+        assert text.effect_value(data) == EffectWodValues(values={6: math.nan, 3: 0})
+        assert math.isnan(obj.effect_value(data).value)  # type: ignore[union-attr]
+        with pytest.raises(ValueError):
+            missing.effect_value(data)
 
     def test_a_relic_bonus_reads_its_text(self, data: GameData) -> None:
         assert RelicBonus.model_validate([5, 84, [116.2]]).effect_value(data) == EffectAmount(value=116.2)

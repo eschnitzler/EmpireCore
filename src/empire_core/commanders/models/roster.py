@@ -176,7 +176,7 @@ class AlienBonus(BasePayload):
         description="The equipment effect, or the plain effect of an id no equipment effect has"
     )
     values: EffectValueItem = Field(
-        default=None, description="The value array; :meth:`effect_value` reads it by the effect's type"
+        default=None, description="The value; :meth:`effect_value` reads it by the effect's type"
     )
 
     @model_validator(mode="before")
@@ -191,15 +191,21 @@ class AlienBonus(BasePayload):
         The value read with its effect type's value class; None when no effect has the id.
 
         Raises:
-            ValueError: The value is no array
+            ValueError: No value was sent
         """
         game_data = game_data if game_data is not None else GameData.require()
         effect = game_data.resolve_equipment_effect(self.effect_id)
         if effect is None:
             return None
-        if not isinstance(self.values, tuple):
-            raise ValueError(f"alien bonus value {self.values!r} is no array")
-        return read_effect_value(effect.effect_type_id, array=self.values)
+        # JavaScript indexes a text by character; a number or an object has no elements
+        match self.values:
+            case None:
+                raise ValueError("the alien bonus has no value")
+            case tuple() | str():
+                array = tuple(self.values)
+            case _:
+                array = ()
+        return read_effect_value(effect.effect_type_id, array=array)
 
 
 class AlienEquipment(BasePayload):
