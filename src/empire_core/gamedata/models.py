@@ -21,6 +21,7 @@ from empire_core.enums import (
     AllianceBuffType,
     BoosterId,
     CastleEffect,
+    CollectableKind,
     Kingdom,
     MapItemType,
     PlayerRelation,
@@ -32,7 +33,16 @@ from empire_core.enums import (
     WearerType,
 )
 from empire_core.protocol.base import EmpireModel
-from empire_core.protocol.js import js_falsy, js_number, js_number_or_none, js_parse_float, js_parse_int, js_truthy
+from empire_core.protocol.js import (
+    js_falsy,
+    js_int,
+    js_number,
+    js_number_or_none,
+    js_parse_float,
+    js_parse_int,
+    js_parse_int_or_zero,
+    js_truthy,
+)
 
 from .collectables import _XML_COST_PREFIX, Collectable
 from .lenient import GameDataId, GameDataKey
@@ -648,29 +658,45 @@ class ToolStats(_UnitRow):
         return slot_type in self.slot_types
 
 
+EffectCapId = NewType("EffectCapId", int)
+"""The ``capID`` of an ``effectCaps`` row, the group of effects that stack up to one ceiling, that
+:attr:`GameData.effect_caps` describes.
+
+The rows have no name, so no generated enum names them; this type marks the id space instead.
+"""
+
+
 class EffectDef(_Row):
     """
     An effect, e.g. ``relicOffensiveMeleeBonus``.
 
     An effect names *which* bonus an item grants; the effect type says what it
     modifies, and the cap says what it stacks with.
+
+    Client: ``EffectVO.parseXML`` (split.js line 216565)
     """
 
     effect_id: GameDataId["Effect"] = Field(validation_alias="effectID", description="The effect")
-    name: str = ""
+    name: str = Field(default="", description="Its name, e.g. relicOffensiveMeleeBonus")
     effect_type_id: GameDataId["EffectType"] = Field(
         validation_alias="effectTypeID",
         default=0,
         description="The effect type it modifies",
     )
-    cap_id: int | None = Field(validation_alias="capID", default=None)
+    cap_id: EffectCapId = Field(
+        validation_alias="capID", default=EffectCapId(-1), description="The cap it stacks up to; -1 for none"
+    )
     area_type_ids: tuple[GameDataId[MapItemType], ...] = Field(
         validation_alias="areaTypeID",
         default=(),
         description="Area types it applies to; empty for every area",
     )
-    is_pvp_fight: bool = Field(validation_alias="isPvPFight", default=False)
-    is_pve_fight: bool = Field(validation_alias="isPvEFight", default=False)
+    is_pvp_fight: bool = Field(
+        validation_alias="isPvPFight", default=False, description="Whether it counts only in fights against players"
+    )
+    is_pve_fight: bool = Field(
+        validation_alias="isPvEFight", default=False, description="Whether it counts only in fights against NPCs"
+    )
     space_ids: tuple[GameDataId[Kingdom], ...] = Field(
         validation_alias="spaceIDs",
         default=(),
@@ -690,8 +716,28 @@ class EffectDef(_Row):
     @field_validator("area_type_ids", "space_ids", "raid_boss_ids", mode="before")
     @classmethod
     def _id_lists(cls, value: object) -> object:
-        # EffectVO.parseXML (bundle line 41702): getIntArrayFromString of each, comma separated
         return _id_list(value)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _name(cls, value: object) -> object:
+        return value or ""
+
+    @field_validator("effect_type_id", mode="before")
+    @classmethod
+    def _effect_type(cls, value: object) -> int:
+        return js_int(value or "")
+
+    @field_validator("cap_id", mode="before")
+    @classmethod
+    def _cap(cls, value: object) -> int:
+        # int(parseInt(capID || "-1")): text with no leading integer is NaN, which int() reads as 0
+        return js_parse_int_or_zero(value if js_truthy(value) else -1)
+
+    @field_validator("is_pvp_fight", "is_pve_fight", mode="before")
+    @classmethod
+    def _flag(cls, value: object) -> bool:
+        return value if isinstance(value, bool) else _parse_int_or_default(value, 0) == 1
 
     def applies_to_area(self, area_type: int | None) -> bool:
         """Whether the effect counts against a target of this area type; None or below 0 is every area.
@@ -778,15 +824,31 @@ class EffectCapDef(_Row):
     """
     The ceiling a group of effects stacks up to.
 
-    A row without ``maxTotalBonus`` - cap 99 among them - is uncapped, which is
-    why the field is optional rather than defaulting to zero.
+    Client: ``EffectCapVO.parseXml`` (split.js line 575856), keyed by its id in ``CastleEffectsData``
+    (split.js line 575789) through ``CastleXMLUtils.createDicFromXmlNode`` (split.js line 5902)
     """
 
-    cap_id: int = Field(validation_alias="capID")
-    max_total_bonus: float | None = Field(validation_alias="maxTotalBonus", default=None)
+    cap_id: EffectCapId = Field(validation_alias="capID", description="The cap")
+    max_total_bonus: int | None = Field(
+        validation_alias="maxTotalBonus",
+        default=None,
+        description="The most its effects add up to; None when uncapped",
+    )
+
+    @field_validator("cap_id", mode="before")
+    @classmethod
+    def _id(cls, value: object) -> int:
+        return _parse_int_or_default(value, -1)
+
+    @field_validator("max_total_bonus", mode="before")
+    @classmethod
+    def _ceiling(cls, value: object) -> int | None:
+        # int(maxTotalBonus) || Number.MAX_VALUE: no number, or 0, is no ceiling
+        return js_int(value) or None
 
     @property
     def is_uncapped(self) -> bool:
+        """Whether its effects stack without a ceiling."""
         return self.max_total_bonus is None
 
 
@@ -996,14 +1058,23 @@ class ConstructionItemDef(EffectSpecRow):
         return js_truthy(value)
 
 
+AllianceBuffId = NewType("AllianceBuffId", int)
+"""The ``allianceBuffID`` of an ``alliancebuffs`` row, one level of an alliance buff, that
+:attr:`GameData.alliance_buffs` describes.
+
+The rows have no name, so no generated enum names them; this type marks the id space instead.
+"""
+
+
 class AllianceBuffDef(EffectSpecRow):
     """One alliance buff level and its alliance treasury cost.
 
-    Client: AllianceBuffVO.fillFromParamXml (bundle lines 70591–70593),
-    AllianceBuffData.getCosts (27731–27732).
+    Client: ``AllianceBuffVO.fillFromParamXml`` (split.js line 465129), whose id
+    ``AllianceBuffData.getBuffLevelByBuffID`` and ``getBuffSeriesIDByBuffID`` (split.js lines 271359, 271365)
+    look a level up by; ``AllianceBuffData.getCosts`` (split.js line 271350)
     """
 
-    alliance_buff_id: int = Field(validation_alias="allianceBuffID", description="Individual buff level row")
+    alliance_buff_id: AllianceBuffId = Field(validation_alias="allianceBuffID", description="The buff level")
     series_id: GameDataId[AllianceBuffType] = Field(
         validation_alias="allianceBuffSeriesID",
         default=0,
@@ -1014,10 +1085,17 @@ class AllianceBuffDef(EffectSpecRow):
     duration_seconds: int = Field(
         validation_alias="duration", default=-1, description="Boost duration; -1 is permanent"
     )
-    required_buff_id: int = Field(
-        validation_alias="requiredBuffID", default=-1, description="Required buff; -1 is none"
+    required_buff_id: AllianceBuffId = Field(
+        validation_alias="requiredBuffID",
+        default=AllianceBuffId(-1),
+        description="The buff level it requires; -1 for none",
     )
     costs: tuple[Collectable, ...] = Field(default=(), description="Costs paid from the alliance treasury")
+
+    @field_validator("duration_seconds", "required_buff_id", mode="before")
+    @classmethod
+    def _int(cls, value: object) -> int:
+        return _parse_int_or_default(value, -1)
 
     @model_validator(mode="before")
     @classmethod
@@ -1064,14 +1142,36 @@ class GlobalEffectDef(EffectSpecRow):
     max_level: int = Field(validation_alias="maxLevel", default=0)
 
 
+SceatSkillTreeId = NewType("SceatSkillTreeId", int)
+"""The ``skillTreeID`` of a ``sceatSkillTrees`` row, a Hall of Legends sceat skill tree, that
+:attr:`GameData.sceat_skill_trees` describes.
+
+The rows have no name, so no generated enum names them; this type marks the id space instead.
+"""
+
+
 class SceatSkillDef(EffectSpecRow):
-    """One level of a sceat skill, from the Hall of Legends trees."""
+    """
+    One level of a sceat skill, from the Hall of Legends trees.
+
+    Client: ``CastleSceatSkillVO.parseXML`` (split.js line 121378) through ``CastleLegendSkillVO.parseXML``
+    (split.js line 250958)
+    """
 
     skill_id: GameDataId["SceatSkill"] = Field(validation_alias="skillID", description="The sceat skill")
-    skill_group_id: int = Field(validation_alias="skillGroupID", default=0)
-    level: int = 0
-    skill_tree_id: int = Field(validation_alias="skillTreeID", default=0)
-    tier: int = 0
+    skill_group_id: int = Field(
+        validation_alias="skillGroupID", default=0, description="The skill group in its tier it is a level of"
+    )
+    level: int = Field(default=0, description="Its level within the skill group")
+    skill_tree_id: SceatSkillTreeId = Field(
+        validation_alias="skillTreeID", default=SceatSkillTreeId(-1), description="Its tree; -1 for none"
+    )
+    tier: int = Field(default=0, description="The tier of its tree")
+
+    @field_validator("skill_group_id", "level", "skill_tree_id", "tier", mode="before")
+    @classmethod
+    def _int(cls, value: object, info: ValidationInfo) -> int:
+        return _parse_int_or_default(value, cls.model_fields[str(info.field_name)].default)
 
 
 class SceatSkillTreeDef(_Row):
@@ -1082,7 +1182,7 @@ class SceatSkillTreeDef(_Row):
     the tree under its ``tabID`` in ``sceatTreeTabMap``
     """
 
-    skill_tree_id: int = Field(validation_alias="skillTreeID", description="The tree, a SceatSkill.skill_tree_id")
+    skill_tree_id: SceatSkillTreeId = Field(validation_alias="skillTreeID", description="The tree")
     tab_id: GameDataId[SceatSkillTab] = Field(
         validation_alias="tabID", default=-1, description="The tab it shows in; -1 for none"
     )
@@ -1258,17 +1358,26 @@ class LegendarySkillDef(_Row):
     """
     One level of a Legendary skill, e.g. ``gateReduction``.
 
-    Client: ``CastleLegendSkillVO.parseXML`` (bundle line 48652); ``isMaxLevel`` (bundle line 48717)
+    Client: ``CastleLegendSkillVO.parseXML`` (split.js line 250958), read from ``legendskills`` by
+    ``CastleLegendSkillData.parseXML`` (split.js line 576514)
     """
 
     skill_id: GameDataId["LegendarySkill"] = Field(validation_alias="skillID", description="The Legendary skill")
-    level: int = 0
-    tier: int = 0
-    skill_tree_id: int = Field(validation_alias="skillTreeID", default=0)
-    skill_group_id: int = Field(validation_alias="skillGroupID", default=0)
-    effect_type: str = Field(validation_alias="effectType", default="")
-    total_effect_value: float = Field(validation_alias="totalEffectValue", default=0)
-    total_cost_skill_points: int = Field(validation_alias="totalCostSkillPoints", default=0)
+    level: int = Field(default=0, description="Its level within the skill group")
+    tier: int = Field(default=0, description="The tier of its tree")
+    skill_tree_id: int = Field(validation_alias="skillTreeID", default=-1, description="Its tree; -1 for none")
+    skill_group_id: int = Field(
+        validation_alias="skillGroupID", default=0, description="The skill group in its tier it is a level of"
+    )
+    effect_type: str = Field(validation_alias="effectType", default="", description="The kind of bonus it gives")
+    total_effect_value: float = Field(
+        validation_alias="totalEffectValue", default=0, description="Its total bonus at this level"
+    )
+    total_cost_skill_points: int = Field(
+        validation_alias="totalCostSkillPoints",
+        default=0,
+        description="Skill points it costs in total up to this level",
+    )
     cost_skill_points: int = Field(
         validation_alias="costSkillPoints", default=0, description="Skill points this level costs over the one before"
     )
@@ -1289,6 +1398,24 @@ class LegendarySkillDef(_Row):
     def _zero_is_none(cls, value: object) -> object:
         return None if js_parse_int(value) == 0 else value
 
+    @field_validator(
+        "level", "tier", "skill_tree_id", "skill_group_id", "total_cost_skill_points", "cost_skill_points",
+        mode="before",
+    )  # fmt: skip
+    @classmethod
+    def _int(cls, value: object, info: ValidationInfo) -> int:
+        return _parse_int_or_default(value, cls.model_fields[str(info.field_name)].default)
+
+    @field_validator("effect_type", mode="before")
+    @classmethod
+    def _effect_type(cls, value: object) -> object:
+        return value or ""
+
+    @field_validator("total_effect_value", mode="before")
+    @classmethod
+    def _total_effect_value(cls, value: object) -> float:
+        return js_parse_float(value if js_truthy(value) else "0")
+
     @model_validator(mode="after")
     def _previous_defaults_to_required(self) -> LegendarySkillDef:
         if "previous_skill_id" not in self.model_fields_set:
@@ -1302,10 +1429,34 @@ class LegendarySkillDef(_Row):
 
 
 class AttackSlotDef(_Row):
-    """An attack-screen slot and what unlocking it costs."""
+    """
+    An attack preset slot and what unlocking it costs.
 
-    slot_id: int = Field(validation_alias="slotID", description="Attack slot id")
-    cost_rubies: int = Field(validation_alias="costC2", default=0, description="Rubies to unlock the slot")
+    Client: ``FightPresetData.parseXML`` and ``parsePrice`` (split.js lines 703700, 703720)
+    """
+
+    slot_id: int = Field(validation_alias="slotID", description="The preset's index")
+    costs: tuple[Collectable, ...] = Field(default=(), description="What unlocking it costs; empty for a free one")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _read_costs(cls, row: object) -> object:
+        if not isinstance(row, dict) or "costs" in row:
+            return row
+        return {**row, "costs": Collectable.goods_prices(row, _XML_COST_PREFIX)}
+
+    @field_validator("slot_id", mode="before")
+    @classmethod
+    def _index(cls, value: object) -> int:
+        index = js_parse_int(value)
+        if index is None:
+            raise ValueError(f"slot index {value!r} has no leading integer")
+        return index
+
+    @property
+    def cost_rubies(self) -> int:
+        """Rubies unlocking it costs."""
+        return sum(int(cost.amount) for cost in self.costs if cost.kind is CollectableKind.RUBIES)
 
 
 class ToolCategoryDef(_Row):
@@ -1415,6 +1566,13 @@ class HorseStats(_Row):
         return value if isinstance(value, bool) else _parse_int_or_default(value, 0) != 0
 
 
+DefaultCommanderId = NewType("DefaultCommanderId", int)
+"""The ``lordID`` of a ``lords`` row, a default commander, that :attr:`GameData.default_commanders` describes.
+
+The ids are negative and the rows have no name, so no generated enum names them; this type marks the id space instead.
+"""
+
+
 class DefaultCommanderDef(EquipmentEffectSpecRow):
     """
     A default commander, one of the negative commander ids.
@@ -1423,13 +1581,40 @@ class DefaultCommanderDef(EquipmentEffectSpecRow):
     attack, -21 the NPC that holds a camp, and so on. Its ``effects`` name
     equipment effect ids.
 
-    Client: ``DefaultLordVO.parseFromXml`` (bundle line 101999) parses each
-    effect with ``EquipmentBonusVO.parseEquipmentFromValueString``.
+    Client: ``DefaultLordVO.parseFromXml`` (split.js line 524928) parses each
+    effect with ``EquipmentBonusVO.parseEquipmentFromValueString``; ``CastleLordData`` (split.js line 201292)
+    keys the rows by ``int(lordID || "")``
     """
 
-    commander_id: int = Field(validation_alias="lordID")
-    commander_type: str = Field(validation_alias="type", default="")
-    wearer_id: GameDataId[WearerType] = Field(validation_alias="wearerID", default=0, description="Who wears it")
+    commander_id: DefaultCommanderId = Field(
+        validation_alias="lordID", default=DefaultCommanderId(0), description="The default commander"
+    )
+    commander_type: str = Field(validation_alias="type", default="", description="What it commands, e.g. Shadow")
+    min_level: int = Field(
+        validation_alias="minLevel", default=-1, description="The lowest level it covers; -1 for none"
+    )
+    max_level: int = Field(
+        validation_alias="maxLevel", default=-1, description="The highest level it covers; -1 for none"
+    )
+    shown_level: int = Field(validation_alias="shownLevel", default=-1, description="The level it shows; -1 for none")
+    general_id: GameDataId["General"] = Field(
+        validation_alias="generalID", default=-1, description="The NPC general it leads with; -1 for none"
+    )
+
+    @field_validator("commander_id", mode="before")
+    @classmethod
+    def _id(cls, value: object) -> int:
+        return js_int(value or "")
+
+    @field_validator("commander_type", mode="before")
+    @classmethod
+    def _type(cls, value: object) -> object:
+        return value or ""
+
+    @field_validator("min_level", "max_level", "shown_level", "general_id", mode="before")
+    @classmethod
+    def _int(cls, value: object) -> int:
+        return _parse_int_or_default(value, -1)
 
 
 GeneralAbilityEffectId = NewType("GeneralAbilityEffectId", int)

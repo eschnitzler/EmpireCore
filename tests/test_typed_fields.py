@@ -59,10 +59,6 @@ ALLOWED: dict[str, str] = {
     "events.models.GetEventPointsResponse.max_points": "points, one per score the event keeps; not ids",
     "events.models.GetEventPointsResponse.own_points": "points, one per score the event keeps; not ids",
     "events.models.GetEventPointsResponse.own_ranks": "ranks, one per score the event keeps; not ids",
-    "gamedata.data.GameData.alliance_buffs": "keyed by alliance buff id: alliance buffs have no name for an enum",
-    "gamedata.data.GameData.attack_slots": "keyed by attack slot id: attack slots have no name for an enum",
-    "gamedata.data.GameData.default_commanders": "keyed by lord id: default commanders have no name for an enum",
-    "gamedata.data.GameData.effect_caps": "keyed by effect cap id: effect caps have no name for an enum",
     "gamedata.data.GameData.equipment_sets": "keyed by equipment set id: equipment sets have no name for an enum",
     "gamedata.tables.LeagueTypeEventDef.needed_points": "points thresholds; not ids",
     "gamedata.tables.LeagueTypeEventDef.top_x": "ranks the top-rank rewards go to; not ids",
@@ -71,8 +67,6 @@ ALLOWED: dict[str, str] = {
         "keyed by toolCategoryID, the row id of the items' toolCategories table, which the client never reads; "
         "a unit names its category by text (BasicUnitVO.toolCategory, bundle line 19343), typed as ToolCategory"
     ),
-    "gamedata.data.GameData.vip_levels": "keyed by VIP level number, 1 and up; not ids",
-    "gamedata.data.GameData.monument_levels": "keyed by monument level, 1 and up; the table has no ids",
     "gamedata.models.ToolStats.slot_types": "attack-screen slot types: the client names none of them",
     "gamedata.tables.GeneralRarityDef.upgrade_costs": "shard costs, one per star level; not ids",
     "gamedata.tables.GeneralRarityDef.xp_requirements": "xp totals, one per level; not ids",
@@ -148,18 +142,11 @@ OPAQUE: dict[str, str] = {
 
 GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.tables.PlayerNameChangeDef.name_change_id": "the number of a name change, not a named id",
-    "gamedata.models.AllianceBuffDef.required_buff_id": (
-        "alliancebuffs row reference; series has an enum, individual levels do not"
-    ),
-    "gamedata.models.AllianceBuffDef.alliance_buff_id": "alliance buffs have no name to make an enum of",
-    "gamedata.models.AttackSlotDef.slot_id": "attack slots have no name to make an enum of",
+    "gamedata.models.AttackSlotDef.slot_id": "a preset index, where FightPresetData.parseXML keeps the price",
     "gamedata.models.ConstructionItemDef.effect_group_id": "construction item effect groups have no table",
     "gamedata.models.ConstructionItemDef.group_id": "construction item groups have no name",
     "gamedata.models.ConstructionItemDef.rareness_id": "not established that it shares the equipment Rareness ids",
     "gamedata.models.ConstructionItemDef.slot_type_id": "construction item slot types: the client names none",
-    "gamedata.models.DefaultCommanderDef.commander_id": "default commanders have no name to make an enum of",
-    "gamedata.models.EffectCapDef.cap_id": "effect caps have no name to make an enum of",
-    "gamedata.models.EffectDef.cap_id": "effect caps have no name to make an enum of",
     "gamedata.models.EquipmentSetDef.row_id": "a row number, not referenced",
     "gamedata.models.EquipmentSetDef.set_id": "equipment sets have no name to make an enum of",
     "gamedata.models.GemDef.set_id": "equipment sets have no name to make an enum of",
@@ -170,8 +157,6 @@ GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.models.LegendarySkillDef.skill_tree_id": "skill trees have no table",
     "gamedata.models.RelicEffectDef.relic_effect_id": "relic effects have no name to make an enum of",
     "gamedata.models.SceatSkillDef.skill_group_id": "skill groups have no table",
-    "gamedata.models.SceatSkillDef.skill_tree_id": "a sceat_skill_trees key; the trees have no name or enum",
-    "gamedata.models.SceatSkillTreeDef.skill_tree_id": "the trees have no name or enum",
     "gamedata.models.ToolCategoryDef.tool_category_id": "the row id; categories are typed by name (ToolCategory)",
     "gamedata.models.VipLevelDef.vip_level_id": "a VIP level number",
     "gamedata.models._UnitRow.wod_id": "the base of UnitStats and ToolStats, which type it as Unit and Tool",
@@ -195,9 +180,7 @@ GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.tables.OasisSettlementDef.trade_group_id": "trade groups group oasis_trades rows; no table",
     "gamedata.tables.OasisTradeDef.trade_group_id": "trade groups group oasis_trades rows; no table",
     "gamedata.tables_alliance.AllianceForgeLevelDef.forge_id": "the row's own id; the client keys the forge by level",
-    "gamedata.tables_alliance.AllianceTowerDef.commander_id": "default commanders have no name to make an enum of",
     "gamedata.tables_alliance.AllianceTreasuryDonatableDef.resource_id": "a resources row; that table is not loaded",
-    "gamedata.tables_progress.SceatSkillTierDef.skill_tree_id": "a sceat_skill_trees key; trees have no name or enum",
 }
 """Game-data row fields named ``*_id`` that hold a plain int, each with why no enum types it."""
 

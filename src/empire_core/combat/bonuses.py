@@ -22,6 +22,9 @@ from empire_core.commanders.models.equipment import Equipment
 from empire_core.commanders.models.roster import Commander, CommanderEffect, LeaderBase
 from empire_core.enums import CombatEffectType, Flank
 from empire_core.gamedata import (
+    AllianceBuffId,
+    DefaultCommanderId,
+    EffectCapId,
     EffectDef,
     EffectValue,
     EnumOrInt,
@@ -80,7 +83,7 @@ KEYED_EFFECT_TYPES = frozenset(
 )
 
 
-UNCAPPED_EQUIPMENT_CAP_ID = -1
+UNCAPPED_EQUIPMENT_CAP_ID = EffectCapId(-1)
 """``EquipmentBonusVO.capID`` of a bonus that overrides its cap (bundle line 20962)."""
 
 
@@ -242,7 +245,7 @@ class EffectResolver:
         Returns:
             The summed strength, 0.0 when nothing applies
         """
-        buckets: dict[int | None, float] = {}
+        buckets: dict[EffectCapId, float] = {}
         for bonus in bonuses:
             effect = self.effect_for(bonus)
             if effect is None or effect.effect_type_id != effect_type:
@@ -297,12 +300,10 @@ class EffectResolver:
         row = self.game_data.equipment_effects.get(bonus.effect_id)
         return row is not None and row.ignore_cap
 
-    def _ceiling(self, cap_id: int | None) -> float:
+    def _ceiling(self, cap_id: EffectCapId) -> float:
         """A cap's ceiling; unknown or uncapped groups have none."""
-        if cap_id is None:
-            return math.inf
         cap = self.game_data.effect_caps.get(cap_id)
-        if cap is None or cap.is_uncapped or cap.max_total_bonus is None:
+        if cap is None or cap.max_total_bonus is None:
             return math.inf
         return cap.max_total_bonus
 
@@ -466,7 +467,7 @@ def construction_item_bonuses(item_ids: Iterable[int], *, game_data: GameData | 
     return _spec_bonuses(game_data.construction_items.get(item_id) for item_id in item_ids)
 
 
-def alliance_buff_bonuses(buff_ids: Iterable[int], *, game_data: GameData | None = None) -> list[Bonus]:
+def alliance_buff_bonuses(buff_ids: Iterable[AllianceBuffId], *, game_data: GameData | None = None) -> list[Bonus]:
     """Bonuses from the alliance's researched buffs, at their current levels."""
     game_data = game_data if game_data is not None else GameData.require()
     return _spec_bonuses(game_data.alliance_buffs.get(buff_id) for buff_id in buff_ids)
@@ -711,7 +712,7 @@ def commander_bonuses(
     """
     game_data = game_data if game_data is not None else GameData.require()
     if commander.commander_id < 0:
-        default = game_data.get_default_commander(commander.commander_id)
+        default = game_data.get_default_commander(DefaultCommanderId(commander.commander_id))
         if default is None:
             return list(area_effects or [])
         return [

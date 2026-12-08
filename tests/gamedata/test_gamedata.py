@@ -21,6 +21,7 @@ from empire_core.army import SpyArmy
 from empire_core.enums import BoosterId, CollectableKind, Kingdom, ToolCategory, ToolSide, UnitRole
 from empire_core.exceptions import AmbiguousLookupError, GameDataNotLoadedError, NetworkError
 from empire_core.gamedata import (
+    DefaultCommanderId,
     Effect,
     EffectValue,
     Event,
@@ -788,7 +789,7 @@ class TestCombatTables:
         assert (horse.cost_factor_c1, horse.cost_factor_c2, horse.is_instant_spy_horse) == (0, 0, False)
 
     def test_default_lords_explain_the_lid_sentinels(self):
-        commander = GameData.parse("783.01", FULL_PAYLOAD).get_default_commander(-12)
+        commander = GameData.parse("783.01", FULL_PAYLOAD).get_default_commander(DefaultCommanderId(-12))
         assert commander is not None
         assert commander.commander_type == "Treasuremap"
 
@@ -799,7 +800,7 @@ class TestCombatTables:
         ]
         data = GameData.parse("786.03", {"viplevels": rows})
 
-        assert [(level.vip_level_id, level.free_premium_commanders_per_day) for level in data.vip_levels.values()] == [
+        assert [(level.vip_level_id, level.free_premium_commanders_per_day) for level in data.vip_levels] == [
             (1, 0),
             (5, 25),
         ]
@@ -811,7 +812,7 @@ class TestCombatTables:
         ]
         data = GameData.parse("786.03", {"viplevels": rows})
 
-        assert [level.attack_speed_bonus for level in data.vip_levels.values()] == [0, 50]
+        assert [level.attack_speed_bonus for level in data.vip_levels] == [0, 50]
 
     @pytest.mark.parametrize(
         ("points", "level_id"), [(0, 1), (299, 1), (8000, 5), (19999, 5), (500, 5), (900000, 5), (-1, None)]

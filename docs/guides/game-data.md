@@ -38,10 +38,19 @@ taking its `len()` validates every row once. Besides the ones above, these are
 `global_effects`, `construction_items`, `loot_boxes`, `loot_box_types`,
 `equipment_groups`, `difficulty_types`, `titles`, `gems`, `sceat_skills`,
 `feasts`, `horses`, `achievements`, `alliance_crest_layouts` and `alliance_crest_colors`.
-`scaling_camps` is a `Table` keyed by plain id, and so are `sceat_skill_trees`
-(by `SceatSkill.skill_tree_id`, each with its Hall of Legends tab),
+`scaling_camps` is a `Table` keyed by plain id, and so are
 `daimyo_castle_contracts` and `daimyo_township_contracts`, the daimyo event's
-alliance contracts (`DaimyoContractDef`) in the items' order.
+alliance contracts (`DaimyoContractDef`) in the items' order. Rows the game
+names by nothing are keyed by an id type instead: `effect_caps` by
+`EffectCapId` (the cap an effect's `cap_id` names), `alliance_buffs` by
+`AllianceBuffId`, `default_commanders` by `DefaultCommanderId` (the negative
+commander ids; `get_default_commander(id)`) and `sceat_skill_trees` by
+`SceatSkillTreeId`, each tree with its Hall of Legends tab. The tables the game
+keys by a number rather than an id are keyed by plain int: `attack_slots` by
+preset index, `monument_levels` by level (`monument_level(points)` finds the one
+points reach) and `player_name_changes` by which change it prices. `vip_levels`
+is a list of every VIP level row, sorted by level as the client sorts them;
+`vip_level(points)` finds the first whose range holds the points.
 
 `rewards` is a `Table` by `RewardId`: each `RewardDef` holds the `Collectable`s
 a reward gives, read from the items' reward columns as the client reads them.
@@ -67,9 +76,9 @@ are `None` until a skill list arrives; title reads require login data.
 The cache keeps each table as JSON text until the table is first read, so
 loading from the cache does not build rows nobody reads.
 
-`relic_effects` and `alliance_buffs` are plain dicts by plain id, validated at
-load, as the game names none of their rows. An alliance buff's `series_id` is
-the `AllianceBuffType` it is a level of. `equipment_effects` is keyed by
+`relic_effects` is a plain dict by plain id, validated at load, as the game
+names none of its rows. An alliance buff's `series_id` is the
+`AllianceBuffType` it is a level of. `equipment_effects` is keyed by
 `EquipmentEffect`, named from the effect each gives, its bonus and its wearer;
 `daimyo_castles` and `daimyo_townships` by `DaimyoCastle` and `DaimyoTownship`,
 and the Battle for Berimond's `berimond_special_camps` by `BerimondSpecialCamp`.

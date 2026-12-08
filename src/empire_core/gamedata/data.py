@@ -54,6 +54,7 @@ from .lenient import GameDataId
 from .models import (
     READING_CACHE,
     AllianceBuffDef,
+    AllianceBuffId,
     AttackSlotDef,
     CastleEffectValue,
     ConstructionItemDef,
@@ -61,8 +62,10 @@ from .models import (
     DaimyoCastleDef,
     DaimyoTownshipDef,
     DefaultCommanderDef,
+    DefaultCommanderId,
     DungeonDefence,
     EffectCapDef,
+    EffectCapId,
     EffectDef,
     EffectTypeDef,
     EffectValue,
@@ -87,6 +90,7 @@ from .models import (
     RelicEffectDef,
     SceatSkillDef,
     SceatSkillTreeDef,
+    SceatSkillTreeId,
     ToolCategoryDef,
     ToolStats,
     UnitStats,
@@ -600,12 +604,15 @@ class _TableSource(NamedTuple):
     """Keeps only the items rows it is true for, when the table is part of an items table."""
     reads: Callable[[str], bool] | None = None
     """The columns the model reads beyond its fields, for a row whose columns are not fixed."""
+    key: Callable[[object], int] = row_id
+    """How the client reads a row's id into the key it files the row under."""
 
     def __repr__(self) -> str:
         where = f" where {self.where.__name__}" if self.where else ""
         reads = f" reading {self.reads.__name__}" if self.reads else ""
+        key = f" by {self.key.__name__}" if self.key is not row_id else ""
         table = self.items_table if isinstance(self.items_table, str) else " || ".join(self.items_table)
-        return f"{table}:{self.model.__name__}.{self.id_field}{where}{reads}"
+        return f"{table}:{self.model.__name__}.{self.id_field}{where}{reads}{key}"
 
     def entries(self, items_data: Mapping[str, Any]) -> object:
         """The items table's rows."""
@@ -636,7 +643,7 @@ class _TableSource(NamedTuple):
             if self.where is not None and not self.where(entry):
                 continue
             try:
-                key = row_id(entry.get(id_column))
+                key = self.key(entry.get(id_column))
             except ValueError:
                 without_id.append(entry.get(id_column))
                 continue
@@ -835,6 +842,11 @@ _TABLES: dict[str, _TableSource] = {
     "division_rounds": _TableSource("divisionRounds", DivisionRoundDef, "division_round_id"),
     "raid_boss_levels": _TableSource("raidBossLevels", RaidBossLevelDef, "raid_boss_level_id"),
     "raid_boss_stages": _TableSource("raidBossStages", RaidBossStageDef, "raid_boss_stage_id"),
+    "effect_caps": _TableSource("effectCaps", EffectCapDef, "cap_id"),
+    "alliance_buffs": _TableSource("alliancebuffs", AllianceBuffDef, "alliance_buff_id", reads=is_cost_column),
+    "attack_slots": _TableSource("attackSetupSlots", AttackSlotDef, "slot_id", reads=is_cost_column),
+    "default_commanders": _TableSource("lords", DefaultCommanderDef, "commander_id", key=js_int),
+    "monument_levels": _TableSource("monuments", MonumentLevelDef, "level"),
 }
 """The GameData tables read lazily, by attribute name: each a :class:`Table` built from these rows."""
 
@@ -938,20 +950,20 @@ class GameData(EmpireModel):
     schema_fingerprint: str = ""
     """Hash of the table fields, so a cache from older tables is not reused."""
 
-    effect_caps: dict[int, EffectCapDef] = Field(default_factory=dict)
     relic_effects: dict[int, RelicEffectDef] = Field(default_factory=dict)
     equipment_sets: dict[int, list[EquipmentSetDef]] = Field(default_factory=dict)
     """Each equipment set's threshold rows by set id, in the order listed."""
     fortifications: dict[GameDataId["Building"], FortificationDef] = Field(default_factory=dict)
-    alliance_buffs: dict[int, AllianceBuffDef] = Field(default_factory=dict)
-    attack_slots: dict[int, AttackSlotDef] = Field(default_factory=dict)
     tool_categories: dict[int, ToolCategoryDef] = Field(default_factory=dict)
-    default_commanders: dict[int, DefaultCommanderDef] = Field(default_factory=dict)
-    vip_levels: dict[int, VipLevelDef] = Field(default_factory=dict)
+    vip_levels: list[VipLevelDef] = Field(default_factory=list)
+    """
+    Every VIP level row (``viplevels``), sorted by level and in the order listed within one level;
+    :meth:`vip_level` finds the one VIP points reach.
+
+    Client: ``CastleVIPData.parseVIPLevels`` (split.js line 245583) sorts them with ``sortVIPLevelByAscendingID``
+    """
     level_boosters: list[LevelBoosterDef] = Field(default_factory=list)
     """The King's Market boosters bought in levels, a row per booster and level, in the order listed."""
-    monument_levels: dict[int, MonumentLevelDef] = Field(default_factory=dict)
-    """The monument levels by level; of two rows for one level, the last."""
     laboratory_levels: list[LaboratoryLevelDef] = Field(default_factory=list)
     """The laboratory levels of every kingdom, in the order listed."""
     dungeons: list[DungeonDefence] = Field(default_factory=list)
@@ -1108,8 +1120,8 @@ class GameData(EmpireModel):
         return self._table("sceat_skills")
 
     @cached_property
-    def sceat_skill_trees(self) -> Table[int, SceatSkillTreeDef]:
-        """Sceat skill trees by their ``SceatSkill.skill_tree_id``, with the Hall of Legends tab each shows in."""
+    def sceat_skill_trees(self) -> Table[SceatSkillTreeId, SceatSkillTreeDef]:
+        """Sceat skill trees by id, with the Hall of Legends tab each shows in."""
         return self._table("sceat_skill_trees")
 
     @cached_property
@@ -1855,6 +1867,35 @@ class GameData(EmpireModel):
         """The Rift Raid boss levels' stages (``raidBossStages``), by the stage id a raid status names."""
         return self._table("raid_boss_stages")
 
+    @cached_property
+    def effect_caps(self) -> Table[EffectCapId, EffectCapDef]:
+        """The ceilings effects stack up to (``effectCaps``), by the cap id an effect names."""
+        return self._table("effect_caps")
+
+    @cached_property
+    def alliance_buffs(self) -> Table[AllianceBuffId, AllianceBuffDef]:
+        """The alliance buff levels and their treasury costs (``alliancebuffs``), by buff level id."""
+        return self._table("alliance_buffs", context={"currency_ids": self._currency_ids()})
+
+    @cached_property
+    def attack_slots(self) -> Table[int, AttackSlotDef]:
+        """
+        The attack preset slots' unlock prices (``attackSetupSlots``), by the slot's preset index.
+
+        Client: ``FightPresetData.parseXML`` (split.js line 703700) keeps each price at index ``slotID``
+        """
+        return self._table("attack_slots")
+
+    @cached_property
+    def default_commanders(self) -> Table[DefaultCommanderId, DefaultCommanderDef]:
+        """The default commanders (``lords``), by their negative commander id."""
+        return self._table("default_commanders")
+
+    @cached_property
+    def monument_levels(self) -> Table[int, MonumentLevelDef]:
+        """The monument levels (``monuments``), by level; :meth:`monument_level` finds the one points reach."""
+        return self._table("monument_levels")
+
     # ------------------------------------------------------------------
     # Lookups
     # ------------------------------------------------------------------
@@ -1942,7 +1983,7 @@ class GameData(EmpireModel):
         ]
         return _single(f"general {general_id} skill tier {tier}", matches, lambda row: row.tier_id)
 
-    def sceat_skill_tier(self, skill_tree_id: int, tier: int) -> SceatSkillTierDef | None:
+    def sceat_skill_tier(self, skill_tree_id: SceatSkillTreeId, tier: int) -> SceatSkillTierDef | None:
         """
         A sceat skill tree's tier; None for none.
 
@@ -2254,7 +2295,7 @@ class GameData(EmpireModel):
         """A travel booster by its ``HBW`` value."""
         return self.horses.get(wod_id)
 
-    def get_default_commander(self, commander_id: int) -> DefaultCommanderDef | None:
+    def get_default_commander(self, commander_id: DefaultCommanderId) -> DefaultCommanderDef | None:
         """A default commander, i.e. one of the negative ``LID`` sentinels."""
         return self.default_commanders.get(commander_id)
 
@@ -2263,12 +2304,11 @@ class GameData(EmpireModel):
         The VIP level ``points`` VIP points reach: the one whose range holds them, else the
         top one when points are above 0, else None.
 
-        Client: ``CastleVIPData.getVIPLevelInfoVOByPoints`` (bundle line 47531)
+        Client: ``CastleVIPData.getVIPLevelInfoVOByPoints`` (split.js line 245617)
         """
-        levels = sorted(self.vip_levels.values(), key=lambda level: level.vip_level_id)
-        found = next((level for level in levels if level.in_point_range(points)), None)
-        if found is None and points > 0 and levels:
-            return levels[-1]
+        found = next((level for level in self.vip_levels if level.in_point_range(points)), None)
+        if found is None and points > 0 and self.vip_levels:
+            return self.vip_levels[-1]
         return found
 
     def monument_level(self, points: int) -> MonumentLevelDef | None:
@@ -2572,13 +2612,14 @@ class GameData(EmpireModel):
         equipment_sets: dict[int, list[EquipmentSetDef]] = {}
         for row in _rows(items_data.get("equipment_sets"), EquipmentSetDef):
             equipment_sets.setdefault(row.set_id, []).append(row)
-        default_commanders = {r.commander_id: r for r in _rows(items_data.get("lords"), DefaultCommanderDef)}
-        currency_ids = {row.name: row.currency_id for row in _rows(items_data.get("currencies"), CurrencyDef)}
+        table_rows = {name: source.rows(name, source.entries(items_data)) for name, source in _TABLES.items()}
+        default_commanders: Table[DefaultCommanderId, DefaultCommanderDef] = Table(
+            DefaultCommanderDef, "commander_id", table_rows["default_commanders"], name="default_commanders"
+        )
 
         data = cls(
             version=version,
             schema_fingerprint=_schema_fingerprint(),
-            effect_caps={r.cap_id: r for r in _rows(items_data.get("effectCaps"), EffectCapDef)},
             relic_effects={r.relic_effect_id: r for r in _rows(items_data.get("relicEffects"), RelicEffectDef)},
             equipment_sets=equipment_sets,
             fortifications={
@@ -2593,16 +2634,9 @@ class GameData(EmpireModel):
                     FortificationDef,
                 )
             },
-            alliance_buffs={
-                row.alliance_buff_id: row
-                for row in _rows(items_data.get("alliancebuffs"), AllianceBuffDef, {"currency_ids": currency_ids})
-            },
-            attack_slots={r.slot_id: r for r in _rows(items_data.get("attackSetupSlots"), AttackSlotDef)},
             tool_categories={r.tool_category_id: r for r in _rows(items_data.get("toolCategories"), ToolCategoryDef)},
-            default_commanders=default_commanders,
-            vip_levels={r.vip_level_id: r for r in _rows(items_data.get("viplevels"), VipLevelDef)},
+            vip_levels=sorted(_rows(items_data.get("viplevels"), VipLevelDef), key=lambda level: level.vip_level_id),
             level_boosters=_rows(items_data.get("levelBoosters"), LevelBoosterDef),
-            monument_levels={r.level: r for r in _rows(items_data.get("monuments"), MonumentLevelDef)},
             laboratory_levels=_rows(items_data.get("laboratories"), LaboratoryLevelDef),
             dungeons=_rows(
                 items_data.get("dungeons"), DungeonDefence, context={"default_commanders": default_commanders}
@@ -2614,9 +2648,8 @@ class GameData(EmpireModel):
             highscore_bonuses=_rows(items_data.get("highscoreboni"), HighscoreBonusDef),
             raw_tables={table: items_data[table] for table in RAW_TABLES if isinstance(items_data.get(table), list)},
         )
-        data._table_rows = _TableRows(
-            {name: source.rows(name, source.entries(items_data)) for name, source in _TABLES.items()}
-        )
+        data._table_rows = _TableRows(table_rows)
+        vars(data)["default_commanders"] = default_commanders
         return data
 
     @classmethod

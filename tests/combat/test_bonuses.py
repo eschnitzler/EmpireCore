@@ -22,7 +22,14 @@ from empire_core.combat import (
     parse_bonus_entries,
     sceat_skill_bonuses,
 )
-from empire_core.gamedata import DefaultCommanderDef, EffectDef, GameData, GlobalEffect, GlobalEffectDef
+from empire_core.gamedata import (
+    AllianceBuffId,
+    DefaultCommanderDef,
+    EffectDef,
+    GameData,
+    GlobalEffect,
+    GlobalEffectDef,
+)
 from empire_core.protocol.models import Commander
 
 # Effect ids invented for the test; effect *types* are the real ones.
@@ -144,6 +151,23 @@ class TestAccumulation:
     def test_cap_without_a_ceiling_is_uncapped(self):
         total = resolver().accumulate([Bonus(effect_id=103, value=500), Bonus(effect_id=103, value=500)], 36)
         assert total == 1000
+
+    def test_a_ceiling_of_zero_is_no_ceiling(self):
+        # EffectCapVO.parseXml (split.js line 575856): int(maxTotalBonus) || Number.MAX_VALUE
+        payload = {
+            **PAYLOAD,
+            "effects": [{"effectID": "1", "effectTypeID": "36", "capID": "5"}],
+            "effectCaps": [{"capID": "5", "maxTotalBonus": "0"}],
+        }
+        bonuses = [Bonus(effect_id=1, value=40), Bonus(effect_id=1, value=40)]
+
+        assert EffectResolver(GameData.parse("test", payload)).accumulate(bonuses, 36) == 80
+
+    def test_an_effect_without_a_cap_is_uncapped(self):
+        payload = {**PAYLOAD, "effects": [{"effectID": "1", "effectTypeID": "36"}]}
+        bonuses = [Bonus(effect_id=1, value=400), Bonus(effect_id=1, value=400)]
+
+        assert EffectResolver(GameData.parse("test", payload)).accumulate(bonuses, 36) == 800
 
     def test_ignore_cap(self):
         bonuses = [Bonus(effect_id=100, value=40), Bonus(effect_id=101, value=40)]
@@ -642,7 +666,7 @@ class TestSources:
     def test_alliance_global_sceat_and_general_sources(self):
         game = source_data()
 
-        assert alliance_buff_bonuses([7], game_data=game) == [Bonus(effect_id=100, value=12)]
+        assert alliance_buff_bonuses([AllianceBuffId(7)], game_data=game) == [Bonus(effect_id=100, value=12)]
         assert global_effect_bonuses([5], game_data=game) == [
             Bonus(effect_id=100, value=13),
             Bonus(effect_id=110, value=4),
@@ -654,7 +678,7 @@ class TestSources:
         game = source_data()
         r = EffectResolver(game)
         bonuses = [
-            *alliance_buff_bonuses([7], game_data=game),
+            *alliance_buff_bonuses([AllianceBuffId(7)], game_data=game),
             *global_effect_bonuses([5], game_data=game),
             *sceat_skill_bonuses([41], game_data=game),
         ]
