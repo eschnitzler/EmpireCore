@@ -28,6 +28,10 @@ class TestWearerType:
         assert Equipment().wearer_type == WearerType.UNDEFINED == -1
         assert Equipment.model_validate(HERO_ROW).wearer_type == WearerType.COMMANDER
 
+    def test_a_whole_number_slot_or_wearer_reads_as_its_id(self):
+        item = Equipment.model_validate([1, 3.0, 1.0, 2, "pic", [], 77, 38, 0, 0, -1, 0])
+        assert (item.slot, item.wearer_type) == (EquipmentSlot.HELMET, WearerType.CASTELLAN)
+
 
 class TestGetEquipmentInventory:
     def test_request_is_empty(self):
@@ -41,7 +45,7 @@ class TestGetEquipmentInventory:
 
         hero, relic = response.items
         assert (hero.equipment_id, hero.slot, hero.equipment_type) == (6515211559, EquipmentSlot.HERO, 1)
-        assert [(b.effect_id, b.values) for b in hero.bonuses] == [(242, [25.0])]
+        assert [(b.effect_id, b.values) for b in hero.bonuses] == [(242, (25.0,))]
         assert relic.is_relic
         assert relic.relic_info is not None and relic.relic_info.might == 3500
         assert relic.equipment_type == EquipmentType.RELIC

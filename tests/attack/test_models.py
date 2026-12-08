@@ -343,7 +343,7 @@ class TestAttackInfoBlocks:
 
         info = GetAttackInfoResponse.model_validate({"AE": [[66, [30.0], "CI"], "junk", [67]]})
 
-        assert [(e.effect_id, e.values, e.source) for e in info.attacker_effects] == [(66, [30.0], "CI"), (67, [], "")]
+        assert [(e.effect_id, e.values, e.source) for e in info.attacker_effects] == [(66, (30.0,), "CI"), (67, (), "")]
         assert info.attacker_bonuses() == [Bonus(effect_id=66, value=30.0, raw_values=(30.0,))]
 
 

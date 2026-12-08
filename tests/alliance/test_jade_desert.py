@@ -164,7 +164,7 @@ class TestOasisSettlements:
         assert (settlement.x, settlement.y, settlement.level, settlement.remaining) == (50, 60, 2, 48000)
         assert settlement.settlement_id == OasisSettlementId(101) and settlement.cooldown_seconds == 0
         (effect,) = settlement.area_effects
-        assert (effect.effect_id, effect.values, effect.source) == (Effect(1), [10], "x")
+        assert (effect.effect_id, effect.values, effect.source) == (Effect(1), (10,), "x")
 
     def test_missing_keys_read_as_the_client_reads_them(self):
         settlement = OasisSettlementResponse.model_validate({})

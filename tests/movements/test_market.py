@@ -572,7 +572,7 @@ class TestTravelInfo:
         assert info.units.stronghold == {Unit.ELITE_RANKREWARDRANGE: 5}
         assert info.target_area.area is not None
         assert info.target_area.owner is not None and info.target_area.owner.owner_id == 1001
-        assert info.area_effects == [CommanderEffect(effect_id=63, values=[10.0], source="kingdom")]
+        assert info.area_effects == [CommanderEffect(effect_id=63, values=(10.0,), source="kingdom")]
         assert "AE" not in (info.model_extra or {})
 
     def test_the_owner_is_one_record(self):

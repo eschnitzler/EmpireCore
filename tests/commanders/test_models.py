@@ -7,6 +7,7 @@ from empire_core.attack.models.send import CreateAttackResponse
 from empire_core.combat import Bonus, commander_bonuses
 from empire_core.commanders import AlienEquipment
 from empire_core.commanders.models.roster import GetCommandersResponse
+from empire_core.enums import EquipmentSlot, Rareness, WearerType
 from empire_core.gamedata import GameData, Gem
 from empire_core.protocol.models import (
     Castellan,
@@ -23,9 +24,12 @@ class TestEquipment:
         # Shape of a live gli entry: [effect_id, [values]]
         item = Equipment.model_validate([4058749069, 1, 2, 4, 0, [[53, [25.0]]], -1, -1, 0, -1, -1, 0])
 
-        assert [(b.effect_id, b.values) for b in item.bonuses] == [(53, [25.0])]
+        assert [(b.effect_id, b.values) for b in item.bonuses] == [(53, (25.0,))]
         assert item.relic_bonuses == []
         assert not item.is_relic
+        assert (item.slot, item.wearer_type) == (EquipmentSlot.ARMOR, WearerType.COMMANDER)
+        assert (item.rarity_id, item.equipment_type) == (Rareness.LEGENDARY, EquipmentType.GENERATED)
+        assert type(Equipment.model_validate([1, 1, 2, "99"]).rarity_id) is int
 
     def test_the_slotted_gem_is_a_gem_and_no_gem_is_none(self):
         # BasicEquipmentVO.parseEquipFromArray: int(e[10]), a gem unless NO_GEM_ID
@@ -39,7 +43,7 @@ class TestEquipment:
     def test_a_scalar_value_is_wrapped_like_the_client(self):
         item = Equipment.model_validate([1, 1, 2, 4, 0, [[53, 25.0]]])
 
-        assert item.bonuses[0].values == [25.0]
+        assert item.bonuses[0].values == (25.0,)
 
     def test_a_relic_items_bonuses(self):
         # Shape of a live relic entry: [relic_effect_id, power, [values]]
@@ -48,7 +52,7 @@ class TestEquipment:
         assert item.is_relic
         assert item.bonuses == []
         bonus = item.relic_bonuses[0]
-        assert (bonus.relic_effect_id, bonus.power, bonus.values) == (4, 84, [116.2])
+        assert (bonus.relic_effect_id, bonus.power, bonus.values) == (4, 84, (116.2,))
 
     def test_the_relic_check_reads_the_type_through_int(self):
         # CastleEquipmentFactory compares with ==, so "3" is a relic too.
@@ -101,8 +105,8 @@ class TestCommanderEffects:
     def test_effects_are_typed(self):
         commander = Commander.model_validate({"ID": 1, "E": [[110, [40.0], "AB"]], "AE": [[120, [50.0], "RH"]]})
 
-        assert [(e.effect_id, e.values, e.source) for e in commander.effects] == [(110, [40.0], "AB")]
-        assert [(e.effect_id, e.values, e.source) for e in commander.area_effects] == [(120, [50.0], "RH")]
+        assert [(e.effect_id, e.values, e.source) for e in commander.effects] == [(110, (40.0,), "AB")]
+        assert [(e.effect_id, e.values, e.source) for e in commander.area_effects] == [(120, (50.0,), "RH")]
 
     def test_unreadable_effects_are_skipped(self):
         commander = Commander.model_validate({"ID": 1, "E": ["junk", [110, [40.0]], {"x": 1}], "AE": "junk"})
@@ -178,7 +182,7 @@ class TestAlienEquipment:
     def test_a_flat_alien_block_is_all_equipment(self):
         commander = Commander.model_validate({"ID": 1, "EQ": [], "AIE": [[53, [25.0]], [54, [10]]], "GEM": [12, 13]})
 
-        assert [(b.effect_id, b.values) for b in commander.alien_bonuses] == [(53, [25.0]), (54, [10])]
+        assert [(b.effect_id, b.values) for b in commander.alien_bonuses] == [(53, (25.0,)), (54, (10,))]
         assert commander.alien_hero_bonuses == []
         assert commander.alien_gem_ids == (12, 13)
 
@@ -204,7 +208,7 @@ class TestAlienEquipment:
     def test_the_block_is_split_into_hero_and_equipment_bonuses(self):
         block = AlienEquipment.model_validate([[[242, [25.0]]], [[53, [25.0]], [54, 10]]])
         assert [b.effect_id for b in block.hero_bonuses] == [242]
-        assert [(b.effect_id, b.values) for b in block.bonuses] == [(53, [25.0]), (54, [10])]
+        assert [(b.effect_id, b.values) for b in block.bonuses] == [(53, (25.0,)), (54, 10)]
 
     def test_aie_wins_over_tae_even_when_empty(self):
         commander = Commander.model_validate({"ID": 1, "AIE": [], "TAE": [[53, [25.0]]]})
@@ -385,7 +389,7 @@ class TestDriftedEquipmentEntries:
 
         assert [(i.equipment_id, i.slot) for i in items] == [(880, 2)]
         assert "3/4" in caplog.text
-        assert "(slot: Input should be a valid integer" in caplog.text
+        assert "(slot: Value error, 'not-a-slot' is not an id of EquipmentSlot" in caplog.text
 
     def test_a_flank_entry_that_is_not_a_pair_counts_as_no_units(self):
         # A padded or truncated slot must not raise out of the wave check.

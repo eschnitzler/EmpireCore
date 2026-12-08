@@ -26,6 +26,7 @@ from empire_core.gamedata import (
     AllianceBuffId,
     DefaultCommanderDef,
     EffectDef,
+    EquipmentSetId,
     GameData,
     GlobalEffect,
     GlobalEffectDef,
@@ -529,7 +530,8 @@ def item(set_id: int, gem_id: int = -1, slot: int = 1, equipment_type: int = 1) 
 
 class TestEquipmentSetBonuses:
     def test_set_rows_are_grouped_by_set_in_order(self):
-        assert [row.needed_items for row in set_data().equipment_sets[38]] == [2, 3]
+        bonuses = set_data().equipment_sets[EquipmentSetId(38)].bonuses
+        assert [(bonus.equipment_effect_id, bonus.needed_items) for bonus in bonuses] == [(300, 2), (301, 3), (300, 3)]
 
     def test_worn_set_items_reach_each_threshold(self):
         commander = Commander.model_validate({"ID": 1, "EQ": [item(38, slot=1), item(38, slot=2)]})

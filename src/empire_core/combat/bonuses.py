@@ -29,6 +29,7 @@ from empire_core.gamedata import (
     EffectValue,
     EnumOrInt,
     EquipmentEffectValue,
+    EquipmentSetId,
     GameData,
     GlobalEffectDef,
     ToolStats,
@@ -284,8 +285,7 @@ class EffectResolver:
         if bonus.via_relic:
             return self.game_data.resolve_relic_effect(bonus.effect_id)
         if bonus.via_equipment:
-            row = self.game_data.equipment_effects.get(bonus.effect_id)
-            return self.game_data.effects.get(row.effect_id if row is not None else bonus.effect_id)
+            return self.game_data.resolve_equipment_effect(bonus.effect_id)
         return self.game_data.effects.get(bonus.effect_id)
 
     def overrides_cap(self, bonus: Bonus) -> bool:
@@ -754,9 +754,9 @@ def equipment_set_bonuses(items: Iterable[Equipment], *, game_data: GameData | N
 
     Each item whose ``set_id`` is not -1 counts once toward its set, and so does
     each distinct gem slotted in an item whose gem row names a ``set_id`` above
-    0. A relic item's relic gem counts toward no set. Every threshold row of a
-    set (``GameData.equipment_sets``) whose ``needed_items`` the count reaches
-    grants its bonuses, which name equipment effect ids.
+    0. A relic item's relic gem counts toward no set. Each bonus of a set
+    (``GameData.equipment_sets``) whose ``needed_items`` the count reaches
+    applies (``EquipmentSetDef.reached``); the bonuses name equipment effect ids.
 
     Client: ``LordVO.setCounts`` (bundle line 26576) and ``LordVO.getUniqueBoni``
     (bundle lines 26510-26518). ``BasicEquipmentVO.hasSetbonus`` (bundle line
@@ -769,7 +769,7 @@ def equipment_set_bonuses(items: Iterable[Equipment], *, game_data: GameData | N
         items: The items worn, see ``Commander.worn_items``
     """
     game_data = game_data if game_data is not None else GameData.require()
-    counts: dict[int, int] = {}
+    counts: dict[EquipmentSetId, int] = {}
     gems_counted: set[int] = set()
     for item in items:
         if item.has_set:
@@ -781,9 +781,8 @@ def equipment_set_bonuses(items: Iterable[Equipment], *, game_data: GameData | N
     return [
         bonus
         for set_id, count in counts.items()
-        for row in game_data.equipment_sets.get(set_id, [])
-        if row.needed_items <= count
-        for bonus in effect_value_bonuses(row.effects)
+        if (equipment_set := game_data.equipment_sets.get(set_id)) is not None
+        for bonus in effect_value_bonuses(equipment_set.reached(count))
     ]
 
 

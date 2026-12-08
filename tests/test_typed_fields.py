@@ -59,10 +59,8 @@ ALLOWED: dict[str, str] = {
     "events.models.GetEventPointsResponse.max_points": "points, one per score the event keeps; not ids",
     "events.models.GetEventPointsResponse.own_points": "points, one per score the event keeps; not ids",
     "events.models.GetEventPointsResponse.own_ranks": "ranks, one per score the event keeps; not ids",
-    "gamedata.data.GameData.equipment_sets": "keyed by equipment set id: equipment sets have no name for an enum",
     "gamedata.tables.LeagueTypeEventDef.needed_points": "points thresholds; not ids",
     "gamedata.tables.LeagueTypeEventDef.top_x": "ranks the top-rank rewards go to; not ids",
-    "gamedata.data.GameData.relic_effects": "keyed by relic effect id: relic effects have no name for an enum",
     "gamedata.data.GameData.tool_categories": (
         "keyed by toolCategoryID, the row id of the items' toolCategories table, which the client never reads; "
         "a unit names its category by text (BasicUnitVO.toolCategory, bundle line 19343), typed as ToolCategory"
@@ -71,6 +69,8 @@ ALLOWED: dict[str, str] = {
     "gamedata.tables.GeneralRarityDef.upgrade_costs": "shard costs, one per star level; not ids",
     "gamedata.tables.GeneralRarityDef.xp_requirements": "xp totals, one per level; not ids",
     "gamedata.tables.BuildingDef.construction_item_group_ids": "construction item groups have no name",
+    "gamedata.effect_values.EffectIdList[int].ids": "DISABLE_UNITS ids, which the client reads nowhere",
+    "gamedata.effect_values.EffectMap[int].values": "FAME_BOOST_UNIT keys, which the client reads nowhere",
     "gamedata.tables.CitadelLevelDef.scatter_weights": "weights, not ids",
     "gamedata.tables_progress.GeneralSlotDef.ability_group_ids": (
         "ability groups have no table; GameData.general_slot_abilities gives their GeneralAbilityDef rows"
@@ -94,6 +94,7 @@ ALLOWED: dict[str, str] = {
     "gamedata.tables_seasons.DivisionRoundDef.subdivision_sizes": "subdivision sizes, one per division; not ids",
     "gamedata.tables_seasons.DivisionRoundDef.promotes": "alliance counts, one per division; not ids",
     "gamedata.tables_seasons.DivisionRoundDef.demotes": "alliance counts, one per division; not ids",
+    "gamedata.tables_equipment.RelicCategoryDef.needed_ratings": "star ratings, not ids",
 }
 
 
@@ -114,18 +115,9 @@ OPAQUE: dict[str, str] = {
     ),
     "gamedata.collectables.Collectable.value": (
         "an OTHER entry as sent, which the client drops (CollectableHelper.createVO, split.js line 9387); "
-        "deferred: a relic (CollectableItemRelicVO.parseServerObject, split.js line 56802), whose blueprints are in "
-        "relic data the library does not load, and an equipment row sent as a random equipment "
+        "deferred: a relic (CollectableItemRelicVO.parseServerObject, split.js line 56802), whose blueprint "
+        "GameData.relic_blueprints now loads, and an equipment row sent as a random equipment "
         "(CollectableItemEquipmentRarenessVO.parseServerObject, split.js line 133302), read by the commanders models"
-    ),
-    "commanders.models.equipment.EquipmentBonus.values": (
-        "deferred: laid out by the effect type's valueClass (BonusVO.parseFromValueArray, bundle line 32395)"
-    ),
-    "commanders.models.equipment.RelicBonus.values": (
-        "deferred: laid out by the effect type's valueClass (RelicBonusVO.parseRelicFromValueArray, bundle line 233690)"
-    ),
-    "commanders.models.roster.CommanderEffect.values": (
-        "deferred: laid out by the effect type's valueClass (BonusVO.parseFromValueArray, bundle line 32395)"
     ),
     "events.models.EventEntry.entry": (
         "deferred: each event class reads its own entry (CastleSpecialEventData.parseServerEventData, bundle line "
@@ -147,15 +139,11 @@ GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.models.ConstructionItemDef.group_id": "construction item groups have no name",
     "gamedata.models.ConstructionItemDef.rareness_id": "not established that it shares the equipment Rareness ids",
     "gamedata.models.ConstructionItemDef.slot_type_id": "construction item slot types: the client names none",
-    "gamedata.models.EquipmentSetDef.row_id": "a row number, not referenced",
-    "gamedata.models.EquipmentSetDef.set_id": "equipment sets have no name to make an enum of",
-    "gamedata.models.GemDef.set_id": "equipment sets have no name to make an enum of",
     "gamedata.models.GeneralAbilityDef.ability_group_id": "ability groups have no table",
     "gamedata.models.GeneralAbilityDef.ability_trigger_id": "ability triggers: the client names none",
     "gamedata.models.GeneralSkillDef.skill_group_id": "skill groups have no table",
     "gamedata.models.LegendarySkillDef.skill_group_id": "skill groups have no table",
     "gamedata.models.LegendarySkillDef.skill_tree_id": "skill trees have no table",
-    "gamedata.models.RelicEffectDef.relic_effect_id": "relic effects have no name to make an enum of",
     "gamedata.models.SceatSkillDef.skill_group_id": "skill groups have no table",
     "gamedata.models.ToolCategoryDef.tool_category_id": "the row id; categories are typed by name (ToolCategory)",
     "gamedata.models.VipLevelDef.vip_level_id": "a VIP level number",
@@ -165,7 +153,6 @@ GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.tables.BuildingDef.district_type_id": "district types have no table",
     "gamedata.tables.EquipmentGroupDef.pic_id": "a picture, not a row",
     "gamedata.tables.ConstructionItemRecipeDef.blueprint_id": "blueprints have no table; their recipes name them",
-    "gamedata.tables.CraftingRecipeDef.recipe_group_id": "recipe groups have no table",
     "gamedata.tables.DonationSettingDef.item_set_id": "donation item sets group donationItems rows; no table",
     "gamedata.tables.DonationSettingDef.reward_set_id": "donation reward sets group donationRewards rows; no table",
     "gamedata.tables.CraftingRecipeDef.research_group_id": "research groups have no table",
@@ -233,8 +220,11 @@ def _models() -> list[type[BaseModel]]:
 def _fields(check: Callable[[Any], bool]) -> set[str]:
     found = set()
     for model in _models():
+        parametrized = model.__pydantic_generic_metadata__["origin"] is not None
         for name, field in model.model_fields.items():
-            owner = next(c for c in model.__mro__ if name in getattr(c, "__annotations__", {}))
+            owner = (
+                model if parametrized else next(c for c in model.__mro__ if name in getattr(c, "__annotations__", {}))
+            )
             if check(field.annotation):
                 found.add(f"{owner.__module__.removeprefix('empire_core.')}.{owner.__qualname__}.{name}")
     return found
