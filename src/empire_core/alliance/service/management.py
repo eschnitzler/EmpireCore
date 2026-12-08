@@ -122,7 +122,7 @@ class MemberManagementMixin(OwnAllianceMixin):
         return _echoed(response.alliance, "arm")
 
     def _changeable_member(self, player_id: int) -> tuple[int, int]:
-        """Your rank and the member's, when yours may kick or rerank the member; ``-1`` stands for an unreadable rank."""
+        """Your rank and the member's, when yours may kick or rerank the member; ``-1`` for an unreadable rank."""
         alliance_id = self._require_local_alliance_id()
         alliance = self.client.state.get_own_alliance()
         if alliance is None or alliance.alliance_id != alliance_id:
