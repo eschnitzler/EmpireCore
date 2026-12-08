@@ -474,6 +474,9 @@ class TestLootBoxes:
         with pytest.raises(ValueError):
             parse(lootBoxKeyTombolas=[]).loot_box_key_chances(LootBox(1))
 
+    def test_a_box_without_a_name_reads_as_the_client_does(self):
+        assert parse(lootBoxes=[{"lootBoxID": "1"}]).loot_boxes[LootBox(1)].name == "0"
+
     def test_an_unknown_box_raises(self, data):
         with pytest.raises(KeyError):
             data.loot_box_draws(999, MysteryBoxKey.COMMON)

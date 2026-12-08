@@ -571,7 +571,7 @@ class NobilityContestEvent(ScoredEvent):
     """
     The nobility contest, and the base of :class:`WheelOfFortuneEvent`: the Wheels of Fortune keep the same score
     (``LuckyWheelEventVO`` holds a ``LuckyWheelPointEventTypeScoreEventVO``, an
-    ``APointEventTypeScoreEventVO``; bundle lines 59673, 117131).
+    ``APointEventTypeScoreEventVO``; split.js lines 307811, 600222).
 
     Client: ``APointEventTypeScoreEventVO.parseBasicsFromParamObject`` (split.js line 309897)
     """

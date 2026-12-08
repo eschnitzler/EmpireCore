@@ -834,7 +834,7 @@ class LootBoxDef(_Row):
     """
 
     loot_box_id: GameDataId["LootBox"] = Field(validation_alias="lootBoxID", description="The loot box")
-    name: str = Field(default="", description="Internal name, e.g. MysteryBoxBronze")
+    name: str = Field(default="0", description="Internal name, e.g. MysteryBoxBronze")
     loot_box_type_id: GameDataId["LootBoxType"] = Field(
         validation_alias="lootBoxTypeID", default=0, description="Its type"
     )
@@ -869,7 +869,7 @@ class LootBoxDef(_Row):
     @field_validator("name", mode="before")
     @classmethod
     def _text_column(cls, value: object) -> str:
-        return _text(value)
+        return _text(value, "0")
 
 
 class LootBoxTypeDef(_Row):
