@@ -1357,17 +1357,26 @@ class LegendarySkillDef(_Row):
     """
     One level of a Legendary skill, e.g. ``gateReduction``.
 
-    Client: ``CastleLegendSkillVO.parseXML`` (bundle line 48652); ``isMaxLevel`` (bundle line 48717)
+    Client: ``CastleLegendSkillVO.parseXML`` (split.js line 250958), read from ``legendskills`` by
+    ``CastleLegendSkillData.parseXML`` (split.js line 576514)
     """
 
     skill_id: GameDataId["LegendarySkill"] = Field(validation_alias="skillID", description="The Legendary skill")
-    level: int = 0
-    tier: int = 0
-    skill_tree_id: int = Field(validation_alias="skillTreeID", default=0)
-    skill_group_id: int = Field(validation_alias="skillGroupID", default=0)
-    effect_type: str = Field(validation_alias="effectType", default="")
-    total_effect_value: float = Field(validation_alias="totalEffectValue", default=0)
-    total_cost_skill_points: int = Field(validation_alias="totalCostSkillPoints", default=0)
+    level: int = Field(default=0, description="Its level within the skill group")
+    tier: int = Field(default=0, description="The tier of its tree")
+    skill_tree_id: int = Field(validation_alias="skillTreeID", default=-1, description="Its tree; -1 for none")
+    skill_group_id: int = Field(
+        validation_alias="skillGroupID", default=0, description="The skill group in its tier it is a level of"
+    )
+    effect_type: str = Field(validation_alias="effectType", default="", description="The kind of bonus it gives")
+    total_effect_value: float = Field(
+        validation_alias="totalEffectValue", default=0, description="Its total bonus at this level"
+    )
+    total_cost_skill_points: int = Field(
+        validation_alias="totalCostSkillPoints",
+        default=0,
+        description="Skill points it costs in total up to this level",
+    )
     cost_skill_points: int = Field(
         validation_alias="costSkillPoints", default=0, description="Skill points this level costs over the one before"
     )
@@ -1387,6 +1396,24 @@ class LegendarySkillDef(_Row):
     @classmethod
     def _zero_is_none(cls, value: object) -> object:
         return None if js_parse_int(value) == 0 else value
+
+    @field_validator(
+        "level", "tier", "skill_tree_id", "skill_group_id", "total_cost_skill_points", "cost_skill_points",
+        mode="before",
+    )  # fmt: skip
+    @classmethod
+    def _int(cls, value: object, info: ValidationInfo) -> int:
+        return _parse_int_or_default(value, cls.model_fields[str(info.field_name)].default)
+
+    @field_validator("effect_type", mode="before")
+    @classmethod
+    def _effect_type(cls, value: object) -> object:
+        return value or ""
+
+    @field_validator("total_effect_value", mode="before")
+    @classmethod
+    def _total_effect_value(cls, value: object) -> float:
+        return js_parse_float(value if js_truthy(value) else "0")
 
     @model_validator(mode="after")
     def _previous_defaults_to_required(self) -> LegendarySkillDef:

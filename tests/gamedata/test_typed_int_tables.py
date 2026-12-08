@@ -266,6 +266,12 @@ class TestSceatSkillTrees:
         skill = data.sceat_skills[1]
         assert (skill.skill_group_id, skill.level, skill.skill_tree_id, skill.tier) == (0, 0, -1, 0)
 
+    def test_a_legendary_skill_without_a_tree_names_none(self):
+        data = parse(legendskills=[{"skillID": "1"}, {"skillID": "2", "skillTreeID": "", "level": "", "tier": "x"}])
+
+        assert [data.legendary_skills[skill].skill_tree_id for skill in (1, 2)] == [-1, -1]
+        assert (data.legendary_skills[2].level, data.legendary_skills[2].tier) == (0, 0)
+
     def test_a_tier_names_its_tree(self):
         data = parse(sceatSkillTiers=[{"tierID": "1", "skillTreeID": "4", "tier": "1"}])
 
