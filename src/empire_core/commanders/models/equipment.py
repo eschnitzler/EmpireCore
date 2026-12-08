@@ -37,7 +37,7 @@ from empire_core.gamedata import (
     read_effect_value,
 )
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, enum_or_none, read_or_none, readable_list
-from empire_core.protocol.js import ClientInt, ClientIntOf, js_int, js_string
+from empire_core.protocol.js import ClientInt, ClientIntOf, js_int, js_string, js_whole_number
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Effect, EquipmentEffect, Gem
@@ -254,6 +254,13 @@ class Equipment(BasePayload):
         if not isinstance(value, (list, dict)):
             return None
         return read_or_none(handler, value)
+
+    @field_validator("slot", "wearer_type", mode="before")
+    @classmethod
+    def _whole_number(cls, value: Any) -> Any:
+        # parseEquipFromArray keeps e[1] and e[2] as sent; 3.0 is the number 3
+        whole = js_whole_number(value) if isinstance(value, float) else None
+        return value if whole is None else whole
 
     @field_validator("gem_id", mode="before")
     @classmethod

@@ -28,6 +28,10 @@ class TestWearerType:
         assert Equipment().wearer_type == WearerType.UNDEFINED == -1
         assert Equipment.model_validate(HERO_ROW).wearer_type == WearerType.COMMANDER
 
+    def test_a_whole_number_slot_or_wearer_reads_as_its_id(self):
+        item = Equipment.model_validate([1, 3.0, 1.0, 2, "pic", [], 77, 38, 0, 0, -1, 0])
+        assert (item.slot, item.wearer_type) == (EquipmentSlot.HELMET, WearerType.CASTELLAN)
+
 
 class TestGetEquipmentInventory:
     def test_request_is_empty(self):
