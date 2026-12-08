@@ -2922,13 +2922,17 @@ class GameData(EmpireModel):
 
     def collector_event_reward_steps(self, option_id: CollectorEventOptionId) -> tuple[CollectorEventRewardDef, ...]:
         """
-        A collector event run's reward steps, fewest currency first; none for a run the data lacks.
+        A collector event run's reward steps, fewest currency first.
+
+        Raises:
+            KeyError: The data lacks the run, where the client throws
 
         Client: ``CastleCollectorEventData`` (split.js line 668603), ``CollectEventInfoVO.addCollectEventRewardVO``
-        (split.js line 668914)
+        (split.js line 668914); ``CastleCollectorEventRewardDialog.eventSuffix`` (split.js line 481319) reads an
+        unknown run's undefined
         """
         if option_id not in self.collector_event_options:
-            return ()
+            raise KeyError(option_id)
         steps = [row for row in self.collector_event_rewards if row.option_id == option_id]
         return tuple(sorted(steps, key=lambda row: row.min_currency_amount))
 

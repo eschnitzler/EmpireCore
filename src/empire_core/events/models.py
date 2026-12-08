@@ -1172,15 +1172,17 @@ class ImperialPatronageEvent(SpecialEvent):
     ) -> tuple[DonationRewardDef, ...]:
         """
         The rewards a point type's points reach, as the donation dialog lists them; none before the event named its
-        settings, or for settings the game data lacks.
+        settings.
+
+        Raises:
+            KeyError: The game data lacks the settings the event names, where the client throws
 
         Client: ``DonationEventDialogDonate.allRewards`` (split.js line 593080)
         """
-        data = _game_data(game_data)
-        setting = None if self.setting_id is None else data.donation_settings.get(self.setting_id)
-        if setting is None:
+        if self.setting_id is None:
             return ()
-        return data.donation_reward_steps(setting.reward_set_id, donation_type_id)
+        data = _game_data(game_data)
+        return data.donation_reward_steps(data.donation_settings[self.setting_id].reward_set_id, donation_type_id)
 
 
 class KingdomsLeagueEvent(SpecialEvent):

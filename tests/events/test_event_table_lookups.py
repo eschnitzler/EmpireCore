@@ -61,11 +61,16 @@ class TestImperialPatronage:
         steps = found.reward_steps(DonationTypeId(1), game_data=DATA)
         assert [step.donation_reward_id for step in steps] == list(range(21, 31))
 
-    @pytest.mark.parametrize("entry", [{}, {"DSI": 99}])
-    def test_without_settings_there_are_no_steps(self, entry):
-        found = event(int(Event.IMPERIAL_PATRONAGE), entry)
+    def test_without_settings_there_are_no_steps(self):
+        found = event(int(Event.IMPERIAL_PATRONAGE), {})
         assert isinstance(found, ImperialPatronageEvent)
         assert found.reward_steps(DonationTypeId(1), game_data=DATA) == ()
+
+    def test_settings_the_data_lacks_raise(self):
+        found = event(int(Event.IMPERIAL_PATRONAGE), {"DSI": 99})
+        assert isinstance(found, ImperialPatronageEvent)
+        with pytest.raises(KeyError):
+            found.reward_steps(DonationTypeId(1), game_data=DATA)
 
 
 class TestPointEvents:

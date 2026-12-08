@@ -212,11 +212,12 @@ class TestCollectorEvent:
         steps = data.collector_event_reward_steps(CollectorEventOptionId(1))
         assert [(step.reward_row_id, step.min_currency_amount) for step in steps] == [(1, 10), (1, 20), (0, 30)]
 
-    def test_steps_of_a_missing_run_are_none(self):
+    def test_steps_of_a_missing_run_raise(self):
         data = parse(
             collectorEventOptions=[], collectorEventRewards=[{"collectorEventRewardsID": "1", "eventOptionID": "1"}]
         )
-        assert data.collector_event_reward_steps(CollectorEventOptionId(1)) == ()
+        with pytest.raises(KeyError):
+            data.collector_event_reward_steps(CollectorEventOptionId(1))
 
 
 class TestDonations:
