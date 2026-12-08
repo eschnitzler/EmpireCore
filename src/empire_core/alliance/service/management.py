@@ -78,9 +78,9 @@ class MemberManagementMixin(OwnAllianceMixin):
 
         Raises:
             NotInAllianceError: You are in no alliance (nothing is sent), or the server answered ``ALLI_NOT_FOUND``
-            ValueError: Your alliance's members have not arrived, or ``player_id`` is none of them (nothing is sent)
-            CommandError: ``ALLI_NO_RIGHTS`` when your rank may not change the member's (nothing is sent),
-                or the server refused
+            ValueError: Your alliance's members have not arrived, ``player_id`` is none of them, or your rank
+                may not change the member's (nothing is sent)
+            CommandError: The server refused
             GameDataNotLoadedError: The game data cannot be loaded
             PacketError: The reply carries no alliance
             EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
@@ -91,7 +91,7 @@ class MemberManagementMixin(OwnAllianceMixin):
         ``AKMCommand.executeCommand`` (bundle line 121513) reads the reply's ``ain``
         """
         with self._own_alliance():
-            self._reranked_member(KickMemberRequest.command, player_id)
+            self._reranked_member(player_id)
             response = self.request(KickMemberRequest(player_id=player_id), KickMemberResponse, timeout=timeout)
         return _echoed(response.alliance, "akm")
 
@@ -112,9 +112,9 @@ class MemberManagementMixin(OwnAllianceMixin):
 
         Raises:
             NotInAllianceError: You are in no alliance (nothing is sent), or the server answered ``ALLI_NOT_FOUND``
-            ValueError: Your alliance's members have not arrived, or ``player_id`` is none of them (nothing is sent)
-            CommandError: ``ALLI_NO_RIGHTS`` when your rank may not change the member's or give ``rank``
-                (nothing is sent), or the server refused
+            ValueError: Your alliance's members have not arrived, ``player_id`` is none of them, or your rank
+                may not change the member's or give ``rank`` (nothing is sent)
+            CommandError: The server refused
             GameDataNotLoadedError: The game data cannot be loaded
             PacketError: The reply carries no alliance
             EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
@@ -128,7 +128,7 @@ class MemberManagementMixin(OwnAllianceMixin):
         request = RerankMemberRequest(player_id=player_id, rank=rank)
         try:
             with self._own_alliance():
-                own_rank, member_rank = self._reranked_member(request.command, player_id)
+                own_rank, member_rank = self._reranked_member(player_id)
                 if rank == member_rank:
                     return None
                 if rank == AllianceRank.LEADER:
@@ -136,7 +136,7 @@ class MemberManagementMixin(OwnAllianceMixin):
                 else:
                     allowed = rank in _inferior_ranks(self._require_game_data(), own_rank)
                 if not allowed:
-                    raise CommandError(request.command, GGEError.ALLI_NO_RIGHTS)
+                    raise ValueError(f"your alliance rank may not give rank {rank!r}")
                 response = self.request(request, RerankMemberResponse, timeout=timeout)
         except CommandError as e:
             if e.error is GGEError.NO_CHANGE:
@@ -144,7 +144,7 @@ class MemberManagementMixin(OwnAllianceMixin):
             raise
         return _echoed(response.alliance, "arm")
 
-    def _reranked_member(self, command: str, player_id: int) -> tuple[int, int]:
+    def _reranked_member(self, player_id: int) -> tuple[int, int]:
         """Your rank and the member's, when yours may change the member's; ``-1`` stands for an unreadable rank."""
         alliance_id = self._require_local_alliance_id()
         alliance = self.client.state.get_own_alliance()
@@ -156,8 +156,10 @@ class MemberManagementMixin(OwnAllianceMixin):
         player = self.client.state.get_local_player()
         own_rank = player.alliance.rank if player.alliance is not None and player.alliance.rank is not None else -1
         member_rank = member.alliance_rank if member.alliance_rank is not None else -1
-        if player_id == player.id or not self._require_game_data().alliance_rank_may_rerank(own_rank, member_rank):
-            raise CommandError(command, GGEError.ALLI_NO_RIGHTS)
+        if player_id == player.id:
+            raise ValueError("you may not kick or rerank yourself")
+        if not self._require_game_data().alliance_rank_may_rerank(own_rank, member_rank):
+            raise ValueError(f"your alliance rank may not change player {player_id}'s")
         return own_rank, member_rank
 
     def found(

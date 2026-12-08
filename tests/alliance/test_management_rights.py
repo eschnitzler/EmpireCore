@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from empire_core.enums import AllianceRank, GGEError
-from empire_core.exceptions import CommandError
+from empire_core.enums import AllianceRank
 from tests.alliance.test_service import GOLDEN_AIN, manager_client
 from tests.service_helpers import conn, xt_packet
 
@@ -34,13 +33,12 @@ def echoing(command: str, *, own_rank: int, own_id: int = 7001):
     ],
 )
 def test_a_member_your_rank_may_not_change_is_refused_unsent(call, own_rank, own_id, member_id):
-    command, send = call
+    _, send = call
     client = manager_client(own_rank=own_rank, own_id=own_id)
 
-    with pytest.raises(CommandError) as raised:
+    with pytest.raises(ValueError, match="yourself" if own_id == member_id else "may not change player"):
         send(client.alliance, member_id)
 
-    assert (raised.value.command, raised.value.error) == (command, GGEError.ALLI_NO_RIGHTS)
     assert conn(client).requested == []
 
 
@@ -77,9 +75,8 @@ def test_the_new_rank_is_one_your_rank_gives(own_rank, member_id, rank, sent):
         client.alliance.set_rank(member_id, rank)
         assert conn(client).request_payloads == [("arm", {"PID": member_id, "R": int(rank)})]
     else:
-        with pytest.raises(CommandError) as raised:
+        with pytest.raises(ValueError, match="may not give rank"):
             client.alliance.set_rank(member_id, rank)
-        assert raised.value.error is GGEError.ALLI_NO_RIGHTS
         assert conn(client).requested == []
 
 
@@ -91,7 +88,7 @@ def test_only_the_leader_hands_over_the_leadership(own_rank, sent):
         client.alliance.set_rank(7003, AllianceRank.LEADER)
         assert conn(client).request_payloads == [("arm", {"PID": 7003, "R": 0})]
     else:
-        with pytest.raises(CommandError):
+        with pytest.raises(ValueError, match="may not give rank"):
             client.alliance.set_rank(7003, AllianceRank.LEADER)
         assert conn(client).requested == []
 
@@ -109,7 +106,7 @@ def test_an_unreadable_member_rank_may_not_be_changed():
     client = manager_client()
     client.state.update_from_packet("ain", {"A": {**GOLDEN_AIN["A"], "M": members}})
 
-    with pytest.raises(CommandError):
+    with pytest.raises(ValueError, match="may not change player"):
         client.alliance.kick_member(7004)
     assert conn(client).requested == []
 
@@ -121,7 +118,7 @@ def test_an_unreadable_own_rank_is_the_clients_minus_one():
     assert conn(client).request_payloads == [("akm", {"PID": 7002})]
 
     client = manager_client(own_rank=-1)
-    with pytest.raises(CommandError):
+    with pytest.raises(ValueError, match="may not give rank"):
         client.alliance.set_rank(7003, AllianceRank.LEADER)
     assert conn(client).requested == []
 
