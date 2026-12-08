@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from empire_core.attack import AlienRerollCountsResponse, HiddenAlienCampsResponse
+from empire_core.client.client import EmpireClient
 from empire_core.enums import CollectableKind
 from empire_core.exceptions import CommandError
-from empire_core.gamedata import Currency
+from empire_core.gamedata import Currency, GameData
 from empire_core.protocol.base import parse_response
 from empire_core.state.manager import GameState
 from tests.service_helpers import conn, logged_in_state, make_client, xt_packet
@@ -21,9 +25,23 @@ def alien_state() -> GameState:
     return state
 
 
+REROLL_COSTS = json.loads((Path(__file__).parents[1] / "data" / "currency_tables.json").read_text())["rerollCosts"]
+"""The reroll prices of the items file: 20 alien camp rows, from 1200 rubies up."""
+
+
+def reroll_client(*rce: dict) -> EmpireClient:
+    """A client with the reroll prices, after the ``rce`` pushes."""
+    state = logged_in_state()
+    for counts in rce:
+        state.update_from_packet("rce", counts)
+    client = make_client(state=state)
+    client.game_data = GameData.parse("test", {"rerollCosts": REROLL_COSTS})
+    return client
+
+
 class TestReroll:
     def test_rubies_need_consent(self):
-        client = make_client()
+        client = reroll_client()
         with pytest.raises(ValueError, match="rubies"):
             client.attack.reroll_alien_camp(10, 20)
         client.attack.reroll_alien_camp(10, 20, spend_rubies=True)
@@ -56,6 +74,34 @@ class TestReroll:
         client = make_client({"rae": xt_packet("rae", error_code=1)})
         with pytest.raises(CommandError):
             client.attack.reroll_alien_camp(1, 2, spend_rubies=True)
+
+    @pytest.mark.parametrize(
+        ("rce", "price"),
+        # getCostHard: the row at position RCHC, counted from 0 before any rce
+        [((), 1200), (({"RCSC": 7},), 1200), (({"RCHC": 1},), 1210), (({"RCHC": 19},), 3968120)],
+    )
+    def test_the_refusal_names_the_price_the_client_shows(self, rce, price):
+        client = reroll_client(*rce)
+
+        with pytest.raises(ValueError, match=f"costs {price} rubies"):
+            client.attack.reroll_alien_camp(10, 20)
+        assert conn(client).requested == []
+
+    def test_past_the_last_price_the_client_has_none(self):
+        # hardCountIndex is min(RCHC, rows), one past the last row, where getCostHard throws
+        client = reroll_client({"RCHC": 20})
+
+        with pytest.raises(ValueError, match="no alien camp reroll price"):
+            client.attack.reroll_alien_camp(10, 20)
+        assert conn(client).requested == []
+
+    def test_a_price_row_without_rubies_is_not_quoted(self):
+        client = reroll_client()
+        client.game_data = GameData.parse("test", {"rerollCosts": [{"id": "1", "type": "alien", "rerollCount": "1"}]})
+
+        with pytest.raises(ValueError, match="an alien camp reroll costs rubies"):
+            client.attack.reroll_alien_camp(10, 20)
+        assert conn(client).requested == []
 
 
 class TestHiddenCamps:

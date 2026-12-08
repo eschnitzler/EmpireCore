@@ -226,10 +226,11 @@ class TestUpdatedAttacks:
     def test_each_change_of_arrival_fires_once(self, state):
         login(state)
         updates = self.watch(state)
-        state.update_from_packet("gam", self.wrapper(172))
-        state.update_from_packet("gam", self.wrapper(172, extra={"TT": 300}))
-        state.update_from_packet("gam", self.wrapper(172, extra={"TT": 300}))
-        state.update_from_packet("gam", self.wrapper(172, extra={"TT": 100}))
+        with later(0):
+            state.update_from_packet("gam", self.wrapper(172))
+            state.update_from_packet("gam", self.wrapper(172, extra={"TT": 300}))
+            state.update_from_packet("gam", self.wrapper(172, extra={"TT": 300}))
+            state.update_from_packet("gam", self.wrapper(172, extra={"TT": 100}))
         self.settle(state)
         assert [round(old.estimated_arrival - new.estimated_arrival) for old, new in updates] == [300, 200]
 

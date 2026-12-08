@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -18,8 +20,10 @@ from empire_core.exceptions import (
     StateNotLoadedError,
     UnknownCastleError,
 )
+from empire_core.gamedata import GameData
 from empire_core.protocol.models import AllianceChatMessageResponse, AllianceMember, HelpType
 from empire_core.state.manager import GameState
+from empire_core.state.models import Player
 from tests.alliance.test_pushes import alliance_state
 from tests.service_helpers import StubPlayer, StubState, conn, make_client, request_payload, xt_packet
 
@@ -82,6 +86,38 @@ GOLDEN_AIN: dict[str, Any] = {
 def member_client(script: dict[str, Any] | None = None, **kwargs: Any) -> EmpireClient:
     """A client whose player is in alliance 301, as GOLDEN_AIN describes it."""
     return make_client(script, state=StubState(local_player=StubPlayer(alliance_id=301)), **kwargs)
+
+
+ALLIANCE_ITEMS = json.loads((Path(__file__).parents[1] / "data" / "items_v790.06_alliance.json").read_text())
+RANK_ITEMS = {table: ALLIANCE_ITEMS[table] for table in ("allianceranks", "alliancerankrights")}
+MANAGED_COMMANDS = ("akm", "arm")
+
+
+def with_rank(player_id: int, rank: int | str) -> dict[str, Any]:
+    """GOLDEN_AIN with member ``player_id`` at ``rank``."""
+    members = [{**member, "AR": rank} if member["OID"] == player_id else member for member in GOLDEN_AIN["A"]["M"]]
+    return {"A": {**GOLDEN_AIN["A"], "M": members}}
+
+
+def manager_client(
+    script: dict[str, Any] | None = None,
+    *,
+    own_rank: int = AllianceRank.LEADER,
+    own_id: int = 7001,
+    members: bool = True,
+) -> EmpireClient:
+    """
+    A client of GOLDEN_AIN's member ``own_id`` at ``own_rank`` in both gal and ain, with the alliance rank tables of
+    items 790.06; without ``members`` the alliance's ain has not arrived.
+    """
+    state = GameState()
+    state.local_player = Player(PID=own_id, PN="Me")
+    state.update_from_packet("gal", {"AID": 301, "R": own_rank})
+    if members:
+        state.update_from_packet("ain", with_rank(own_id, own_rank))
+    client = make_client(script, state=state)
+    client.game_data = GameData.parse("test", RANK_ITEMS)
+    return client
 
 
 class TestAllianceMembers:
@@ -261,9 +297,11 @@ class TestOwnAllianceCalls:
     def test_the_servers_alliance_not_found_is_not_in_alliance(self, call):
         # A stale AID: the live server answered all with ALLI_NOT_FOUND outside an alliance
         command, send = call
-        client = member_client(
-            {command: xt_packet(command, error_code=GGEError.ALLI_NOT_FOUND)}, castles=[(12345, Kingdom.GREEN)]
-        )
+        script = {command: xt_packet(command, error_code=GGEError.ALLI_NOT_FOUND)}
+        if command in MANAGED_COMMANDS:
+            client = manager_client(script)
+        else:
+            client = member_client(script, castles=[(12345, Kingdom.GREEN)])
 
         with pytest.raises(NotInAllianceError) as raised:
             send(client.alliance)
@@ -272,7 +310,8 @@ class TestOwnAllianceCalls:
 
     @pytest.mark.parametrize("command", ["akm", "arm", "ard"])
     def test_an_echo_without_its_alliance_is_malformed(self, command):
-        client = member_client({command: xt_packet(command, {})})
+        script = {command: xt_packet(command, {})}
+        client = manager_client(script) if command in MANAGED_COMMANDS else member_client(script)
         send = {"akm": "kick_member", "arm": "set_rank", "ard": "refuse_diplomacy"}[command]
 
         with pytest.raises(PacketError, match="carries no alliance"):
@@ -612,7 +651,7 @@ class TestAllianceMemberManagement:
     """Payloads as the C2SAlliance*VO constructors build them (bundle lines 70354-70364, 42819, 70138, 70244, 69639)."""
 
     def test_kick_member(self):
-        client = member_client({"akm": xt_packet("akm", {"ain": GOLDEN_AIN})})
+        client = manager_client({"akm": xt_packet("akm", {"ain": GOLDEN_AIN})})
 
         alliance = client.alliance.kick_member(7003)
 
@@ -620,7 +659,7 @@ class TestAllianceMemberManagement:
         assert alliance is not None and alliance.alliance_id == 301
 
     def test_set_rank(self):
-        client = member_client({"arm": xt_packet("arm", {"ain": GOLDEN_AIN})})
+        client = manager_client({"arm": xt_packet("arm", {"ain": GOLDEN_AIN})})
 
         alliance = client.alliance.set_rank(7002, AllianceRank.GENERAL)
 
@@ -630,11 +669,11 @@ class TestAllianceMemberManagement:
         assert alliance is not None
 
     def test_an_unchanged_rank_is_not_an_error(self):
-        client = member_client({"arm": xt_packet("arm", error_code=GGEError.NO_CHANGE)})
+        client = manager_client({"arm": xt_packet("arm", error_code=GGEError.NO_CHANGE)})
         assert client.alliance.set_rank(7002, AllianceRank.GENERAL) is None
 
     def test_other_rank_errors_raise(self):
-        client = member_client({"arm": xt_packet("arm", error_code=110)})
+        client = manager_client({"arm": xt_packet("arm", error_code=110)})
         with pytest.raises(CommandError):
             client.alliance.set_rank(7002, AllianceRank.GENERAL)
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Literal
 
-from empire_core.enums import GGEError
+from empire_core.enums import GGEError, MessageType
 from empire_core.exceptions import CommandError, MessageUnavailableError
 from empire_core.messages.models import (
     MAX_SUBJECT_LENGTH,
@@ -192,13 +192,22 @@ class MessagesService(BaseService):
         text of at most 1300 with at least 3 that are not whitespace
         (``ClientConstMessage.isValidText``, bundle line 44214). The receiver's
         name field takes 15 characters, more on special and crossplay servers,
-        so its length is left to the server.
+        so its length is left to the server. The day's player messages must not
+        have used up their limit (:attr:`sent_today`, ``GameData.message_restriction``).
 
         Raises:
-            ValueError: the receiver is empty, or the subject or text breaks a limit
+            ValueError: the receiver is empty, the subject or text breaks a limit, or today's
+                player messages reached their daily limit
+            GameDataNotLoadedError: The game data cannot be loaded
             CommandError: the server refused the message, e.g. error 68 (no such receiver),
                 69 (the receiver ignores you) or 70 (a bad word)
             EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
+
+        Client: the inbox, reply and player info buttons that open ``CastleNewMessageDialog`` stay disabled
+        while ``currentPlayerAmount >= dailyLimit`` of the ``MESSAGE_TYPE_USER_OUT`` restriction
+        (``ACastleBaseInboxMessageList.updateRestrictions``, split.js line 163298;
+        ``CastlePlayerInfoDialog.updateMessageRestrictions``, split.js line 21762), its amount 0 until an
+        ``mcd`` lists it (``MessageRestrictionVO``, split.js line 692288)
         """
         if not receiver_name:
             raise ValueError("a message needs a receiver")
@@ -208,6 +217,9 @@ class MessagesService(BaseService):
             raise ValueError(f"a text takes at most {MAX_TEXT_LENGTH} characters")
         if len(_WHITESPACE.sub("", text)) < MIN_TEXT_LENGTH:
             raise ValueError(f"a text needs at least {MIN_TEXT_LENGTH} characters that are not whitespace")
+        restriction = self._require_game_data().message_restriction(MessageType.USER_OUT)
+        if restriction is not None and (self.sent_today or MessagesSentToday()).limit_reached(restriction):
+            raise ValueError(f"today's {restriction.daily_limit} player messages are sent")
         self.request(SendMessageRequest.create(receiver_name, subject, text), SendMessageResponse, timeout=timeout)
 
     def get_battle_report(

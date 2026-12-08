@@ -201,16 +201,29 @@ class CampsMixin(ServiceMixin):
             timeout: Timeout in seconds
 
         Raises:
-            ValueError: Rubies pay and ``spend_rubies`` is False, or no running alien invasion
+            ValueError: Rubies pay and ``spend_rubies`` is False, which names the price the client shows
+                (:attr:`alien_reroll_counts`, ``GameData.alien_reroll_cost``), or no running alien invasion
                 takes ``currency``
+            GameDataNotLoadedError: Rubies pay without ``spend_rubies`` and the game data cannot be loaded
             CommandError / EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
 
         Client: ``CastleRerollAlienDialog.onSendReroll`` (bundle line 109749) with ``"C2"`` or one of the
-        event's ``rerollCurrencyKeys`` (bundle line 109770); ``RAECommand`` (bundle line 127100)
+        event's ``rerollCurrencyKeys`` (bundle line 109770); ``RAECommand`` (bundle line 127100); the ruby
+        price is ``CastleAlienRerollData.getCostHard`` (split.js line 666833), by rerolls counted from 0
+        (split.js line 666804)
         """
         key = currency.server_key if isinstance(currency, CollectableKind) else currency.value
         if key == CollectableKind.RUBIES.server_key:
-            self._require_spend_rubies(spend_rubies, "an alien camp reroll paid with rubies costs rubies")
+            if not spend_rubies:
+                counts = self.alien_reroll_counts
+                rerolls = counts.ruby_rerolls if counts is not None and counts.ruby_rerolls is not None else 0
+                price = self._require_game_data().alien_reroll_cost(rerolls, rubies=True).cost_rubies
+                self._require_spend_rubies(
+                    spend_rubies,
+                    f"this alien camp reroll costs {price} rubies"
+                    if price > 0
+                    else "an alien camp reroll costs rubies",
+                )
         else:
             offered = {
                 offered_key

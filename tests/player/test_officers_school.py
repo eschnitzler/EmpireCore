@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+from typing import Any
+
 import pytest
 
+from empire_core.client.client import EmpireClient
 from empire_core.enums import Hero
 from empire_core.exceptions import CommandError
-from empire_core.gamedata import CurrencyId
+from empire_core.gamedata import CurrencyId, GameData
 from empire_core.player import (
     HeroDecisionResponse,
     OfficerBonus,
@@ -30,6 +35,19 @@ GTP = {
     "RCHC": 0,
     "CT": 7,
 }
+
+
+CURRENCY_ITEMS = json.loads((Path(__file__).parents[1] / "data" / "currency_tables.json").read_text())
+"""The reroll prices of the items file: training program rerolls 350 rubies, prolongs 1300 to 3000."""
+
+
+def school_client(gtp: dict[str, Any] | None = None) -> EmpireClient:
+    """A client with the reroll prices, after ``gtp`` when one is given."""
+    client = make_client(state=GameState())
+    client.game_data = GameData.parse("test", {table: CURRENCY_ITEMS[table] for table in ("rerollCosts", "currencies")})
+    if gtp is not None:
+        client._on_packet(xt_packet("gtp", gtp))
+    return client
 
 
 class TestTrainingPrograms:
@@ -97,13 +115,32 @@ class TestActivate:
 
 class TestProlong:
     def test_needs_consent(self):
-        client = make_client()
+        client = school_client()
         with pytest.raises(ValueError, match="spend_rubies"):
             client.player.prolong_training_program()
         assert conn(client).request_payloads == []
 
+    @pytest.mark.parametrize(
+        ("prolonged", "price"),
+        # getC2ProlongCosts: prolong PC + 1, the row of the highest count past the last
+        [(0, 1300), (1, 1500), (4, 3000), (9, 3000)],
+    )
+    def test_the_refusal_names_the_price_the_client_shows(self, prolonged, price):
+        client = school_client({**GTP, "PC": prolonged})
+        with pytest.raises(ValueError, match=f"costs {price} rubies"):
+            client.player.prolong_training_program()
+        assert conn(client).request_payloads == []
+
+    def test_a_price_row_without_rubies_is_not_quoted(self):
+        client = school_client({**GTP, "PC": 0})
+        client.game_data = GameData.parse(
+            "test", {"rerollCosts": [{"id": "41", "type": "prolongTraining", "rerollCount": "1"}]}
+        )
+        with pytest.raises(ValueError, match="prolonging a training program costs rubies"):
+            client.player.prolong_training_program()
+
     def test_sends_an_empty_ptp(self):
-        client = make_client()
+        client = school_client()
         client.player.prolong_training_program(spend_rubies=True)
         assert conn(client).request_payloads == [("ptp", {})]
 
@@ -114,23 +151,48 @@ class TestReroll:
         assert request.to_payload() == {"P": 1, "LS": [2]}
 
     def test_the_event_currency_reroll_needs_no_consent(self):
-        client = make_client()
+        client = school_client()
         client.player.reroll_training_programs([1, 3])
         assert conn(client).request_payloads == [("rtp", {"P": 0, "LS": [1, 3]})]
 
     def test_the_premium_reroll_needs_consent(self):
-        client = make_client()
+        client = school_client()
         with pytest.raises(ValueError, match="spend_rubies"):
             client.player.reroll_training_programs(premium=True)
         assert conn(client).request_payloads == []
 
+    @pytest.mark.parametrize("ruby_rerolls", [0, 5, 12])
+    def test_the_refusal_names_the_premium_price(self, ruby_rerolls):
+        # hardRerollCosts: ruby reroll RCHC + 1; every officers' school row costs 350 rubies
+        client = school_client({**GTP, "RCHC": ruby_rerolls})
+        with pytest.raises(ValueError, match="costs 350 rubies"):
+            client.player.reroll_training_programs(premium=True)
+        assert conn(client).request_payloads == []
+
+    @pytest.mark.parametrize(("ruby_rerolls", "price"), [(0, 100), (1, 200), (5, 300)])
+    def test_the_premium_price_follows_the_ruby_reroll_count(self, ruby_rerolls, price):
+        # getRerollCostsByTypeAndCount(OFFICERS_SCHOOL, RCHC + 1): the row of the highest count past the last
+        client = school_client({**GTP, "RCHC": ruby_rerolls})
+        client.game_data = GameData.parse(
+            "test",
+            {
+                "rerollCosts": [
+                    {"id": str(20 + count), "type": "officersSchool", "rerollCount": str(count), "c2Cost": str(cost)}
+                    for count, cost in ((1, 100), (2, 200), (3, 300))
+                ]
+            },
+        )
+        with pytest.raises(ValueError, match=f"costs {price} rubies"):
+            client.player.reroll_training_programs(premium=True)
+        assert conn(client).request_payloads == []
+
     def test_consent_alone_sends_no_premium_reroll(self):
-        client = make_client()
+        client = school_client()
         client.player.reroll_training_programs(spend_rubies=True)
         assert conn(client).request_payloads == [("rtp", {"P": 0, "LS": []})]
 
     def test_the_premium_reroll_with_consent(self):
-        client = make_client()
+        client = school_client()
         client.player.reroll_training_programs(premium=True, spend_rubies=True)
         assert conn(client).request_payloads == [("rtp", {"P": 1, "LS": []})]
 

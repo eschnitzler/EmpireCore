@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+from typing import Any
+
 import pytest
 
-from empire_core.exceptions import CommandError, MessageUnavailableError
+from empire_core.client.client import EmpireClient
+from empire_core.exceptions import CommandError, GameDataNotLoadedError, MessageUnavailableError
+from empire_core.gamedata import GameData
 from empire_core.messages import ServerMessage
 from empire_core.messages.models import DeleteMessagesResponse
 from empire_core.protocol.base import parse_response
@@ -13,6 +19,19 @@ from tests.messages.battle_log_payloads import BLD, BLM, BLS, LOG_ID, MAILBOX_RO
 from tests.service_helpers import conn, make_client, request_payload, xt_packet
 
 ROW = [501, 1, "Hello", "Sender", 4242, 30, 0, 0, 0]
+
+RESTRICTIONS = json.loads((Path(__file__).parents[1] / "data" / "currency_tables.json").read_text())[
+    "messageRestrictions"
+]
+"""The message restrictions of the items file: 75 player messages (type 2) a day."""
+
+
+def writer_client(
+    script: dict[str, Any] | None = None, restrictions: list[dict[str, Any]] = RESTRICTIONS
+) -> EmpireClient:
+    client = make_client(script, state=GameState())
+    client.game_data = GameData.parse("test", {"messageRestrictions": restrictions})
+    return client
 
 
 class TestServerMessage:
@@ -159,7 +178,7 @@ class TestMail:
         assert DeleteMessagesResponse.model_validate({"MID": mid}).message_ids == ids
 
     def test_send_encodes_subject_and_text_but_not_the_receiver(self):
-        client = make_client()
+        client = writer_client()
 
         client.messages.send_message("Receiver", "Hi 100%", 'Say "go"\nnow')
 
@@ -184,9 +203,54 @@ class TestMail:
         assert conn(client).request_payloads == []
 
     def test_a_refused_message_raises(self):
-        client = make_client({"sms": xt_packet("sms", error_code=68)})
+        client = writer_client({"sms": xt_packet("sms", error_code=68)})
         with pytest.raises(CommandError):
             client.messages.send_message("Nobody", "s", "hello")
+
+    @pytest.mark.parametrize(("sent", "refused"), [(74, False), (75, True), (80, True)])
+    def test_the_daily_limit_of_player_messages_is_checked_first(self, sent, refused):
+        client = writer_client()
+        client._on_packet(xt_packet("mcd", {"MTC": [[2, sent], [22, 400]]}))
+
+        if refused:
+            with pytest.raises(ValueError, match="today's 75 player messages"):
+                client.messages.send_message("Receiver", "s", "hello")
+            assert conn(client).requested == []
+        else:
+            client.messages.send_message("Receiver", "s", "hello")
+            assert [command for command, _ in conn(client).request_payloads] == ["sms"]
+
+    def test_before_any_mcd_none_are_counted_sent(self):
+        client = writer_client()
+        client.messages.send_message("Receiver", "s", "hello")
+        assert len(conn(client).request_payloads) == 1
+
+    @pytest.mark.parametrize(
+        ("restriction", "sent"),
+        [
+            # parseInt("") of a missing limit is NaN, which no amount reaches
+            ({"messageRestrictionID": "1", "messageType": "2"}, True),
+            # a limit of 0 is reached before the first message
+            ({"messageRestrictionID": "1", "messageType": "2", "dailyLimitPerPlayer": "0"}, False),
+            # another type's limit does not count
+            ({"messageRestrictionID": "1", "messageType": "22", "dailyLimitPerPlayer": "0"}, True),
+        ],
+    )
+    def test_the_restriction_row_decides(self, restriction, sent):
+        client = writer_client(restrictions=[restriction])
+
+        if sent:
+            client.messages.send_message("Receiver", "s", "hello")
+        else:
+            with pytest.raises(ValueError):
+                client.messages.send_message("Receiver", "s", "hello")
+        assert len(conn(client).requested) == int(sent)
+
+    def test_without_game_data_nothing_is_sent(self):
+        client = make_client()
+        with pytest.raises(GameDataNotLoadedError):
+            client.messages.send_message("Receiver", "s", "hello")
+        assert conn(client).requested == []
 
 
 class TestReviewFollowUps:

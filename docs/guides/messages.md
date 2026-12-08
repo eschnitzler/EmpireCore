@@ -30,8 +30,11 @@ client.messages.delete_many(read)
 ```
 
 `send_message` raises `ValueError` for what the game client would not send: an
-empty receiver, a subject over 20 characters, or a text over 1300 characters or
-with fewer than 3 that are not whitespace.
+empty receiver, a subject over 20 characters, a text over 1300 characters or
+with fewer than 3 that are not whitespace, or a message once today's player
+messages reach their daily limit (`sent_today`, `GameData.message_restriction`).
+It loads the game data for that limit, and raises `GameDataNotLoadedError`
+when it cannot.
 
 ## Ignore list
 

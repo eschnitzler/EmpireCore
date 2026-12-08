@@ -40,6 +40,7 @@ from empire_core.gamedata import (
     EnumOrInt,
     EventDifficultyId,
     FortuneTellerClassId,
+    KingdomsLeagueMedalId,
     KingdomsLeagueRankId,
     KingdomsLeagueRewardSetId,
     LeaderboardRewardSetId,
@@ -91,6 +92,7 @@ if TYPE_CHECKING:
         GameData,
         GlobalEffect,
         KingdomsLeagueEndRewardDef,
+        KingdomsLeagueMedalDef,
         LeaderboardRewardDef,
         LeagueType,
         LeagueTypeEventDef,
@@ -104,6 +106,9 @@ if TYPE_CHECKING:
         WheelOfFortuneWinClassDef,
     )
 
+
+_WOOD_MEDAL = KingdomsLeagueMedalId(7)
+"""``ClientConstSeasonLeague.MEDAL_ID_WOOD`` (split.js line 92293)."""
 
 _League = Annotated[Literal[0] | EnumOrInt["LeagueType"], Field(union_mode="left_to_right")]
 """A league an entry names, 0 when it names none (``int(undefined)``)."""
@@ -1247,6 +1252,45 @@ class KingdomsLeagueEvent(SpecialEvent):
             for row in _game_data(game_data).kingdoms_league_end_rewards.values()
             if row.reward_set_id == self.reward_set_id and row.matches_league_type(self.league_type_id)
         )
+
+    def end_reward_for_rank(self, rank: int, *, game_data: GameData | None = None) -> KingdomsLeagueEndRewardDef | None:
+        """
+        The end reward band a highscore rank falls in: a band of the league's from its first rank up to the next
+        row's, when that row is the league's too, else with no end; the league's last band once the table runs out,
+        and None for none.
+
+        Client: ``SeasonLeagueXml.getSeasonEndRewardForRank`` (split.js line 707304), called with the league's
+        ``rewardSetId`` and ``leaguetypeID`` (split.js line 487504)
+        """
+        rows = list(_game_data(game_data).kingdoms_league_end_rewards.values())
+        found = None
+        for row, following in zip(rows, [*rows[1:], None], strict=False):
+            ours = row.reward_set_id == self.reward_set_id and row.matches_league_type(self.league_type_id)
+            if ours:
+                found = row
+            if following is None:
+                return found
+            last = (
+                following.min_highscore_rank - 1
+                if following.reward_set_id == self.reward_set_id and following.matches_league_type(self.league_type_id)
+                else math.inf
+            )
+            if ours and row.min_highscore_rank <= rank <= last:
+                return row
+        return None
+
+    @staticmethod
+    def medal_for_rank(rank: int, *, game_data: GameData | None = None) -> KingdomsLeagueMedalDef | None:
+        """
+        The medal a season event's highscore rank earns: the first, in the table's order, whose
+        ``min_highscore_rank`` it does not exceed, else the wood medal; None when the table has neither.
+
+        Client: ``SeasonLeagueXml.getSeasonMedalForRank`` (split.js line 707410), falling back to
+        ``ClientConstSeasonLeague.MEDAL_ID_WOOD`` (split.js line 92293)
+        """
+        medals = _game_data(game_data).kingdoms_league_medals
+        earned = (medal for medal in medals.values() if rank <= medal.min_highscore_rank)
+        return next(earned, medals.get(_WOOD_MEDAL))
 
     def promotion_rewards(
         self, rank_id: KingdomsLeagueRankId, *, season_pass: bool = False, game_data: GameData | None = None

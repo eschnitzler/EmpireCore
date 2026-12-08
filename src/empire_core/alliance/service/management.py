@@ -44,6 +44,8 @@ class MemberManagementMixin(OwnAllianceMixin):
         """
         Remove a member from your alliance.
 
+        As in the client, only a member whose rank yours may change can be kicked, and never yourself.
+
         Args:
             player_id: The member's ``AllianceMember.player_id``
 
@@ -52,12 +54,20 @@ class MemberManagementMixin(OwnAllianceMixin):
 
         Raises:
             NotInAllianceError: You are in no alliance (nothing is sent), or the server answered ``ALLI_NOT_FOUND``
+            ValueError: Your alliance's members have not arrived, ``player_id`` is none of them, or your rank
+                may not change the member's (nothing is sent)
+            CommandError: The server refused
+            GameDataNotLoadedError: The game data cannot be loaded
             PacketError: The reply carries no alliance
-            CommandError / EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
+            EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
 
-        Client: ``AKMCommand.executeCommand`` (bundle line 121513) reads the reply's ``ain``
+        Client: ``AllianceMemberScrollItem.fillItem`` (split.js line 360950) offers the member settings only for
+        ``CastleAllianceData.mayRerank`` of your rank and the member's, and not for yourself;
+        ``CastleAllianceMemberSettingsDialog.onKickMember`` (split.js line 363045) sends;
+        ``AKMCommand.executeCommand`` (bundle line 121513) reads the reply's ``ain``
         """
         with self._own_alliance():
+            self._changeable_member(player_id)
             response = self.request(KickMemberRequest(player_id=player_id), KickMemberResponse, timeout=timeout)
         return _echoed(response.alliance, "akm")
 
@@ -65,31 +75,69 @@ class MemberManagementMixin(OwnAllianceMixin):
         """
         Give a member another rank; ``AllianceRank.LEADER`` hands over the leadership.
 
+        As in the client, only a member whose rank yours may change gets another, never yourself; only the
+        leader hands over the leadership, and the other ranks are those your rank gives
+        (:meth:`GameData.alliance_ranks_given_by`).
+
         Args:
             player_id: The member's ``AllianceMember.player_id``
             rank: The new rank
 
         Returns:
-            The alliance after the change, or None when the server answers ``NO_CHANGE``,
-            which the client takes as nothing to do
+            The alliance after the change, or None when the member has that rank already (nothing is sent)
+            or the server answers ``NO_CHANGE``, which the client takes as nothing to do
 
         Raises:
             NotInAllianceError: You are in no alliance (nothing is sent), or the server answered ``ALLI_NOT_FOUND``
+            ValueError: Your alliance's members have not arrived, ``player_id`` is none of them, or your rank
+                may not change the member's or give ``rank`` (nothing is sent)
+            CommandError: The server refused
+            GameDataNotLoadedError: The game data cannot be loaded
             PacketError: The reply carries no alliance
-            CommandError / EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
+            EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
 
-        Client: ``ARMCommand.executeCommand`` (bundle line 121589) reads the reply's ``ain``
-        and passes over ``NO_CHANGE``
+        Client: ``AllianceMemberScrollItem.fillItem`` (split.js line 360950) offers the member settings;
+        ``CastleAllianceMemberSettingsDialog.initScroller`` (split.js line 362883) enables the new leader button
+        for the leader alone and lists ``ClientConstAlliance.getInferiorRanks`` (split.js line 43732);
+        ``changeMemberRank`` (split.js line 363054) sends only a changed rank; ``ARMCommand.executeCommand``
+        (bundle line 121589) reads the reply's ``ain`` and passes over ``NO_CHANGE``
         """
         request = RerankMemberRequest(player_id=player_id, rank=rank)
         try:
             with self._own_alliance():
+                own_rank, member_rank = self._changeable_member(player_id)
+                if rank == member_rank:
+                    return None
+                if rank == AllianceRank.LEADER:
+                    allowed = own_rank == AllianceRank.LEADER
+                else:
+                    allowed = rank in self._require_game_data().alliance_ranks_given_by(own_rank)
+                if not allowed:
+                    raise ValueError(f"your alliance rank may not give rank {rank!r}")
                 response = self.request(request, RerankMemberResponse, timeout=timeout)
         except CommandError as e:
             if e.error is GGEError.NO_CHANGE:
                 return None
             raise
         return _echoed(response.alliance, "arm")
+
+    def _changeable_member(self, player_id: int) -> tuple[int, int]:
+        """Your rank and the member's, when yours may kick or rerank the member; ``-1`` for an unreadable rank."""
+        alliance_id = self._require_local_alliance_id()
+        alliance = self.client.state.get_own_alliance()
+        if alliance is None or alliance.alliance_id != alliance_id:
+            raise ValueError("your alliance's members have not arrived; read them with get_alliance_info first")
+        member = next((member for member in alliance.members if member.player_id == player_id), None)
+        if member is None:
+            raise ValueError(f"player {player_id} is not a member of your alliance")
+        player = self.client.state.get_local_player()
+        own_rank = player.alliance.rank if player.alliance is not None and player.alliance.rank is not None else -1
+        member_rank = member.alliance_rank if member.alliance_rank is not None else -1
+        if player_id == player.id:
+            raise ValueError("you may not kick or rerank yourself")
+        if not self._require_game_data().alliance_rank_may_rerank(own_rank, member_rank):
+            raise ValueError(f"your alliance rank may not change player {player_id}'s")
+        return own_rank, member_rank
 
     def found(
         self,
