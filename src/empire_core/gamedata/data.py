@@ -1009,7 +1009,7 @@ class GameData(EmpireModel):
     slums: list[SlumLevelDef] = Field(default_factory=list)
     """Every kingdom's slum levels, in the order listed; :meth:`slum` finds one."""
     building_positions: list[BuildingPositionDef] = Field(default_factory=list)
-    """The buildings the prebuilt castles come with; :meth:`prebuilt_castle_buildings` counts a castle's."""
+    """The buildings the prebuilt castles come with; :meth:`prebuilt_castle_buildings` lists a castle's."""
     level_ups: list[LevelUpDef] = Field(default_factory=list)
     """The level-up rewards (``levelups``), in the order listed; :meth:`level_up` finds a level's."""
     highscore_bonuses: list[HighscoreBonusDef] = Field(default_factory=list)

@@ -3776,6 +3776,8 @@ __all__ = [
     "EventCampDef",
     "HorizonScoringDef",
     "HorizonScoringId",
+    "MineTypeId",
+    "LandmarkId",
     "InvasionCampDef",
     "PalaceFortressDef",
     "PalaceFortressId",
