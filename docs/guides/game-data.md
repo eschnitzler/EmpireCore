@@ -112,7 +112,11 @@ each by `CurrencyId`; `currency_types` holds the currency id ranges
 `alien_reroll_cost(rerolls, rubies=...)` an alien camp's, and
 `alien_reroll_odds(rubies=...)` lists what an alien reroll can add. A message
 type's daily limit is `message_restriction(MessageType.USER_OUT)`, which
-`client.messages.sent_today.limit_reached(...)` checks.
+`client.messages.sent_today.limit_reached(...)` checks. The alliance ranks and
+rights are `alliance_ranks` and `alliance_rights`; `alliance_rank_has_right(rank,
+right)`, `alliance_rank_may_rerank(rank, target_rank)` and
+`alliance_ranks_given_by(rank)` say what a rank may do, as `kick_member` and
+`set_rank` check it.
 
 The special servers and seasons have tables of their own, each keyed by an id type from
 `empire_core.gamedata`: the Outer Realms' `outer_realms_rank_points`, `outer_realms_rank_rewards`

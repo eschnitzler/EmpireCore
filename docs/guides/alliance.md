@@ -175,6 +175,16 @@ alliance, which the client only offers inside one. Outside an alliance they rais
 `ALLI_NOT_FOUND` (your alliance id was stale). `set_rank` returns `None` for
 `NO_CHANGE`, the rank the member already has; `kick_member`, `set_rank` and
 `refuse_diplomacy` otherwise return the alliance the reply carries.
+
+`kick_member` and `set_rank` read your alliance's members from the last
+`get_alliance_info` and send only what the client offers. They raise
+`ValueError`, sending nothing, when the members have not arrived, the player
+is not one of them or is you, or your rank may not change the member's.
+`set_rank` also needs a rank yours gives
+(`GameData.alliance_ranks_given_by`), and only the leader hands over the
+leadership. It returns `None` without sending for the rank the member
+already has. Your own rank is the client's: the last `gal`'s, or your own
+entry in a later member list.
 `get_subscriber_count` is sent outside an alliance too, as the client sends it.
 
 ## The chronicle
