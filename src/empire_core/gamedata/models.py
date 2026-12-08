@@ -1590,7 +1590,9 @@ class DefaultCommanderDef(EquipmentEffectSpecRow):
         validation_alias="lordID", default=DefaultCommanderId(0), description="The default commander"
     )
     commander_type: str = Field(validation_alias="type", default="", description="What it commands, e.g. Shadow")
-    min_level: int = Field(validation_alias="minLevel", default=-1, description="The lowest level it covers; -1 for none")
+    min_level: int = Field(
+        validation_alias="minLevel", default=-1, description="The lowest level it covers; -1 for none"
+    )
     max_level: int = Field(
         validation_alias="maxLevel", default=-1, description="The highest level it covers; -1 for none"
     )

@@ -746,7 +746,10 @@ class Collectable(EmpireModel):
         Client: ``CollectableParserX2CEventPackages.createCostList`` (split.js line 325525),
         ``CollectableHelper.getGoodsKeySuffix`` (split.js line 9426)
         """
-        costs = (*cls.goods_prices(row, _PACKAGE_PRICE_PREFIX), *_named(cls.from_columns(row, _XML_COST_PREFIX, currency_ids)))
+        costs = (
+            *cls.goods_prices(row, _PACKAGE_PRICE_PREFIX),
+            *_named(cls.from_columns(row, _XML_COST_PREFIX, currency_ids)),
+        )
         return costs or (cls(kind=CollectableKind.RUBIES, key=CollectableKind.RUBIES.server_key, amount=0),)
 
     @classmethod

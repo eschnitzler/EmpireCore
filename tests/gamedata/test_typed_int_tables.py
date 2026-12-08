@@ -10,11 +10,11 @@ import pytest
 
 from empire_core.enums import AllianceBuffType, CollectableKind
 from empire_core.gamedata import (
-    General,
     AllianceBuffId,
     DefaultCommanderId,
     EffectCapId,
     GameData,
+    General,
     SceatSkillTreeId,
 )
 from empire_core.player.models.credentials import PlayerNameChangeInfoResponse
