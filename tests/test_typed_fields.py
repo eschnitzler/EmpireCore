@@ -61,6 +61,8 @@ ALLOWED: dict[str, str] = {
     "events.models.GetEventPointsResponse.own_ranks": "ranks, one per score the event keeps; not ids",
     "gamedata.tables.LeagueTypeEventDef.needed_points": "points thresholds; not ids",
     "gamedata.tables.LeagueTypeEventDef.top_x": "ranks the top-rank rewards go to; not ids",
+    "gamedata.tables_events.PointEventQuestDef.points_for_rewards": "points thresholds; not ids",
+    "gamedata.tables_events.PointEventQuestDef.top_x": "ranks the top-rank rewards go to; not ids",
     "gamedata.data.GameData.tool_categories": (
         "keyed by toolCategoryID, the row id of the items' toolCategories table, which the client never reads; "
         "a unit names its category by text (BasicUnitVO.toolCategory, bundle line 19343), typed as ToolCategory"
@@ -154,10 +156,7 @@ GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.tables.EquipmentGroupDef.pic_id": "a picture, not a row",
     "gamedata.tables.ConstructionItemRecipeDef.blueprint_id": "blueprints have no table; their recipes name them",
     "gamedata.tables.DonationSettingDef.item_set_id": "donation item sets group donationItems rows; no table",
-    "gamedata.tables.DonationSettingDef.reward_set_id": "donation reward sets group donationRewards rows; no table",
     "gamedata.tables.CraftingRecipeDef.research_group_id": "research groups have no table",
-    "gamedata.tables.LootBoxDef.key_tombola_id": "tombolas have no name to make an enum of",
-    "gamedata.tables.LootBoxDef.tombola_id": "tombolas have no name to make an enum of",
     "gamedata.tables.QuestDef.quest_giver_id": "quest givers: the client names only the selected hero",
     "gamedata.tables.QuestDef.questbook_tab_id": "quest book tabs have no table",
     "gamedata.tables.QuestDef.series_id": "quest series have no table",

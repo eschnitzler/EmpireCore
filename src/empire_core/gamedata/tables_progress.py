@@ -22,7 +22,7 @@ from .models import (
     GeneralSlotId,
     SceatSkillTreeId,
     _id_list,
-    _landmark_int,
+    _int_or_nan,
     _parse_int_or_default,
     _Row,
     parse_ids,
@@ -72,11 +72,6 @@ def _int_or_zero(value: object) -> int:
 
 def _int_or_minus_one(value: object) -> int:
     return _parse_int_or_default(value, -1)
-
-
-def _int_or_nan(value: object) -> int | None:
-    """``parseInt(value || "")``: None where the client reads NaN."""
-    return _landmark_int(value, "")
 
 
 class GeneralSlotDef(_Row):
@@ -143,7 +138,7 @@ class GeneralSkillTierDef(_Row):
     @field_validator("min_star_level", mode="before")
     @classmethod
     def _min_star_level(cls, value: object) -> int | None:
-        return _landmark_int(value, "-1")
+        return _int_or_nan(value, "-1")
 
     @field_validator("is_hidden", mode="before")
     @classmethod
@@ -244,7 +239,7 @@ class SceatSkillTierDef(_Row):
     @field_validator("requires_previous_tier", mode="before")
     @classmethod
     def _previous_tier(cls, value: object) -> bool:
-        return value if isinstance(value, bool) else _landmark_int(value, "1") == 1
+        return value if isinstance(value, bool) else _int_or_nan(value, "1") == 1
 
     @field_validator("required_buildings", mode="before")
     @classmethod
@@ -356,7 +351,7 @@ class MightRankDef(_Row):
     @field_validator("threshold", mode="before")
     @classmethod
     def _threshold(cls, value: object) -> int | None:
-        return _landmark_int(value, "0")
+        return _int_or_nan(value, "0")
 
 
 class HighscoreUnitReward(_Row):
@@ -422,7 +417,7 @@ class HighscoreBonusDef(_Row):
     @field_validator("highest_rank", mode="before")
     @classmethod
     def _highest_rank(cls, value: object) -> int | None:
-        return _landmark_int(value, "0")
+        return _int_or_nan(value, "0")
 
     @field_validator("lowest_rank", mode="before")
     @classmethod

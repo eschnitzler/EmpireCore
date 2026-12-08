@@ -34,15 +34,18 @@ from empire_core.events.status_models import GrandTournamentQuestStatus, RiftRai
 from empire_core.exceptions import ReplyMismatchError
 from empire_core.gamedata import (
     AllianceInvasionCampId,
+    ArtifactLeagueId,
     DivisionRoundId,
     DonationSettingId,
     EnumOrInt,
     EventDifficultyId,
+    FortuneTellerClassId,
     KingdomsLeagueRankId,
     KingdomsLeagueRewardSetId,
     LeaderboardRewardSetId,
     OuterRealmsSettingId,
     PackageId,
+    PointEventTypeId,
     RewardId,
     RewardSetId,
     ScalingCampId,
@@ -76,9 +79,15 @@ from empire_core.ranking.models import (
 
 if TYPE_CHECKING:
     from empire_core.gamedata import (
+        AffluenceWheelWinClassDef,
+        ArtifactDef,
+        ArtifactLeagueDef,
         Collectable,
         DivisionRoundDef,
+        DonationRewardDef,
+        DonationTypeId,
         Event,
+        FortuneTellerClassDef,
         GameData,
         GlobalEffect,
         KingdomsLeagueEndRewardDef,
@@ -87,9 +96,12 @@ if TYPE_CHECKING:
         LeagueTypeEventDef,
         OuterRealmsRankRewardDef,
         PackageDef,
+        PointEventQuestDef,
         QuestId,
         RaidBoss,
+        ScoreCondition,
         TreasureMapId,
+        WheelOfFortuneWinClassDef,
     )
 
 
@@ -559,12 +571,14 @@ class NobilityContestEvent(ScoredEvent):
     """
     The nobility contest, and the base of :class:`WheelOfFortuneEvent`: the Wheels of Fortune keep the same score
     (``LuckyWheelEventVO`` holds a ``LuckyWheelPointEventTypeScoreEventVO``, an
-    ``APointEventTypeScoreEventVO``; bundle lines 59673, 117131).
+    ``APointEventTypeScoreEventVO``; split.js lines 307811, 600222).
 
-    Client: ``APointEventTypeScoreEventVO.parseBasicsFromParamObject`` (bundle line 59997)
+    Client: ``APointEventTypeScoreEventVO.parseBasicsFromParamObject`` (split.js line 309897)
     """
 
-    point_event_type: int = Field(default=-1, validation_alias="PET", description="Which contest it is")
+    point_event_type: PointEventTypeId = Field(
+        default=PointEventTypeId(-1), validation_alias="PET", description="Which contest it is"
+    )
 
     @classmethod
     def _read(
@@ -573,6 +587,20 @@ class NobilityContestEvent(ScoredEvent):
         super()._read(values, entry, now, events)
         if js_truthy(entry.get("PET")):
             values["point_event_type"] = js_int(entry["PET"])
+
+    def point_event_quest(self, *, game_data: GameData | None = None) -> PointEventQuestDef:
+        """
+        What scores in the contest for your league, the points each reward needs and how many places rank;
+        :meth:`PointEventQuestDef.reward_points` scales the points by the event's ``point_scale``. A Wheel of Fortune
+        scores and ranks by its quest too, but its rewards need the win classes
+        :meth:`WheelOfFortuneEvent.reward_win_classes` gives, not the quest's points.
+
+        Raises:
+            KeyError: The game data has no quest for the contest, your league and sub type, where the client throws
+
+        Client: ``APointEventTypeScoreEventVO.parseAdditionalXmlFromRoot`` (split.js line 309911)
+        """
+        return _game_data(game_data).point_event_quest(self.point_event_type, self.league_id, self.sub_type)
 
 
 class LeagueScoredEvent(ScoredEvent):
@@ -627,7 +655,7 @@ class GrandNobilityPrizeEvent(LeagueScoredEvent):
     """
     The grand nobility prize.
 
-    Client: ``LongTermPointEventEventVO.parseParamObject`` (bundle line 116555)
+    Client: ``LongTermPointEventEventVO.parseParamObject`` (split.js line 597361)
     """
 
     upcoming_event_ids: tuple[EnumOrInt["Event"], ...] = Field(
@@ -643,6 +671,23 @@ class GrandNobilityPrizeEvent(LeagueScoredEvent):
         super()._read(values, entry, now, events)
         if js_truthy(upcoming := entry.get("UE")) and isinstance(upcoming, list):
             values["upcoming_event_ids"] = [js_int(eid) for eid in upcoming]
+
+    def score_conditions(
+        self, *, game_data: GameData | None = None
+    ) -> dict[EnumOrInt["Event"], tuple[ScoreCondition, ...]]:
+        """
+        What scores towards the prize in each event, for your league.
+
+        Raises:
+            KeyError: An upcoming event has no conditions for your league, where the client throws
+
+        Client: ``LongTermPointEventEventVO.parseAdditionalXmlFromRoot`` (split.js line 597368)
+        """
+        conditions = _game_data(game_data).grand_nobility_prize_conditions(self.league_id)
+        missing = [event_id for event_id in self.upcoming_event_ids if event_id not in conditions]
+        if missing:
+            raise KeyError(f"no Grand Nobility Prize conditions for league {self.league_id} in events {missing}")
+        return conditions
 
 
 class GachaEvent(LeagueScoredEvent):
@@ -1083,8 +1128,8 @@ class ImperialPatronageEvent(SpecialEvent):
     """
     Imperial patronage.
 
-    Client: ``DonationEventEventVO.parseParamObject`` (bundle line 115540), which looks the settings up by
-    ``CastleDonationEventData.getSettingVOByID`` (bundle line 58868)
+    Client: ``DonationEventEventVO.parseParamObject`` (split.js line 592065), which looks the settings up by
+    ``CastleDonationEventData.getSettingVOByID`` (split.js line 303471)
     """
 
     _reads_kl = False
@@ -1117,14 +1162,31 @@ class ImperialPatronageEvent(SpecialEvent):
         The leaderboard's rank bands and their rewards, of one league or, by default, every league; none before
         the event named its set.
 
-        Client: ``DonationEventEventVO.parseParamObject`` (bundle line 115540) keeps ``LRSI`` for
-        ``CastleLeaderBoardRewardsData.getRewardListForDialogList`` (bundle line 112015)
+        Client: ``DonationEventEventVO.parseParamObject`` (split.js line 592065) keeps ``LRSI`` for
+        ``CastleLeaderBoardRewardsData.getRewardListForDialogList`` (split.js line 576387)
         """
         if self.leaderboard_reward_set_id is None:
             return ()
         return _game_data(game_data).leaderboard_reward_bands(
             self.event_id, self.leaderboard_reward_set_id, league_type_id
         )
+
+    def reward_steps(
+        self, donation_type_id: DonationTypeId, *, game_data: GameData | None = None
+    ) -> tuple[DonationRewardDef, ...]:
+        """
+        The rewards a point type's points reach, as the donation dialog lists them; none before the event named its
+        settings.
+
+        Raises:
+            KeyError: The game data lacks the settings the event names, where the client throws
+
+        Client: ``DonationEventDialogDonate.allRewards`` (split.js line 593080)
+        """
+        if self.setting_id is None:
+            return ()
+        data = _game_data(game_data)
+        return data.donation_reward_steps(data.donation_settings[self.setting_id].reward_set_id, donation_type_id)
 
 
 class KingdomsLeagueEvent(SpecialEvent):
@@ -1452,9 +1514,9 @@ class WheelOfFortuneEvent(NobilityContestEvent):
 
     The client keeps the wheel's win class and its progress as sent; the library reads them as numbers.
 
-    Client: ``LuckyWheelEventVO.parseData``, ``parseParamObject`` and ``setRankAndPoints`` (bundle lines
-    59674, 59686, 59687), ``LuckyWheelData.parseBasics`` (bundle line 17562); ``SaleDaysLuckyWheelEventVO``
-    (bundle line 117842) reads the same
+    Client: ``LuckyWheelEventVO.parseData``, ``parseParamObject`` and ``setRankAndPoints`` (split.js lines 307826,
+    307892, 307901), ``LuckyWheelData.parseBasics`` (split.js line 95250); ``SaleDaysLuckyWheelEventVO`` (split.js
+    line 603668) reads the same
     """
 
     _reads_kl = False
@@ -1501,11 +1563,27 @@ class WheelOfFortuneEvent(NobilityContestEvent):
     def with_points(self, ranks: Any, points: Any, maxima: Any) -> SpecialEvent:
         return _with_points(self, ranks, points, None)  # type: ignore[no-any-return]
 
+    def reward_win_classes(
+        self, *, game_data: GameData | None = None
+    ) -> tuple[WheelOfFortuneWinClassDef, ...] | tuple[AffluenceWheelWinClassDef, ...]:
+        """
+        The win classes the wheel's activity rewards need, in order: what each reward needs in place of the point
+        event quest's points.
+
+        Client: ``LuckyWheelEventVO.parseData`` (split.js line 307826) sets the score's ``pointThresholds`` from
+        ``LuckyWheelData.getActivityRewardThresholds`` (split.js line 95325), the Wheel of Unimaginable Affluence's
+        from ``SaleDaysLuckyWheelData.getActivityRewardThresholds`` (split.js line 717657)
+        """
+        data = _game_data(game_data)
+        if self.event_id == Event.WHEEL_OF_UNIMAGINABLE_AFFLUENCE:
+            return tuple(row for row in data.affluence_wheel_win_classes.values() if row.is_activity_reward_threshold)
+        return tuple(row for row in data.wheel_of_fortune_win_classes.values() if row.is_activity_reward_threshold)
+
     def with_reply(self, reply: WheelOfFortuneStatus | WheelOfFortuneChangeModeResponse) -> WheelOfFortuneEvent:
         """
         The wheel after a spin, a jackpot, a win class raise or a mode change.
 
-        Client: ``LuckyWheelData.parseBasics``, ``parseLWS`` and ``parseLWM`` (bundle lines 17570, 17566, 17564);
+        Client: ``LuckyWheelData.parseBasics``, ``parseLWS`` and ``parseLWM`` (split.js lines 95250, 95229, 95209);
         a mode change flips the mode rather than reading it
         """
         values: dict[str, Any] = {
@@ -1532,14 +1610,16 @@ class WheelOfFortuneEvent(NobilityContestEvent):
 
 class TravelingKnightsEvent(SpecialEvent):
     """
-    a Traveling Knights event: the parts of the artifact you have found.
+    A Traveling Knights event: the parts of the artifact you have found.
 
-    Client: ``ArtifactEventVO.parseBasicsFromParamObject`` and ``parseParamObject`` (bundle lines 59141, 59161)
+    Client: ``ArtifactEventVO.parseBasicsFromParamObject`` and ``parseParamObject`` (split.js lines 304779, 304839)
     """
 
     _reads_kl = False
 
-    artifact_league_id: int = Field(default=0, validation_alias="ALID", description="Your artifact league")
+    artifact_league_id: ArtifactLeagueId = Field(
+        default=ArtifactLeagueId(0), validation_alias="ALID", description="Your artifact league"
+    )
     parts_found: int = Field(default=0, validation_alias="PF", description="The artifact parts you have found")
     skin_id: int = Field(default=0, validation_alias="SID", description="The event's skin")
 
@@ -1551,6 +1631,26 @@ class TravelingKnightsEvent(SpecialEvent):
         values["artifact_league_id"] = js_int(entry.get("ALID"))
         values["parts_found"] = js_int(entry.get("PF"))
         values["skin_id"] = js_int(entry.get("SID"))
+
+    def artifact_league(self, *, game_data: GameData | None = None) -> ArtifactLeagueDef | None:
+        """
+        Your league's levels, part price, artifact and reward; None when the game data lacks it.
+
+        Client: ``ArtifactEventVO.parseAdditionalXmlFromRoot`` (split.js line 304792)
+        """
+        return _game_data(game_data).artifact_leagues.get(self.artifact_league_id)
+
+    def artifact(self, *, game_data: GameData | None = None) -> ArtifactDef | None:
+        """
+        The artifact your league builds; None when the game data lacks the league or the artifact.
+
+        Client: ``ArtifactEventVO.parseArtifact`` (split.js line 304817)
+        """
+        data = _game_data(game_data)
+        league = data.artifact_leagues.get(self.artifact_league_id)
+        if league is None or league.artifact_id is None:
+            return None
+        return data.artifacts.get(league.artifact_id)
 
 
 class PackageShopEvent(SpecialEvent):
@@ -1746,7 +1846,7 @@ class GiftEvent(SpecialEvent):
 
 
 class FortuneTellerEvent(SpecialEvent):
-    """The fortune teller. Client: ``FortuneTellerEventVO.parseParamObject`` (bundle line 116134)"""
+    """The fortune teller. Client: ``FortuneTellerEventVO.parseParamObject`` (split.js line 595474)"""
 
     tries: int = Field(default=0, validation_alias="FTDC", description="Today's readings")
     daily_reset_time: float | None = Field(
@@ -1763,6 +1863,17 @@ class FortuneTellerEvent(SpecialEvent):
         values["tries"] = js_int(entry.get("FTDC"))
         seconds = js_number_or_none(entry.get("STR"))
         values["daily_reset_time"] = None if seconds is None else now + seconds
+
+    def reading(self, *, game_data: GameData | None = None) -> FortuneTellerClassDef | None:
+        """
+        The reading the dialog offers: its price and rewards. Past the day's last it shows the first; None when the
+        game data has no reading for ``tries``.
+
+        Client: ``FortuneTellerEventDialog.currentFortuneTellerClassVO`` and ``canBuyPrize`` (split.js lines 307337,
+        307308), ``CastleFortuneTellerData.maxTriesPerDay`` (split.js line 717740)
+        """
+        classes = _game_data(game_data).fortune_teller_classes
+        return classes.get(FortuneTellerClassId(self.tries if self.tries <= len(classes) else 1))
 
 
 class WorldCupEvent(SpecialEvent):

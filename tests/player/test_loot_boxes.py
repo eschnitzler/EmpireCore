@@ -5,7 +5,7 @@ import pytest
 from empire_core.enums import CollectableKind
 from empire_core.exceptions import CommandError
 from empire_core.gamedata import Collectable, Currency, GameData, LootBox, LootBoxType, RewardId
-from empire_core.player import MysteryBoxKey, OpenLootBoxRequest, OpenLootBoxResponse
+from empire_core.player import LootBoxesResponse, MysteryBoxKey, OpenLootBoxRequest, OpenLootBoxResponse
 from tests.service_helpers import conn, logged_in_state, make_client, xt_packet
 
 ITEMS = {
@@ -132,6 +132,35 @@ class TestOpenLootBox:
 
         boxes = client.player.loot_boxes
         assert boxes is not None and boxes.keys(LootBoxType.MYSTERY_BOX) == 4
+
+
+class TestDraws:
+    DATA = GameData.parse(
+        "1",
+        {
+            **ITEMS,
+            "lootBoxes": [{**ITEMS["lootBoxes"][0], "lootBoxKeyTombolaID": "3"}],
+            "lootBoxTombolas": [
+                {"entryID": "1", "tombolaID": "21", "rewardCategory": "Common", "rewardIDs": "77", "shares": "3"},
+                {"entryID": "2", "tombolaID": "21", "rewardCategory": "Rare", "rewardIDs": "77", "shares": "1"},
+            ],
+            "lootBoxKeyTombolas": [
+                {"entryID": "1", "tombolaID": "3", "addRareMysteryBoxKey": "1", "shares": "1"},
+                {"entryID": "2", "tombolaID": "3", "shares": "3"},
+            ],
+        },
+    )
+    HELD = LootBoxesResponse.model_validate(GLS).loot_boxes[0]
+
+    def test_a_held_box_lists_its_draws(self):
+        draws = self.HELD.draws(MysteryBoxKey.COMMON, game_data=self.DATA)
+        assert [(draw.entry.entry_id, draw.chance_percent) for draw in draws] == [(1, 75.0), (2, 25.0)]
+        (rare,) = self.HELD.draws(MysteryBoxKey.RARE, game_data=self.DATA)
+        assert rare.entry.entry_id == 2
+
+    def test_a_held_box_has_its_key_chances(self):
+        chances = self.HELD.key_chances(game_data=self.DATA)
+        assert chances == {MysteryBoxKey.RARE: 25.0, MysteryBoxKey.EPIC: 0.0, MysteryBoxKey.LEGENDARY: 0.0}
 
 
 def test_the_key_currencies():

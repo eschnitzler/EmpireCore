@@ -38,11 +38,19 @@ from empire_core.enums import (
     TreasureMapType,
     WearerType,
 )
-from empire_core.protocol.js import js_falsy, js_int, js_number_or_none, js_parse_float, js_parse_int, js_string
+from empire_core.protocol.js import (
+    js_falsy,
+    js_int,
+    js_number_or_none,
+    js_parse_float,
+    js_parse_int,
+    js_string,
+    js_truthy,
+)
 
 from .collectables import _GOODS, _XML_COST_PREFIX, Collectable
 from .lenient import GameDataId, GameDataKey
-from .models import READING_CACHE, EffectSpecRow, EffectValue, _parse_int_or_default, _Row
+from .models import READING_CACHE, EffectSpecRow, EffectValue, _int_attribute, _parse_int_or_default, _Row
 
 if TYPE_CHECKING:
     from .data import GameData
@@ -144,6 +152,17 @@ describes."""
 
 TrainingProgramId = NewType("TrainingProgramId", int)
 """The id of an ``officersSchoolEffects`` row, a training program that :attr:`GameData.training_programs` describes."""
+
+DonationRewardSetId = NewType("DonationRewardSetId", int)
+"""The reward set an Imperial Patronage run's settings name: which :attr:`GameData.donation_rewards` rows it gives.
+Not a ``rewards`` row."""
+
+LootBoxTombolaId = NewType("LootBoxTombolaId", int)
+"""A mystery box's tombola: which :attr:`GameData.loot_box_tombolas` rows it draws from. Not a row of its own."""
+
+LootBoxKeyTombolaId = NewType("LootBoxKeyTombolaId", int)
+"""A mystery box's key tombola: which :attr:`GameData.loot_box_key_tombolas` rows its keys draw from. Not a row of its
+own."""
 
 EventDifficultyId = NewType("EventDifficultyId", int)
 """The id of an ``eventAutoScalingDifficulties`` row, an event difficulty that :attr:`GameData.event_difficulties`
@@ -264,6 +283,14 @@ def _int_list(value: object, default: str = "", separator: str = ",") -> list[in
         return list(value)
     text = default if js_falsy(value) else js_string(value)
     return [number for part in text.split(separator) if part and (number := js_parse_int(part)) is not None]
+
+
+def _reward_ids(value: object) -> list[int]:
+    """
+    ``CollectableParser.createListFromRewardIdsString`` (split.js line 211806) of a text column: the ``,`` parts whose
+    ``parseInt`` is above 0.
+    """
+    return [reward_id for reward_id in _int_list(value) if reward_id > 0]
 
 
 def _text(value: object, default: str = "") -> str:
@@ -803,22 +830,22 @@ class LootBoxDef(_Row):
     """
     A loot box.
 
-    Client: ``LootBoxVO.parseXML`` (bundle line 112502)
+    Client: ``LootBoxVO.parseXML`` (split.js line 578119)
     """
 
     loot_box_id: GameDataId["LootBox"] = Field(validation_alias="lootBoxID", description="The loot box")
-    name: str = Field(default="", description="Internal name, e.g. MysteryBoxBronze")
+    name: str = Field(default="0", description="Internal name, e.g. MysteryBoxBronze")
     loot_box_type_id: GameDataId["LootBoxType"] = Field(
         validation_alias="lootBoxTypeID", default=0, description="Its type"
     )
-    tombola_id: int = Field(
+    tombola_id: LootBoxTombolaId = Field(
         validation_alias="lootBoxTombolaID",
-        default=0,
+        default=LootBoxTombolaId(0),
         description="The tombola it draws from",
     )
-    key_tombola_id: int = Field(
+    key_tombola_id: LootBoxKeyTombolaId = Field(
         validation_alias="lootBoxKeyTombolaID",
-        default=0,
+        default=LootBoxKeyTombolaId(0),
         description="The tombola its keys draw from",
     )
     rarity: int = Field(default=0, description="Rarity")
@@ -842,7 +869,7 @@ class LootBoxDef(_Row):
     @field_validator("name", mode="before")
     @classmethod
     def _text_column(cls, value: object) -> str:
-        return _text(value)
+        return _text(value, "0")
 
 
 class LootBoxTypeDef(_Row):
@@ -2749,15 +2776,17 @@ class DonationSettingDef(_Row):
     The items and rewards are named by set: the ``donationItems`` rows and the ``donationRewards`` rows that
     share the set id.
 
-    Client: ``DonationSettingVO.parseXmlNode`` (bundle line 111773), keyed by id in
-    ``CastleDonationEventData.parseXml`` (bundle line 58833)
+    Client: ``DonationSettingVO.parseXmlNode`` (split.js line 575600), keyed by id in
+    ``CastleDonationEventData.parseXml`` (split.js line 303384)
     """
 
     setting_id: DonationSettingId = Field(validation_alias="donationSettingID", description="The settings")
     item_set_id: int = Field(
         validation_alias="donationItemSetID", default=-1, description="The set of donation items it takes"
     )
-    reward_set_id: int = Field(validation_alias="rewardSetID", default=-1, description="The set of rewards it gives")
+    reward_set_id: DonationRewardSetId = Field(
+        validation_alias="rewardSetID", default=DonationRewardSetId(-1), description="The set of rewards it gives"
+    )
 
     @field_validator("setting_id", mode="before")
     @classmethod
@@ -2767,7 +2796,7 @@ class DonationSettingDef(_Row):
     @field_validator("item_set_id", "reward_set_id", mode="before")
     @classmethod
     def _int_column(cls, value: object) -> int:
-        return _parse_int_or_default(value, -1)
+        return _int_attribute(value, -1)
 
 
 class TrainingProgramDef(_Row):
@@ -2857,7 +2886,8 @@ class WheelOfFortuneRewardSetDef(_Row):
     """
     A Wheel of Fortune jackpot set: the rewards a jackpot spin can win.
 
-    Client: ``LuckyWheelData.parseXml`` and ``createRewardItemsMappedToSetID`` (bundle lines 17571, 17583)
+    Client: ``LuckyWheelData.parseXml`` and ``createRewardItemsMappedToSetID`` (split.js lines 95261, 95335), the
+    rewards read by ``CollectableParser.createListFromRewardIdsString`` (split.js line 211806)
     """
 
     reward_set_id: WheelOfFortuneRewardSetId = Field(
@@ -2865,25 +2895,14 @@ class WheelOfFortuneRewardSetDef(_Row):
     )
     reward_ids: tuple[RewardId, ...] = Field(validation_alias="rewardIDs", default=(), description="Its rewards")
 
-    @field_validator("reward_set_id", mode="before")
-    @classmethod
-    def _id(cls, value: object) -> int:
-        return row_id(value)
-
-    @field_validator("reward_ids", mode="before")
-    @classmethod
-    def _ids(cls, value: object) -> list[int]:
-        return _int_list(value)
+    _id = field_validator("reward_set_id", mode="before")(row_id)
+    _ids = field_validator("reward_ids", mode="before")(_reward_ids)
 
 
-class WheelOfFortuneWinClassDef(_Row):
-    """
-    A Wheel of Fortune win class: the spins to the next class, the rubies a skipped spin costs, and the previews.
+class _WinClassRow(_Row):
+    """The columns every wheel's win class reads: ``LuckyWheelData.parseXml`` and the Wheel of Unimaginable
+    Affluence's ``SaleDaysLuckyWheelData.parseXml``, which extends it."""
 
-    Client: ``LuckyWheelData.parseXml`` (bundle lines 17571-17576)
-    """
-
-    win_class_id: WheelOfFortuneWinClassId = Field(validation_alias="luckyWheelClassID", description="The win class")
     spins_to_next_class: int = Field(
         validation_alias="neededSpinsForNextClass", default=0, description="Spins that reach the next class"
     )
@@ -2893,18 +2912,17 @@ class WheelOfFortuneWinClassDef(_Row):
     preview_reward_ids: tuple[RewardId, ...] = Field(
         validation_alias="normalPreview", default=(), description="The rewards the wheel previews"
     )
-    pro_mode_preview_reward_ids: tuple[RewardId, ...] = Field(
-        validation_alias="hardcorePreview", default=(), description="The rewards the pro mode previews"
+    is_activity_reward_threshold: bool = Field(
+        validation_alias="activityRewardThreshold",
+        default=False,
+        description="Whether reaching the class is one of the wheel's activity reward thresholds",
     )
 
-    @field_validator("win_class_id", mode="before")
-    @classmethod
-    def _id(cls, value: object) -> int:
-        return row_id(value)
+    _ids = field_validator("preview_reward_ids", mode="before")(_reward_ids)
 
     @field_validator("spins_to_next_class", mode="before")
     @classmethod
-    def _int_column(cls, value: object) -> int:
+    def _spins(cls, value: object) -> int:
         return _parse_int_or_default(value, 0)
 
     @field_validator("rubies_per_skipped_spin", mode="before")
@@ -2913,10 +2931,29 @@ class WheelOfFortuneWinClassDef(_Row):
         number = js_number_or_none(_text(value, "0"))
         return 0.0 if number is None else float(number)
 
-    @field_validator("preview_reward_ids", "pro_mode_preview_reward_ids", mode="before")
+    @field_validator("is_activity_reward_threshold", mode="before")
     @classmethod
-    def _ids(cls, value: object) -> list[int]:
-        return _int_list(value)
+    def _threshold(cls, value: object) -> bool:
+        return value if isinstance(value, bool) else js_truthy(value)
+
+
+class WheelOfFortuneWinClassDef(_WinClassRow):
+    """
+    A Wheel of Fortune win class: the spins to the next class, the rubies a skipped spin costs, the previews, and
+    whether its activity rewards count it.
+
+    Client: ``LuckyWheelData.parseXml``, ``getActivityRewardThresholds`` and ``createRewardItemsMappedToSetID``
+    (split.js lines 95261, 95325, 95335), the previews read by ``CollectableParser.createListFromRewardIdsString``
+    (split.js line 211806)
+    """
+
+    win_class_id: WheelOfFortuneWinClassId = Field(validation_alias="luckyWheelClassID", description="The win class")
+    pro_mode_preview_reward_ids: tuple[RewardId, ...] = Field(
+        validation_alias="hardcorePreview", default=(), description="The rewards the pro mode previews"
+    )
+
+    _id = field_validator("win_class_id", mode="before")(row_id)
+    _pro_ids = field_validator("pro_mode_preview_reward_ids", mode="before")(_reward_ids)
 
 
 class OuterRealmsSettingDef(_Row):
@@ -3790,6 +3827,7 @@ __all__ = [
     "DonationItemId",
     "DonationSettingDef",
     "DonationSettingId",
+    "DonationRewardSetId",
     "EventDifficultyDef",
     "EventDifficultyId",
     "GachaDef",
@@ -3832,6 +3870,8 @@ __all__ = [
     "EquipmentGroupDef",
     "EventDef",
     "LootBoxDef",
+    "LootBoxKeyTombolaId",
+    "LootBoxTombolaId",
     "LootBoxTypeDef",
     "GeneralRarityDef",
     "GeneralsHubCharacterDef",
