@@ -15,11 +15,11 @@ from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from empire_core.enums import CollectableKind, Kingdom
 from empire_core.protocol.base import EmpireModel
-from empire_core.protocol.js import js_falsy, js_int, js_parse_int, js_truthy
+from empire_core.protocol.js import js_int, js_truthy
 
 from .collectables import _KINDS_BY_KEY, _KINDS_BY_XML_KEY, _XML_COST_PREFIX, Collectable
 from .lenient import GameDataId
-from .models import _landmark_int, _landmark_level, _parse_int_or_default, _Row
+from .models import _int_attribute, _int_or_nan, _landmark_level, _parse_int_or_default, _Row
 from .tables import (
     BuildingDef,
     LandmarkId,
@@ -58,17 +58,6 @@ OfficersSchoolCurrencyId = NewType("OfficersSchoolCurrencyId", int)
 
 OfficersSchoolUnitPairId = NewType("OfficersSchoolUnitPairId", int)
 """The id of an ``officersSchoolUnitPairs`` row, a pair of units an officers' school level unlocks."""
-
-
-def _nan_int(value: object) -> int | None:
-    """``parseInt(value || "")``: None where the client reads NaN."""
-    return _landmark_int(value, "")
-
-
-def _int_attribute(value: object, default: int) -> int:
-    """``int(CastleXMLUtils.getIntAttribute(key, row, default))`` (split.js lines 5862, 5839): NaN reads as 0."""
-    parsed = js_parse_int(str(default) if js_falsy(value) else value)
-    return 0 if parsed is None else parsed
 
 
 def _plus_ids(value: object) -> list[int]:
@@ -168,7 +157,7 @@ class KingdomDef(_Row):
     )  # fmt: skip
     @classmethod
     def _nan_column(cls, value: object) -> int | None:
-        return _nan_int(value)
+        return _int_or_nan(value)
 
     @field_validator(
         "min_level", "min_premium_unlock_level", "village_cap_coal", "village_cap_oil", "village_cap_glass",
@@ -240,7 +229,7 @@ class KingdomVillagesDef(_Row):
     )  # fmt: skip
     @classmethod
     def _nan_column(cls, value: object) -> int | None:
-        return _nan_int(value)
+        return _int_or_nan(value)
 
     @field_validator("coal_boost", "oil_boost", "glass_boost", "iron_boost", mode="before")
     @classmethod
@@ -272,7 +261,7 @@ class SlumLevelDef(_Row):
     @field_validator("kingdom_id", "part_price_id", mode="before")
     @classmethod
     def _nan_column(cls, value: object) -> int | None:
-        return _nan_int(value)
+        return _int_or_nan(value)
 
     @field_validator("level", mode="before")
     @classmethod
@@ -302,7 +291,7 @@ class BuildingPositionDef(_Row):
     @field_validator("building_id", "prebuilt_castle_id", mode="before")
     @classmethod
     def _nan_column(cls, value: object) -> int | None:
-        return _nan_int(value)
+        return _int_or_nan(value)
 
     @property
     def is_ground(self) -> bool:
@@ -540,12 +529,12 @@ class WishingWellLevelDef(_Row):
     )  # fmt: skip
     @classmethod
     def _nan_column(cls, value: object) -> int | None:
-        return _nan_int(value)
+        return _int_or_nan(value)
 
     @field_validator("upgrade_id", "downgrade_id", mode="before")
     @classmethod
     def _neighbour(cls, value: object) -> int | None:
-        return _landmark_int(value, "-1")
+        return _int_or_nan(value, "-1")
 
 
 class CatalystDef(_Row):

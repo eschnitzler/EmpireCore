@@ -42,7 +42,7 @@ from empire_core.protocol.js import js_falsy, js_int, js_number_or_none, js_pars
 
 from .collectables import _GOODS, _XML_COST_PREFIX, Collectable
 from .lenient import GameDataId, GameDataKey
-from .models import READING_CACHE, EffectSpecRow, EffectValue, _parse_int_or_default, _Row
+from .models import READING_CACHE, EffectSpecRow, EffectValue, _int_attribute, _parse_int_or_default, _Row
 
 if TYPE_CHECKING:
     from .data import GameData
@@ -275,6 +275,14 @@ def _int_list(value: object, default: str = "", separator: str = ",") -> list[in
         return list(value)
     text = default if js_falsy(value) else js_string(value)
     return [number for part in text.split(separator) if part and (number := js_parse_int(part)) is not None]
+
+
+def _reward_ids(value: object) -> list[int]:
+    """
+    ``CollectableParser.createListFromRewardIdsString`` (split.js line 211806) of a text column: the ``,`` parts whose
+    ``parseInt`` is above 0.
+    """
+    return [reward_id for reward_id in _int_list(value) if reward_id > 0]
 
 
 def _text(value: object, default: str = "") -> str:
@@ -2780,11 +2788,7 @@ class DonationSettingDef(_Row):
     @field_validator("item_set_id", "reward_set_id", mode="before")
     @classmethod
     def _int_column(cls, value: object) -> int:
-        # int(getIntAttribute(key, row, -1)): NaN reads as 0
-        if js_falsy(value):
-            return -1
-        parsed = js_parse_int(value)
-        return 0 if parsed is None else parsed
+        return _int_attribute(value, -1)
 
 
 class TrainingProgramDef(_Row):

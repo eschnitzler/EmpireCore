@@ -1752,15 +1752,21 @@ class LevelBoosterDef(_Row):
         return parsed
 
 
-def _landmark_int(value: object, default: str) -> int | None:
+def _int_or_nan(value: object, default: str = "") -> int | None:
     """``parseInt`` of a column the client reads as ``value || default``; None where it reads NaN."""
     if READING_CACHE.get() and (value is None or (isinstance(value, int) and not isinstance(value, bool))):
         return value
     return js_parse_int(default if js_falsy(value) else value)
 
 
+def _int_attribute(value: object, default: int) -> int:
+    """``int(CastleXMLUtils.getIntAttribute(key, row, default))`` (split.js lines 5862, 5839): NaN reads as 0."""
+    parsed = js_parse_int(str(default) if js_falsy(value) else value)
+    return 0 if parsed is None else parsed
+
+
 def _landmark_level(value: object) -> int:
-    level = _landmark_int(value, "")
+    level = _int_or_nan(value)
     if level is None:
         raise ValueError(f"level {value!r} has no leading integer")
     return level
@@ -1794,7 +1800,7 @@ class MonumentLevelDef(_Row):
     @field_validator("glory_bonus", "required_points", mode="before")
     @classmethod
     def _number(cls, value: object) -> int | None:
-        return _landmark_int(value, "")
+        return _int_or_nan(value)
 
 
 class LaboratoryLevelDef(_Row):
@@ -1838,7 +1844,7 @@ class LaboratoryLevelDef(_Row):
     @field_validator("kingdom", mode="before")
     @classmethod
     def _kingdom(cls, value: object) -> int:
-        kingdom = _landmark_int(value, "0")
+        kingdom = _int_or_nan(value, "0")
         if kingdom is None:
             raise ValueError(f"kID {value!r} has no leading integer")
         return kingdom
@@ -1851,7 +1857,7 @@ class LaboratoryLevelDef(_Row):
     @field_validator("required_points", mode="before")
     @classmethod
     def _required_points(cls, value: object) -> int | None:
-        return _landmark_int(value, "0")
+        return _int_or_nan(value, "0")
 
     @property
     def production_bonus(self) -> int:

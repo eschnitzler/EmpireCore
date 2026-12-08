@@ -15,7 +15,7 @@ from empire_core.protocol.js import js_falsy, js_parse_int, js_string
 
 from .collectables import _XML_COST_PREFIX, Collectable
 from .lenient import GameDataId, GameDataKey
-from .models import _landmark_int, _parse_int_or_default, _Row
+from .models import _int_or_nan, _parse_int_or_default, _Row
 from .tables import _is_one, row_id
 
 if TYPE_CHECKING:
@@ -296,17 +296,17 @@ class MessageRestrictionDef(_Row):
     @field_validator("message_type", "daily_limit", mode="before")
     @classmethod
     def _number(cls, value: object) -> int | None:
-        return _landmark_int(value, "")
+        return _int_or_nan(value)
 
     @field_validator("min_level", mode="before")
     @classmethod
     def _min_level(cls, value: object) -> int | None:
-        return _landmark_int(value, "-1")
+        return _int_or_nan(value, "-1")
 
     @field_validator("min_level_special_server", mode="before")
     @classmethod
     def _min_level_special_server(cls, value: object) -> int | None:
-        return _landmark_int(value, "1")
+        return _int_or_nan(value, "1")
 
     def required_level(self, *, special_server: bool = False) -> int | None:
         """The level it is sent from, on a special server or not; None where no level reaches it."""

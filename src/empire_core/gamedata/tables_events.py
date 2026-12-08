@@ -19,7 +19,7 @@ from empire_core.protocol.js import js_falsy, js_int, js_number_or_none, js_pars
 
 from .collectables import Collectable
 from .lenient import GameDataId, GameDataKey
-from .models import _landmark_int, _parse_int_or_default, _Row
+from .models import _int_attribute, _int_or_nan, _parse_int_or_default, _Row
 from .tables import (
     DonationRewardSetId,
     EventDifficultyId,
@@ -29,10 +29,10 @@ from .tables import (
     RewardId,
     _client_bool,
     _int_list,
+    _reward_ids,
     _text,
     row_id,
 )
-from .tables_seasons import _int_attribute, _reward_ids
 
 if TYPE_CHECKING:
     from .ids import CurrencyId, Effect, Event, LeagueType
@@ -115,11 +115,6 @@ The rows have no name, so no generated enum names them; this type marks the id s
 def _int(value: object) -> int:
     """``parseInt(getValueOrDefault(key, row, "0"))``."""
     return _parse_int_or_default(value, 0)
-
-
-def _int_or_nan(value: object) -> int | None:
-    """``parseInt(value || "")``: None where the client reads NaN."""
-    return _landmark_int(value, "")
 
 
 def _int_array(value: object) -> list[int | None]:

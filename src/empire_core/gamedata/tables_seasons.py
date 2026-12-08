@@ -17,9 +17,9 @@ from empire_core.enums import DivisionRoundType
 from empire_core.protocol.js import js_falsy, js_parse_float, js_parse_int
 
 from .lenient import GameDataId, GameDataKey
-from .models import EffectValue, _parse_int_or_default, _Row
+from .models import EffectValue, _int_attribute, _parse_int_or_default, _Row
 from .stacks import WodAmount
-from .tables import OuterRealmsRewardSetId, RewardId, _client_bool, _int_list, _text, row_id
+from .tables import OuterRealmsRewardSetId, RewardId, _client_bool, _int_list, _reward_ids, _text, row_id
 
 if TYPE_CHECKING:
     from .collectables import Collectable
@@ -100,27 +100,6 @@ describes."""
 RaidBossStageId = NewType("RaidBossStageId", int)
 """The id of a ``raidBossStages`` row, a stage of a Rift Raid boss level that :attr:`GameData.raid_boss_stages`
 describes."""
-
-
-def _int_attribute(value: object, default: int) -> int:
-    """
-    ``int(CastleXMLUtils.getIntAttribute(key, row, default))`` (split.js line 5862): a missing or empty value reads
-    as the default, text with no leading integer as ``int(NaN)``, 0.
-    """
-    if js_falsy(value):
-        return default
-    if isinstance(value, int) and not isinstance(value, bool):
-        return value
-    parsed = js_parse_int(value)
-    return 0 if parsed is None else parsed
-
-
-def _reward_ids(value: object) -> list[int]:
-    """
-    ``CollectableParser.createListFromRewardIdsString`` (split.js line 211806) of a text column: the ``,`` parts whose
-    ``parseInt`` is above 0.
-    """
-    return [reward_id for reward_id in _int_list(value) if reward_id > 0]
 
 
 def _game_data(game_data: GameData | None) -> GameData:
