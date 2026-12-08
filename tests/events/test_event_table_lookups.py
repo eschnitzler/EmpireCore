@@ -12,8 +12,17 @@ from empire_core.events.models import (
     ImperialPatronageEvent,
     NobilityContestEvent,
     TravelingKnightsEvent,
+    WheelOfFortuneEvent,
 )
-from empire_core.gamedata import ArtifactLeagueId, DonationTypeId, Event, GameData, PointEventTypeId
+from empire_core.gamedata import (
+    AffluenceWheelWinClassDef,
+    ArtifactLeagueId,
+    DonationTypeId,
+    Event,
+    GameData,
+    PointEventTypeId,
+    WheelOfFortuneWinClassDef,
+)
 
 ITEMS = json.loads((Path(__file__).parents[1] / "data" / "event_tables.json").read_text())
 DATA = GameData.parse("790.06", ITEMS)
@@ -89,6 +98,18 @@ class TestPointEvents:
         assert isinstance(found, NobilityContestEvent)
         with pytest.raises(KeyError):
             found.point_event_quest(game_data=DATA)
+
+    @pytest.mark.parametrize("wheel", [Event.WHEEL_OF_FORTUNE, Event.WHEEL_OF_UNIMAGINABLE_AFFLUENCE])
+    def test_a_wheel_rewards_win_classes(self, wheel):
+        found = event(int(wheel), {"PET": 1, "LID": 1, "SC": 2})
+        assert isinstance(found, WheelOfFortuneEvent)
+        classes = found.reward_win_classes(game_data=DATA)
+        # LuckyWheelData and SaleDaysLuckyWheelData.getActivityRewardThresholds over items 790.06, run in node
+        assert [row.win_class_id for row in classes] == [2, 4, 6]
+        rows = (
+            AffluenceWheelWinClassDef if wheel == Event.WHEEL_OF_UNIMAGINABLE_AFFLUENCE else WheelOfFortuneWinClassDef
+        )
+        assert all(isinstance(row, rows) for row in classes)
 
     def test_the_grand_nobility_prize_scores_each_upcoming_event(self):
         found = event(int(Event.GRAND_NOBILITY_PRIZE), {"LID": 1, "UE": [71, 72]})

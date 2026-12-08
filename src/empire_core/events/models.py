@@ -79,6 +79,7 @@ from empire_core.ranking.models import (
 
 if TYPE_CHECKING:
     from empire_core.gamedata import (
+        AffluenceWheelWinClassDef,
         ArtifactDef,
         ArtifactLeagueDef,
         Collectable,
@@ -100,6 +101,7 @@ if TYPE_CHECKING:
         RaidBoss,
         ScoreCondition,
         TreasureMapId,
+        WheelOfFortuneWinClassDef,
     )
 
 
@@ -589,7 +591,9 @@ class NobilityContestEvent(ScoredEvent):
     def point_event_quest(self, *, game_data: GameData | None = None) -> PointEventQuestDef:
         """
         What scores in the contest for your league, the points each reward needs and how many places rank;
-        :meth:`PointEventQuestDef.reward_points` scales the points by the event's ``point_scale``.
+        :meth:`PointEventQuestDef.reward_points` scales the points by the event's ``point_scale``. A Wheel of Fortune
+        scores and ranks by its quest too, but its rewards need the win classes
+        :meth:`WheelOfFortuneEvent.reward_win_classes` gives, not the quest's points.
 
         Raises:
             KeyError: The game data has no quest for the contest, your league and sub type, where the client throws
@@ -1510,9 +1514,9 @@ class WheelOfFortuneEvent(NobilityContestEvent):
 
     The client keeps the wheel's win class and its progress as sent; the library reads them as numbers.
 
-    Client: ``LuckyWheelEventVO.parseData``, ``parseParamObject`` and ``setRankAndPoints`` (bundle lines
-    59674, 59686, 59687), ``LuckyWheelData.parseBasics`` (bundle line 17562); ``SaleDaysLuckyWheelEventVO``
-    (bundle line 117842) reads the same
+    Client: ``LuckyWheelEventVO.parseData``, ``parseParamObject`` and ``setRankAndPoints`` (split.js lines 307826,
+    307892, 307901), ``LuckyWheelData.parseBasics`` (split.js line 95250); ``SaleDaysLuckyWheelEventVO`` (split.js
+    line 603668) reads the same
     """
 
     _reads_kl = False
@@ -1559,11 +1563,27 @@ class WheelOfFortuneEvent(NobilityContestEvent):
     def with_points(self, ranks: Any, points: Any, maxima: Any) -> SpecialEvent:
         return _with_points(self, ranks, points, None)  # type: ignore[no-any-return]
 
+    def reward_win_classes(
+        self, *, game_data: GameData | None = None
+    ) -> tuple[WheelOfFortuneWinClassDef, ...] | tuple[AffluenceWheelWinClassDef, ...]:
+        """
+        The win classes the wheel's activity rewards need, in order: what each reward needs in place of the point
+        event quest's points.
+
+        Client: ``LuckyWheelEventVO.parseData`` (split.js line 307826) sets the score's ``pointThresholds`` from
+        ``LuckyWheelData.getActivityRewardThresholds`` (split.js line 95325), the Wheel of Unimaginable Affluence's
+        from ``SaleDaysLuckyWheelData.getActivityRewardThresholds`` (split.js line 717657)
+        """
+        data = _game_data(game_data)
+        if self.event_id == Event.WHEEL_OF_UNIMAGINABLE_AFFLUENCE:
+            return tuple(row for row in data.affluence_wheel_win_classes.values() if row.is_activity_reward_threshold)
+        return tuple(row for row in data.wheel_of_fortune_win_classes.values() if row.is_activity_reward_threshold)
+
     def with_reply(self, reply: WheelOfFortuneStatus | WheelOfFortuneChangeModeResponse) -> WheelOfFortuneEvent:
         """
         The wheel after a spin, a jackpot, a win class raise or a mode change.
 
-        Client: ``LuckyWheelData.parseBasics``, ``parseLWS`` and ``parseLWM`` (bundle lines 17570, 17566, 17564);
+        Client: ``LuckyWheelData.parseBasics``, ``parseLWS`` and ``parseLWM`` (split.js lines 95250, 95229, 95209);
         a mode change flips the mode rather than reading it
         """
         values: dict[str, Any] = {

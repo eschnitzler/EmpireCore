@@ -15,7 +15,7 @@ from pydantic import Field, field_validator, model_validator
 
 from empire_core.enums import Kingdom, LootBoxRewardCategory, MysteryBoxKey, WearerType
 from empire_core.protocol.base import EmpireModel
-from empire_core.protocol.js import js_falsy, js_int, js_number_or_none, js_parse_int
+from empire_core.protocol.js import js_falsy, js_int, js_parse_int
 
 from .collectables import Collectable
 from .lenient import GameDataId, GameDataKey
@@ -31,6 +31,7 @@ from .tables import (
     _int_list,
     _reward_ids,
     _text,
+    _WinClassRow,
     row_id,
 )
 
@@ -239,47 +240,20 @@ class FortuneTellerClassDef(_Row):
     _ids = field_validator("reward_ids", mode="before")(_int_list)
 
 
-class AffluenceWheelWinClassDef(_Row):
+class AffluenceWheelWinClassDef(_WinClassRow):
     """
-    A Wheel of Unimaginable Affluence win class: the spins to the next class, the rubies a skipped spin costs, and the
-    preview.
+    A Wheel of Unimaginable Affluence win class: the spins to the next class, the rubies a skipped spin costs, the
+    preview, and whether its activity rewards count it.
 
-    Client: ``SaleDaysLuckyWheelData.parseXml`` and ``getActivityRewardThresholds`` (split.js lines 717597, 717655),
+    Client: ``SaleDaysLuckyWheelData.parseXml`` and ``getActivityRewardThresholds`` (split.js lines 717598, 717657),
     the preview read by ``CollectableParser.createListFromRewardIdsString`` (split.js line 211806)
     """
 
     win_class_id: AffluenceWheelWinClassId = Field(
         validation_alias="saleDaysLuckyWheelClassID", description="The win class"
     )
-    spins_to_next_class: int = Field(
-        validation_alias="neededSpinsForNextClass", default=0, description="Spins that reach the next class"
-    )
-    rubies_per_skipped_spin: float = Field(
-        validation_alias="C2PerSkippedSpin", default=0.0, description="Rubies each spin skipped to the next class costs"
-    )
-    preview_reward_ids: tuple[RewardId, ...] = Field(
-        validation_alias="normalPreview", default=(), description="The rewards the wheel previews"
-    )
-    is_activity_reward_threshold: bool = Field(
-        validation_alias="activityRewardThreshold",
-        default=False,
-        description="Whether the class is one of the thresholds the wheel's activity rewards count",
-    )
 
     _id = field_validator("win_class_id", mode="before")(row_id)
-    _ints = field_validator("spins_to_next_class", mode="before")(_int)
-    _ids = field_validator("preview_reward_ids", mode="before")(_reward_ids)
-
-    @field_validator("rubies_per_skipped_spin", mode="before")
-    @classmethod
-    def _number(cls, value: object) -> float:
-        number = js_number_or_none(_text(value, "0"))
-        return 0.0 if number is None else float(number)
-
-    @field_validator("is_activity_reward_threshold", mode="before")
-    @classmethod
-    def _threshold(cls, value: object) -> bool:
-        return value if isinstance(value, bool) else not js_falsy(value)
 
 
 class AffluenceWheelRewardSetDef(_Row):

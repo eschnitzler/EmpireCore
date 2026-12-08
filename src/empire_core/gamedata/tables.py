@@ -38,7 +38,15 @@ from empire_core.enums import (
     TreasureMapType,
     WearerType,
 )
-from empire_core.protocol.js import js_falsy, js_int, js_number_or_none, js_parse_float, js_parse_int, js_string
+from empire_core.protocol.js import (
+    js_falsy,
+    js_int,
+    js_number_or_none,
+    js_parse_float,
+    js_parse_int,
+    js_string,
+    js_truthy,
+)
 
 from .collectables import _GOODS, _XML_COST_PREFIX, Collectable
 from .lenient import GameDataId, GameDataKey
@@ -2878,7 +2886,8 @@ class WheelOfFortuneRewardSetDef(_Row):
     """
     A Wheel of Fortune jackpot set: the rewards a jackpot spin can win.
 
-    Client: ``LuckyWheelData.parseXml`` and ``createRewardItemsMappedToSetID`` (bundle lines 17571, 17583)
+    Client: ``LuckyWheelData.parseXml`` and ``createRewardItemsMappedToSetID`` (split.js lines 95261, 95335), the
+    rewards read by ``CollectableParser.createListFromRewardIdsString`` (split.js line 211806)
     """
 
     reward_set_id: WheelOfFortuneRewardSetId = Field(
@@ -2886,25 +2895,14 @@ class WheelOfFortuneRewardSetDef(_Row):
     )
     reward_ids: tuple[RewardId, ...] = Field(validation_alias="rewardIDs", default=(), description="Its rewards")
 
-    @field_validator("reward_set_id", mode="before")
-    @classmethod
-    def _id(cls, value: object) -> int:
-        return row_id(value)
-
-    @field_validator("reward_ids", mode="before")
-    @classmethod
-    def _ids(cls, value: object) -> list[int]:
-        return _int_list(value)
+    _id = field_validator("reward_set_id", mode="before")(row_id)
+    _ids = field_validator("reward_ids", mode="before")(_reward_ids)
 
 
-class WheelOfFortuneWinClassDef(_Row):
-    """
-    A Wheel of Fortune win class: the spins to the next class, the rubies a skipped spin costs, and the previews.
+class _WinClassRow(_Row):
+    """The columns every wheel's win class reads: ``LuckyWheelData.parseXml`` and the Wheel of Unimaginable
+    Affluence's ``SaleDaysLuckyWheelData.parseXml``, which extends it."""
 
-    Client: ``LuckyWheelData.parseXml`` (bundle lines 17571-17576)
-    """
-
-    win_class_id: WheelOfFortuneWinClassId = Field(validation_alias="luckyWheelClassID", description="The win class")
     spins_to_next_class: int = Field(
         validation_alias="neededSpinsForNextClass", default=0, description="Spins that reach the next class"
     )
@@ -2914,18 +2912,17 @@ class WheelOfFortuneWinClassDef(_Row):
     preview_reward_ids: tuple[RewardId, ...] = Field(
         validation_alias="normalPreview", default=(), description="The rewards the wheel previews"
     )
-    pro_mode_preview_reward_ids: tuple[RewardId, ...] = Field(
-        validation_alias="hardcorePreview", default=(), description="The rewards the pro mode previews"
+    is_activity_reward_threshold: bool = Field(
+        validation_alias="activityRewardThreshold",
+        default=False,
+        description="Whether reaching the class is one of the wheel's activity reward thresholds",
     )
 
-    @field_validator("win_class_id", mode="before")
-    @classmethod
-    def _id(cls, value: object) -> int:
-        return row_id(value)
+    _ids = field_validator("preview_reward_ids", mode="before")(_reward_ids)
 
     @field_validator("spins_to_next_class", mode="before")
     @classmethod
-    def _int_column(cls, value: object) -> int:
+    def _spins(cls, value: object) -> int:
         return _parse_int_or_default(value, 0)
 
     @field_validator("rubies_per_skipped_spin", mode="before")
@@ -2934,10 +2931,29 @@ class WheelOfFortuneWinClassDef(_Row):
         number = js_number_or_none(_text(value, "0"))
         return 0.0 if number is None else float(number)
 
-    @field_validator("preview_reward_ids", "pro_mode_preview_reward_ids", mode="before")
+    @field_validator("is_activity_reward_threshold", mode="before")
     @classmethod
-    def _ids(cls, value: object) -> list[int]:
-        return _int_list(value)
+    def _threshold(cls, value: object) -> bool:
+        return value if isinstance(value, bool) else js_truthy(value)
+
+
+class WheelOfFortuneWinClassDef(_WinClassRow):
+    """
+    A Wheel of Fortune win class: the spins to the next class, the rubies a skipped spin costs, the previews, and
+    whether its activity rewards count it.
+
+    Client: ``LuckyWheelData.parseXml``, ``getActivityRewardThresholds`` and ``createRewardItemsMappedToSetID``
+    (split.js lines 95261, 95325, 95335), the previews read by ``CollectableParser.createListFromRewardIdsString``
+    (split.js line 211806)
+    """
+
+    win_class_id: WheelOfFortuneWinClassId = Field(validation_alias="luckyWheelClassID", description="The win class")
+    pro_mode_preview_reward_ids: tuple[RewardId, ...] = Field(
+        validation_alias="hardcorePreview", default=(), description="The rewards the pro mode previews"
+    )
+
+    _id = field_validator("win_class_id", mode="before")(row_id)
+    _pro_ids = field_validator("pro_mode_preview_reward_ids", mode="before")(_reward_ids)
 
 
 class OuterRealmsSettingDef(_Row):

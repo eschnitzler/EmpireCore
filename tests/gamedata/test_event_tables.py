@@ -27,6 +27,7 @@ from empire_core.gamedata import (
     PointEventQuestId,
     PointEventTypeId,
     ScoreCondition,
+    WheelOfFortuneWinClassId,
 )
 from empire_core.gamedata.ids import Effect, Event, LootBox
 
@@ -168,6 +169,17 @@ class TestAffluenceWheel:
         rows = [{"saleDaysLuckyWheelClassID": "1", "activityRewardThreshold": "0"}, {"saleDaysLuckyWheelClassID": "2"}]
         classes = parse(saleDaysLuckyWheelClasses=rows).affluence_wheel_win_classes
         assert [classes[AffluenceWheelWinClassId(i)].is_activity_reward_threshold for i in (1, 2)] == [True, False]
+
+
+class TestWheelOfFortune:
+    def test_the_threshold_classes(self, data):
+        classes = data.wheel_of_fortune_win_classes
+        assert [row.win_class_id for row in classes.values() if row.is_activity_reward_threshold] == [2, 4, 6]
+
+    def test_previews_keep_reward_ids_above_zero(self):
+        rows = [{"luckyWheelClassID": "1", "normalPreview": "5,0,x", "hardcorePreview": "770,-1,"}]
+        win_class = parse(luckywheelclasses=rows).wheel_of_fortune_win_classes[WheelOfFortuneWinClassId(1)]
+        assert (win_class.preview_reward_ids, win_class.pro_mode_preview_reward_ids) == ((5,), (770,))
 
 
 class TestCollectorEvent:
