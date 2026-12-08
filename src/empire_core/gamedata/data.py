@@ -1711,6 +1711,31 @@ class GameData(EmpireModel):
         row = self.alliance_ranks.get(target_rank)
         return self.alliance_rank_has_right(rank, row.rerank_right if row is not None else -1)
 
+    def alliance_ranks_given_by(self, rank: GameDataId[AllianceRank]) -> tuple[AllianceRank, ...]:
+        """
+        The ranks members of ``rank`` may give another member, highest first; the leadership is not one of them.
+
+        Client: ``ClientConstAlliance.getInferiorRanks`` (split.js line 43732)
+        """
+        given_by_right = (
+            (AllianceRight.NEW_LEADER, (AllianceRank.COLEADER,)),
+            (
+                AllianceRight.HANDLE_GENERAL,
+                (
+                    AllianceRank.MARSHAL,
+                    AllianceRank.TREASURER,
+                    AllianceRank.DIPLOMAT,
+                    AllianceRank.RECRUITER,
+                    AllianceRank.GENERAL,
+                ),
+            ),
+            (AllianceRight.HANDLE_SERGEANT, (AllianceRank.SERGEANT,)),
+            (AllianceRight.KICK_MEMBER, (AllianceRank.MEMBER,)),
+        )
+        return tuple(
+            given for right, ranks in given_by_right if self.alliance_rank_has_right(rank, right) for given in ranks
+        )
+
     def alliance_glory_level(self, glory_points: float) -> int:
         """
         The glory level ``glory_points`` reach: the highest level whose threshold they meet, 0 for none.

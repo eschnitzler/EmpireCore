@@ -31,32 +31,8 @@ from empire_core.alliance.models.membership import (
 from empire_core.alliance.models.search import AutoAllianceSearchRequest, AutoAllianceSearchResponse
 from empire_core.alliance.models.settings import alliance_name
 from empire_core.alliance.service.own import OwnAllianceMixin, _echoed
-from empire_core.enums import AllianceRank, AllianceRight, GGEError
+from empire_core.enums import AllianceRank, GGEError
 from empire_core.exceptions import CommandError, PacketError
-from empire_core.gamedata import GameData
-
-_RANKS_BY_RIGHT = {
-    AllianceRight.NEW_LEADER: (AllianceRank.COLEADER,),
-    AllianceRight.HANDLE_GENERAL: (
-        AllianceRank.MARSHAL,
-        AllianceRank.TREASURER,
-        AllianceRank.DIPLOMAT,
-        AllianceRank.RECRUITER,
-        AllianceRank.GENERAL,
-    ),
-    AllianceRight.HANDLE_SERGEANT: (AllianceRank.SERGEANT,),
-    AllianceRight.KICK_MEMBER: (AllianceRank.MEMBER,),
-}
-
-
-def _inferior_ranks(game_data: GameData, rank: int) -> list[AllianceRank]:
-    """The ranks ``rank`` gives out. Client: ``ClientConstAlliance.getInferiorRanks`` (split.js line 43732)."""
-    return [
-        given
-        for right, ranks in _RANKS_BY_RIGHT.items()
-        if game_data.alliance_rank_has_right(rank, right)
-        for given in ranks
-    ]
 
 
 class MemberManagementMixin(OwnAllianceMixin):
@@ -91,7 +67,7 @@ class MemberManagementMixin(OwnAllianceMixin):
         ``AKMCommand.executeCommand`` (bundle line 121513) reads the reply's ``ain``
         """
         with self._own_alliance():
-            self._reranked_member(player_id)
+            self._changeable_member(player_id)
             response = self.request(KickMemberRequest(player_id=player_id), KickMemberResponse, timeout=timeout)
         return _echoed(response.alliance, "akm")
 
@@ -100,7 +76,8 @@ class MemberManagementMixin(OwnAllianceMixin):
         Give a member another rank; ``AllianceRank.LEADER`` hands over the leadership.
 
         As in the client, only a member whose rank yours may change gets another, never yourself; only the
-        leader hands over the leadership, and the other ranks are those your rank's rights give out.
+        leader hands over the leadership, and the other ranks are those your rank gives
+        (:meth:`GameData.alliance_ranks_given_by`).
 
         Args:
             player_id: The member's ``AllianceMember.player_id``
@@ -128,13 +105,13 @@ class MemberManagementMixin(OwnAllianceMixin):
         request = RerankMemberRequest(player_id=player_id, rank=rank)
         try:
             with self._own_alliance():
-                own_rank, member_rank = self._reranked_member(player_id)
+                own_rank, member_rank = self._changeable_member(player_id)
                 if rank == member_rank:
                     return None
                 if rank == AllianceRank.LEADER:
                     allowed = own_rank == AllianceRank.LEADER
                 else:
-                    allowed = rank in _inferior_ranks(self._require_game_data(), own_rank)
+                    allowed = rank in self._require_game_data().alliance_ranks_given_by(own_rank)
                 if not allowed:
                     raise ValueError(f"your alliance rank may not give rank {rank!r}")
                 response = self.request(request, RerankMemberResponse, timeout=timeout)
@@ -144,8 +121,8 @@ class MemberManagementMixin(OwnAllianceMixin):
             raise
         return _echoed(response.alliance, "arm")
 
-    def _reranked_member(self, player_id: int) -> tuple[int, int]:
-        """Your rank and the member's, when yours may change the member's; ``-1`` stands for an unreadable rank."""
+    def _changeable_member(self, player_id: int) -> tuple[int, int]:
+        """Your rank and the member's, when yours may kick or rerank the member; ``-1`` stands for an unreadable rank."""
         alliance_id = self._require_local_alliance_id()
         alliance = self.client.state.get_own_alliance()
         if alliance is None or alliance.alliance_id != alliance_id:

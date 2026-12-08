@@ -93,6 +93,11 @@ def test_rights_and_reranks_match_the_client(data):
     assert reranks == CLIENT["reranks"]
 
 
+def test_given_ranks_match_the_client(data):
+    assert [[rank, list(data.alliance_ranks_given_by(rank))] for rank in range(10)] == CLIENT["givenRanks"]
+    assert data.alliance_ranks_given_by(AllianceRank.SERGEANT) == (AllianceRank.MEMBER,)
+
+
 def test_unknown_rights_and_ranks_are_refused():
     data = GameData.parse("790.06", {"allianceranks": [{"rankID": "1", "rerankRight": "99"}]})
 
