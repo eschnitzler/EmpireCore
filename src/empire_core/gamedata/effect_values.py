@@ -132,7 +132,7 @@ class EffectWodValues(EmpireModel):
         return cls(values=_ids(_wod_pairs_from_text(text)))  # type: ignore[arg-type]
 
 
-def _at(item: EffectValueItem, index: int) -> EffectValueScalar:
+def _at(item: EffectValueItem, index: int) -> EffectValueItem:
     """``item[index]`` in JavaScript: an array's element, a text's character, ``undefined`` (NaN) for anything else."""
     if isinstance(item, tuple | str):
         found = _undefined(item, index)

@@ -7,6 +7,7 @@ import math
 
 import pytest
 
+from empire_core.combat.bonuses import Bonus, parse_bonus_entries
 from empire_core.commanders.models.equipment import EquipmentBonus, RelicBonus
 from empire_core.commanders.models.roster import CommanderEffect
 from empire_core.enums import Unit
@@ -119,6 +120,14 @@ class TestPacketValues:
         assert EquipmentBonus.model_validate([900, [686, 30]]).effect_value(data) == EffectWodValues(values={686: 30})
         assert EquipmentBonus.model_validate([2, 25]).effect_value(data) == EffectAmount(value=25)
         assert EquipmentBonus.model_validate([3, 25]).effect_value(data) is None
+
+    def test_an_object_in_a_value_keeps_the_bonus(self, data: GameData) -> None:
+        bonus = EquipmentBonus.model_validate([2, [1, {"x": 2}]])
+        assert bonus.values == (1, {"x": 2})
+        assert bonus.effect_value(data) == EffectAmount(value=1)
+        assert parse_bonus_entries([[bonus.effect_id, bonus.values]]) == [
+            Bonus(effect_id=2, value=1, raw_values=(1,))
+        ]
 
     def test_a_relic_bonus_reads_its_text(self, data: GameData) -> None:
         assert RelicBonus.model_validate([5, 84, [116.2]]).effect_value(data) == EffectAmount(value=116.2)
