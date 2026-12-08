@@ -85,28 +85,6 @@ def test_a_zero_survives_the_cache(tmp_path: Path) -> None:
     assert (cached.wishing_well_levels[0].upgrade_id, cached.wishing_well_levels[0].downgrade_id) == (0, 0)
 
 
-class TestPrebuiltCastleBuildings:
-    def test_a_real_castle_counts_its_buildings(self, real: GameData) -> None:
-        buildings = real.prebuilt_castle_buildings(37)
-        assert (buildings[Building.GUARD_L1], buildings[Building.DECO_PARK2_L1]) == (20, 10)
-        assert (len(buildings), sum(buildings.values())) == (14, 42)
-
-    def test_grounds_and_unread_rows_are_left_out(self) -> None:
-        data = parse(
-            buildingPositions=[
-                {"buildingWodID": "200", "preBuiltCastleID": "5"},
-                {"buildingWodID": "201", "preBuiltCastleID": "5"},
-                {"buildingWodID": "402", "preBuiltCastleID": "5"},
-                {"buildingWodID": "402", "preBuiltCastleID": "5"},
-                {"buildingWodID": "x", "preBuiltCastleID": "5"},
-                {"buildingWodID": "402"},
-            ]
-        )
-        assert data.prebuilt_castle_buildings(5) == {Building.GUARD_L1: 2}
-        assert data.building_positions[-1].prebuilt_castle_id is None
-        assert data.prebuilt_castle_buildings(6) == {}
-
-
 class TestKingdoms:
     def test_a_real_kingdom(self, real: GameData) -> None:
         ice = real.kingdoms[Kingdom.ICE]

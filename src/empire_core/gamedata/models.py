@@ -20,6 +20,7 @@ from pydantic import ConfigDict, Field, ValidationInfo, field_validator, model_v
 from empire_core.enums import (
     AllianceBuffType,
     BoosterId,
+    BuildingGroup,
     CastleEffect,
     CollectableKind,
     Kingdom,
@@ -173,7 +174,7 @@ class _UnitRow(_Row):
         default="",
         description="The row's name, e.g. Barracks or Eventtool",
     )
-    group: str = Field(
+    group: GameDataKey[BuildingGroup] = Field(
         validation_alias="group",
         default="",
         description="The row's group, Unit on every live row; part of its asset_name",
@@ -235,6 +236,11 @@ class _UnitRow(_Row):
     def _string_attribute(cls, value: object) -> object:
         # getStringAttribute: a missing or empty value reads as ""
         return value or ""
+
+    @property
+    def group_name(self) -> str:
+        """The ``group`` column as the items name it, e.g. ``Unit``."""
+        return self.group.value if isinstance(self.group, BuildingGroup) else self.group
 
     @staticmethod
     def _type_attribute(value: object) -> object:
@@ -329,7 +335,7 @@ class UnitStats(_UnitRow):
         path comes from the client's versioned item map (ItemVersions, in
         ggs.dll); ``GameData.unit_asset_path`` resolves that map lazily.
         """
-        return f"{self.source}_{self.group}" + (f"_{self.unit_type}" if self.unit_type else "")
+        return f"{self.source}_{self.group_name}" + (f"_{self.unit_type}" if self.unit_type else "")
 
     @property
     def name_text_id(self) -> str:
@@ -518,7 +524,7 @@ class ToolStats(_UnitRow):
         map (ItemVersions, in ggs.dll). ``GameData.tool_asset_path`` resolves
         that map and applies the fallback; this property is the original name.
         """
-        return f"{self.source}_{self.group}" + (f"_{self.tool_type}" if self.tool_type else "")
+        return f"{self.source}_{self.group_name}" + (f"_{self.tool_type}" if self.tool_type else "")
 
     @property
     def name_text_id(self) -> str:

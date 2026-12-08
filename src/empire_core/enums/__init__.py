@@ -70,6 +70,7 @@ from .events import (
     WorldCupVote,
 )
 from .gamedata import (
+    AchievementCategory,
     BuildingGroundType,
     BuildingGroup,
     CastleEffect,
@@ -79,6 +80,7 @@ from .gamedata import (
     QuestConditionType,
     RelicEffectType,
     RerollType,
+    ShopCategory,
     TitleDisplayType,
     ToolCategory,
     ToolSide,
@@ -291,6 +293,8 @@ __all__ = [
     "ToolSide",
     "UnitRole",
     "EffectTemplate",
+    "ShopCategory",
+    "AchievementCategory",
     # Game-data ids, generated
     "Achievement",
     "AllianceCrestColor",

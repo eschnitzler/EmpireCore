@@ -145,11 +145,15 @@ item = data.construction_items[ConstructionItem.KEEP_UNIT_WALL_COUNT_G6_L1]
 
 Text columns the client compares against fixed values are enums from
 `empire_core.enums`: a unit's `role` is a `UnitRole`, a tool's `category` a
-`ToolSide` and `tool_category` a `ToolCategory`, a building's `group` a
-`BuildingGroup`, a quest condition's `condition_type` a `QuestConditionType`,
-and so on. A value the client does not name (a newer release, or a type only the
-server reads) stays plain text, so `data.units_by_role(UnitRole.MELEE)` and
-comparisons keep working.
+`ToolSide` and `tool_category` a `ToolCategory`, a building's, unit's or tool's
+`group` a `BuildingGroup`, a building's `shop_category` a `ShopCategory`, an
+achievement's `category` an `AchievementCategory`, a quest condition's
+`condition_type` a `QuestConditionType`, and so on. A unit's, tool's or
+building's `type` is its own name (`Ram`, `Level1`): the client has no set of
+them and checks only a few names one by one, so it stays text. A value the
+client does not name (a newer release, or a type only the server reads) stays
+plain text, so `data.units_by_role(UnitRole.MELEE)` and comparisons keep
+working.
 
 Nothing has to be loaded first: an API that needs the data loads it on first
 use (`GameData.require()`), from the disk cache when present and from the CDN

@@ -27,6 +27,7 @@ from .collectables import Collectable
 from .lenient import GameDataId, GameDataKey
 from .models import DefaultCommanderId, _parse_int_or_default, _Row
 from .tables import HorizonScoringId, RewardId, _client_bool, _text, row_id
+from .tables_castle import ResourceId
 
 if TYPE_CHECKING:
     from .ids import CurrencyId, Event, QuestId
@@ -297,15 +298,17 @@ class AllianceTreasuryDonatableDef(_Row):
     """
     A good the alliance treasury takes: a resource or a currency, and whether a member may donate it.
 
-    ``resource_id`` names a ``resources`` row, which the game data does not load yet.
-
     Client: ``AllianceFundsDonatableVO.fillFromXML`` (split.js line 342439)
     """
 
     donatable_id: AllianceTreasuryDonatableId = Field(
         validation_alias="allianceFundsDonatableID", description="The donatable"
     )
-    resource_id: int = Field(validation_alias="resourceID", default=-1, description="The resource; -1 for a currency")
+    resource_id: ResourceId = Field(
+        validation_alias="resourceID",
+        default=ResourceId(-1),
+        description="The resource, a GameData.resources row; -1 for a currency",
+    )
     currency_id: GameDataId["CurrencyId"] = Field(
         validation_alias="currencyID", default=-1, description="The currency; -1 for a resource"
     )

@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, NewType
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from empire_core.enums import (
+    AchievementCategory,
     BerimondFaction,
     BerimondInvasionCampSize,
     BerimondLane,
@@ -31,6 +32,7 @@ from empire_core.enums import (
     MapItemType,
     QuestConditionType,
     RewardGrantType,
+    ShopCategory,
     TitleDisplayType,
     TitleSystem,
     TreasureMapType,
@@ -205,6 +207,12 @@ HorizonScoringId = NewType("HorizonScoringId", int)
 """The id of an ``allianceBattleGroundScorings`` row, the season a Beyond the Horizon run plays, that
 :attr:`GameData.horizon_scorings` describes."""
 
+MineTypeId = NewType("MineTypeId", int)
+"""The id of a ``mineTypes`` row, a mine's yield that :attr:`GameData.mine_types` describes."""
+
+LandmarkId = NewType("LandmarkId", int)
+"""The id of a ``landmarks`` row, a landmark's conquer levels that :attr:`GameData.landmarks` describes."""
+
 RewardSetId = NewType("RewardSetId", int)
 """The reward set a league score event's ``RSID`` names: which :attr:`GameData.league_type_events` rows give its
 leagues' rewards. Not a ``rewards`` row; 0 picks no set."""
@@ -263,6 +271,10 @@ def _text(value: object, default: str = "") -> str:
     return default if js_falsy(value) else js_string(value)
 
 
+_GATE_NAMES = frozenset({"Basic", "FactionGate", "Palisadegate"})
+"""The ``name`` of the ``Gate`` rows the client builds as a ``BasicGateVO``."""
+
+
 class BuildingDef(EffectSpecRow):
     """
     A building: what every building, tower, gate, moat and decoration row has in common.
@@ -275,7 +287,7 @@ class BuildingDef(EffectSpecRow):
 
     Client: ``AVisualVO.parseXmlNode`` (bundle line 17800), ``AShopVO.parseXmlNode`` (bundle lines
     31713-31715), ``ABasicBuildingVO.parseXmlNode``, ``parseEffects`` and
-    ``parseAreaSpecificEffects`` (bundle lines 17842-17864)
+    ``parseAreaSpecificEffects`` (bundle lines 17842-17864), ``AMineBuildingVO.parseXmlNode`` (split.js line 105840)
     """
 
     building_id: GameDataId["Building"] = Field(validation_alias="wodID", description="The building")
@@ -312,10 +324,10 @@ class BuildingDef(EffectSpecRow):
         default=0,
         description="The building it downgrades to; 0 for none",
     )
-    shop_category: str = Field(
+    shop_category: GameDataKey[ShopCategory] = Field(
         validation_alias="shopCategory",
-        default="NOT_IN_SHOP",
-        description="Build menu category; NOT_IN_SHOP for none",
+        default=ShopCategory.NOT_IN_SHOP,
+        description="The build menu tab it is listed in; NOT_IN_SHOP for none",
     )
     xp: int = Field(default=0, description="Experience for building it")
     might_value: int = Field(validation_alias="mightValue", default=0, description="Might points it gives")
@@ -443,6 +455,11 @@ class BuildingDef(EffectSpecRow):
         default=(),
         description="Bonuses that count only where their effect's conditions hold",
     )
+    mine_type_id: MineTypeId = Field(
+        validation_alias="mineTypeID",
+        default=MineTypeId(0),
+        description="What a mine yields, a GameData.mine_types row; 0 for a building that is no mine",
+    )
 
     @field_validator("building_id", mode="before")
     @classmethod
@@ -452,7 +469,7 @@ class BuildingDef(EffectSpecRow):
     @field_validator(
         "level", "required_level", "required_legendary_level", "early_unlock_required_level", "upgrade_building_id",
         "downgrade_building_id", "xp", "might_value", "maximum_count", "slum_level_needed", "sell_coins",
-        "cost_rubies", "wall_bonus", "moat_bonus", "build_duration", "district_type_id", mode="before",
+        "cost_rubies", "wall_bonus", "moat_bonus", "build_duration", "district_type_id", "mine_type_id", mode="before",
     )  # fmt: skip
     @classmethod
     def _int_column(cls, value: object, info: ValidationInfo) -> int:
@@ -515,6 +532,18 @@ class BuildingDef(EffectSpecRow):
     def _type(cls, value: object) -> str:
         text = _text(value)
         return "" if text == "-" else text
+
+    @property
+    def is_gate(self) -> bool:
+        """
+        Whether the client builds it as a gate, a ``BasicGateVO``: its ``name`` and ``group`` name that class or
+        one of its two subclasses.
+
+        Client: ``CastleWodData.createVObyWOD`` (split.js line 11127) builds class ``name + group + "VO"``;
+        ``BasicGateVO`` (split.js line 189333), ``FactionGateGateVO`` and ``PalisadegateGateVO`` extend it (split.js
+        lines 427174-427269), and ``instanceOfClass`` (ggs.dll) walks a VO's prototype chain
+        """
+        return self.group == BuildingGroup.GATE and self.name in _GATE_NAMES
 
     def rubies_to_build(self, player_level: int | None) -> int:
         """
@@ -1397,7 +1426,9 @@ class AchievementDef(_Row):
         default=0,
         description="Achievement points it gives",
     )
-    category: str = Field(default="", description="The series' category, e.g. achievement or event")
+    category: GameDataKey[AchievementCategory] = Field(
+        default="", description="The achievements tab the series is listed in; empty for none"
+    )
     conditions: tuple[AchievementCondition, ...] = Field(default=(), description="What it counts")
 
     @field_validator("achievement_id", mode="before")
@@ -2942,7 +2973,10 @@ class HorizonSettingDef(_Row):
     """
     A Beyond the Horizon run's settings. Only some columns are read: the presets, map and rewards are not.
 
-    Client: ``AllianceBattleGroundConfigurationVO.parseXML`` (bundle line 145025), keyed by ``settingID`` in
+    The capital's landmark is the one ``LandmarkData.capitalLandmark`` and ``metroLandmark`` take on a Beyond the
+    Horizon server (split.js lines 717452-717472); the client reads ``metropolisLandmarkID`` but uses it nowhere.
+
+    Client: ``AllianceBattleGroundConfigurationVO.parseXML`` (split.js line 716751), keyed by ``settingID`` in
     ``CastleAllianceBattleGroundData`` (bundle line 144859)
     """
 
@@ -2964,13 +2998,26 @@ class HorizonSettingDef(_Row):
     tower_effects: tuple[GameDataId["AllianceTowerEffect"], ...] = Field(
         validation_alias="allianceTowerEffectIDs", default=(), description="The alliance tower effects on offer"
     )
+    capital_landmark_id: LandmarkId = Field(
+        validation_alias="capitalLandmarkID",
+        default=LandmarkId(0),
+        description="The landmark the run's capitals and metropolises use, a GameData.landmarks row; 0 for none",
+    )
+    metropolis_landmark_id: LandmarkId = Field(
+        validation_alias="metropolisLandmarkID",
+        default=LandmarkId(0),
+        description="The landmark the settings name for metropolises, a GameData.landmarks row; 0 for none",
+    )
 
     @field_validator("setting_id", mode="before")
     @classmethod
     def _id(cls, value: object) -> int:
         return row_id(value)
 
-    @field_validator("max_alliance_size", "currency_id", "alliance_currency_id", "booster_package_id", mode="before")
+    @field_validator(
+        "max_alliance_size", "currency_id", "alliance_currency_id", "booster_package_id", "capital_landmark_id",
+        "metropolis_landmark_id", mode="before",
+    )  # fmt: skip
     @classmethod
     def _int_column(cls, value: object) -> int:
         return _parse_int_or_default(value, 0)
@@ -3729,6 +3776,8 @@ __all__ = [
     "EventCampDef",
     "HorizonScoringDef",
     "HorizonScoringId",
+    "MineTypeId",
+    "LandmarkId",
     "InvasionCampDef",
     "PalaceFortressDef",
     "PalaceFortressId",
