@@ -12,9 +12,10 @@ by default); ``BonusVO.parseFromValueArray`` and ``parseFromValueString`` (split
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING, Any, Generic, TypeAlias
 
 from pydantic import Field
+from typing_extensions import Self, TypeVar
 
 from empire_core.protocol.base import EmpireModel
 from empire_core.protocol.js import js_number_or_none, js_parse_float, js_parse_int, js_string, js_whole_number
@@ -23,9 +24,16 @@ from .effect_value_types import EffectValueArray, EffectValueItem, EffectValueSc
 from .ids import EffectType
 from .lenient import EnumOrInt
 from .stacks import UnitOrTool
+from .tables import ConstructionItemRecipeId, CraftingQueueId, CraftingRecipeGroupId, CraftingRecipeId
+from .tables_castle import ExpansionId
+
+_Key = TypeVar("_Key")
 
 if TYPE_CHECKING:
-    from .ids import CurrencyId
+    from .ids import Building, CurrencyId, GeneralAbility
+
+_BuildingId: TypeAlias = EnumOrInt["Building"]
+_GeneralAbilityId: TypeAlias = EnumOrInt["GeneralAbility"]
 
 
 def _undefined(array: tuple[EffectValueItem, ...] | str, index: int) -> EffectValueItem:
@@ -162,27 +170,28 @@ class EffectCurrencyValues(EmpireModel):
         return cls(values=_ids(_wod_pairs_from_text(text)))  # type: ignore[arg-type]
 
 
-class EffectMap(EmpireModel):
+class EffectMap(EmpireModel, Generic[_Key]):
     """
-    Keys and values in pairs, as sent: ``EffectValueMap`` and ``EquippableEffectValueSupportUnits``.
+    Keys and values in pairs: ``EffectValueMap`` and ``EquippableEffectValueSupportUnits``.
 
-    Which ids the keys are depends on the effect type: units for the unit bonuses and support units, crafting queues
-    for a crafting queue boost. A pair without its value reads 0.
+    The effect type decides what the keys are (see :data:`VALUE_CLASSES`); a key that is no whole number names no row
+    and is left out. A key without its value reads 0.
 
     Client: ``EffectValueMap.parseFromValueString`` and ``parseFromValueArray`` (split.js lines 166061-166086)
     """
 
-    pairs: tuple[tuple[EffectValueItem, EffectValueItem], ...] = Field(description="The key and value pairs, in order")
+    values: dict[_Key, EffectValueItem] = Field(description="The value for each key, in order")
 
     @classmethod
-    def from_array(cls, array: tuple[EffectValueItem, ...]) -> EffectMap:
-        found: dict[EffectValueItem, EffectValueItem] = {}
+    def from_array(cls, array: tuple[EffectValueItem, ...]) -> Self:
+        found: dict[int, EffectValueItem] = {}
         for t in range(0, len(array), 2):
-            found[array[t]] = array[t + 1] if t + 1 < len(array) else 0.0
-        return cls(pairs=tuple(found.items()))
+            if (key := js_whole_number(array[t])) is not None:
+                found[key] = array[t + 1] if t + 1 < len(array) else 0.0
+        return cls(values=found)  # type: ignore[arg-type]
 
     @classmethod
-    def from_text(cls, text: str) -> EffectMap:
+    def from_text(cls, text: str) -> Self:
         numbers: list[EffectValueItem] = []
         if "#" in text:
             for part in text.split("#"):
@@ -194,23 +203,26 @@ class EffectMap(EmpireModel):
         return cls.from_array(tuple(numbers))
 
 
-class EffectIdList(EmpireModel):
+class EffectIdList(EmpireModel, Generic[_Key]):
     """
-    The ids an effect unlocks: ``EffectValueIdList``. Which table they name depends on the effect type: buildings,
-    units, construction item or crafting recipes, expansions, abilities or recipe groups.
+    The ids an effect unlocks: ``EffectValueIdList``.
+
+    The effect type decides what the ids are (see :data:`VALUE_CLASSES`); an id that is no whole number names no row
+    and is left out.
 
     Client: ``EffectValueIdList.parseFromValueString`` and ``parseFromValueArray`` (split.js lines 322860-322876)
     """
 
-    ids: tuple[EffectValueItem, ...] = Field(description="The ids, as sent")
+    ids: tuple[_Key, ...] = Field(description="The ids, in order")
 
     @classmethod
-    def from_array(cls, array: tuple[EffectValueItem, ...]) -> EffectIdList:
-        return cls(ids=array)
+    def from_array(cls, array: tuple[EffectValueItem, ...]) -> Self:
+        ids = (js_whole_number(item) for item in array)
+        return cls(ids=tuple(found for found in ids if found is not None))  # type: ignore[arg-type, misc]
 
     @classmethod
-    def from_text(cls, text: str) -> EffectIdList:
-        return cls(ids=tuple(_parse_int(part) for part in text.split("#")))
+    def from_text(cls, text: str) -> Self:
+        return cls.from_array(tuple(_parse_int(part) for part in text.split("#")))
 
 
 class EffectTools(EmpireModel):
@@ -231,36 +243,47 @@ class EffectTools(EmpireModel):
         return cls(tools=tuple(text.split("#")))
 
 
-EffectReading: TypeAlias = (
-    EffectAmount | EffectAmounts | EffectWodValues | EffectCurrencyValues | EffectMap | EffectIdList | EffectTools
-)
+if TYPE_CHECKING:
+    EffectReading: TypeAlias = (
+        EffectAmount
+        | EffectAmounts
+        | EffectWodValues
+        | EffectCurrencyValues
+        | EffectMap[Any]
+        | EffectIdList[Any]
+        | EffectTools
+    )
+else:
+    EffectReading = (
+        EffectAmount | EffectAmounts | EffectWodValues | EffectCurrencyValues | EffectMap | EffectIdList | EffectTools
+    )
 """An effect's value read with its effect type's value class."""
 
 ALLIANCE_CITY_TOOL_IDS = 61
 """``EffectTypeEnum.EFFECT_TYPE_ALLIANCE_CITY_TOOL_IDS``, which the generated ``EffectType`` lacks."""
 
 VALUE_CLASSES: dict[int, type[EffectReading]] = {
-    EffectType.DEFENSE_SUPPORT_UNITS: EffectMap,
-    EffectType.ATTACK_SUPPORT_UNITS: EffectMap,
-    EffectType.ENABLE_BUILDINGS: EffectIdList,
+    EffectType.DEFENSE_SUPPORT_UNITS: EffectMap[UnitOrTool],
+    EffectType.ATTACK_SUPPORT_UNITS: EffectMap[UnitOrTool],
+    EffectType.ENABLE_BUILDINGS: EffectIdList[_BuildingId],
     ALLIANCE_CITY_TOOL_IDS: EffectTools,
     EffectType.RECRUITMENT_COST_DECREASE: EffectWodValues,
     EffectType.RECUITMENT_SPEED_BOOST: EffectWodValues,
     EffectType.TOOL_PRODUCTION_SPEED_BOOST: EffectWodValues,
-    EffectType.ENABLE_UNITS: EffectIdList,
-    EffectType.DISABLE_UNITS: EffectIdList,
+    EffectType.ENABLE_UNITS: EffectIdList[UnitOrTool],
+    EffectType.DISABLE_UNITS: EffectIdList[int],
     EffectType.UNIT_SPEED_BOOST: EffectWodValues,
-    EffectType.ENABLE_CONSTRUCTION_ITEM_RECIPES: EffectIdList,
-    EffectType.ATTACK_BONUS_UNIT: EffectMap,
-    EffectType.SPEED_BOOST_UNIT: EffectMap,
-    EffectType.LOOT_VALUE_BOOST_UNIT: EffectMap,
-    EffectType.FAME_BOOST_UNIT: EffectMap,
+    EffectType.ENABLE_CONSTRUCTION_ITEM_RECIPES: EffectIdList[ConstructionItemRecipeId],
+    EffectType.ATTACK_BONUS_UNIT: EffectMap[UnitOrTool],
+    EffectType.SPEED_BOOST_UNIT: EffectMap[UnitOrTool],
+    EffectType.LOOT_VALUE_BOOST_UNIT: EffectMap[UnitOrTool],
+    EffectType.FAME_BOOST_UNIT: EffectMap[int],
     EffectType.CURRENCY_LOOT_BOOST: EffectCurrencyValues,
-    EffectType.ENABLE_EXPANSION: EffectIdList,
-    EffectType.ENABLE_CRAFTING_RECIPES: EffectIdList,
-    EffectType.UNLOCK_ABILITY: EffectIdList,
-    EffectType.CRAFTING_QUEUE_PRODUCTION_BOOST: EffectMap,
-    EffectType.ENABLE_CRAFTING_RECIPE_GROUPS: EffectIdList,
+    EffectType.ENABLE_EXPANSION: EffectIdList[ExpansionId],
+    EffectType.ENABLE_CRAFTING_RECIPES: EffectIdList[CraftingRecipeId],
+    EffectType.UNLOCK_ABILITY: EffectIdList[_GeneralAbilityId],
+    EffectType.CRAFTING_QUEUE_PRODUCTION_BOOST: EffectMap[CraftingQueueId],
+    EffectType.ENABLE_CRAFTING_RECIPE_GROUPS: EffectIdList[CraftingRecipeGroupId],
     EffectType.RESERVE_UNIT_KILL: EffectWodValues,
     EffectType.SPAWN_RESERVE_UNIT: EffectWodValues,
     EffectType.MUTATE_RESERVE_UNIT: EffectWodValues,
@@ -269,8 +292,19 @@ VALUE_CLASSES: dict[int, type[EffectReading]] = {
     EffectType.PLUNDER: EffectWodValues,
 }
 """
-The value class of every effect type the client registers one for; every other type reads one number
-(:class:`EffectAmount`).
+The value class of every effect type the client registers one for, with the ids its keys name; every other type
+reads one number (:class:`EffectAmount`).
+
+The keys are what the client looks them up as: unit wodIDs (``CastleFightItemContainer``, split.js lines
+92896-93290; ``EquippableEffectValueSupportUnits.getTroopPackageTypeByWodId``, split.js line 322547;
+``ConstructionItemVO.getEffectTextReplacements``, split.js line 246779), building wodIDs
+(``AShopVO.isAvailableByEffect``, split.js line 166681), construction item recipes
+(``ConstructionItemsHelper.isRecipeUnlocked``, split.js line 47550), expansions (``CastleExpansionVO.isSceatLocked``,
+split.js line 254723), crafting recipes and recipe groups (``CastleCraftingData.checkForLearnedRecipes``, split.js
+line 574255; ``CastleRefineryToolsmithRecipeScrollItemVO.groupLocked``, split.js line 435815), general abilities
+(``GeneralSkillVO.isImplemented``, split.js line 581605) and crafting queues
+(``CastleRefineryToolsmithDialog``, split.js line 435527). The client reads the ids of ``DISABLE_UNITS`` and
+``FAME_BOOST_UNIT`` nowhere, so they stay whole numbers.
 
 Client: the ``EffectTypeEnum`` registrations (split.js lines 7442-8290)
 """

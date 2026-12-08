@@ -69,6 +69,8 @@ ALLOWED: dict[str, str] = {
     "gamedata.tables.GeneralRarityDef.upgrade_costs": "shard costs, one per star level; not ids",
     "gamedata.tables.GeneralRarityDef.xp_requirements": "xp totals, one per level; not ids",
     "gamedata.tables.BuildingDef.construction_item_group_ids": "construction item groups have no name",
+    "gamedata.effect_values.EffectIdList[int].ids": "DISABLE_UNITS ids, which the client reads nowhere",
+    "gamedata.effect_values.EffectMap[int].values": "FAME_BOOST_UNIT keys, which the client reads nowhere",
     "gamedata.tables.CitadelLevelDef.scatter_weights": "weights, not ids",
     "gamedata.tables_progress.GeneralSlotDef.ability_group_ids": (
         "ability groups have no table; GameData.general_slot_abilities gives their GeneralAbilityDef rows"
@@ -151,7 +153,6 @@ GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.tables.BuildingDef.district_type_id": "district types have no table",
     "gamedata.tables.EquipmentGroupDef.pic_id": "a picture, not a row",
     "gamedata.tables.ConstructionItemRecipeDef.blueprint_id": "blueprints have no table; their recipes name them",
-    "gamedata.tables.CraftingRecipeDef.recipe_group_id": "recipe groups have no table",
     "gamedata.tables.DonationSettingDef.item_set_id": "donation item sets group donationItems rows; no table",
     "gamedata.tables.DonationSettingDef.reward_set_id": "donation reward sets group donationRewards rows; no table",
     "gamedata.tables.CraftingRecipeDef.research_group_id": "research groups have no table",
@@ -219,8 +220,11 @@ def _models() -> list[type[BaseModel]]:
 def _fields(check: Callable[[Any], bool]) -> set[str]:
     found = set()
     for model in _models():
+        parametrized = model.__pydantic_generic_metadata__["origin"] is not None
         for name, field in model.model_fields.items():
-            owner = next(c for c in model.__mro__ if name in getattr(c, "__annotations__", {}))
+            owner = (
+                model if parametrized else next(c for c in model.__mro__ if name in getattr(c, "__annotations__", {}))
+            )
             if check(field.annotation):
                 found.add(f"{owner.__module__.removeprefix('empire_core.')}.{owner.__qualname__}.{name}")
     return found

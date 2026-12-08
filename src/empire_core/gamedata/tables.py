@@ -121,6 +121,9 @@ CraftingQueueId = NewType("CraftingQueueId", int)
 The rows have no name, so no generated enum names them; this type marks the id space instead.
 """
 
+CraftingRecipeGroupId = NewType("CraftingRecipeGroupId", int)
+"""The ``recipeGroupID`` the levels of a crafting recipe share; no table lists the groups."""
+
 StartResourcesId = NewType("StartResourcesId", int)
 """The id of a ``startResources`` row, the goods :attr:`GameData.start_resources` gives a special server's castle.
 
@@ -1809,8 +1812,10 @@ class CraftingRecipeDef(_Row):
     queue_id: CraftingQueueId = Field(
         validation_alias="queueTypeId", default=CraftingQueueId(0), description="The crafting queue it is crafted in"
     )
-    recipe_group_id: int = Field(
-        validation_alias="recipeGroupID", default=0, description="The group the recipe's levels share"
+    recipe_group_id: CraftingRecipeGroupId = Field(
+        validation_alias="recipeGroupID",
+        default=CraftingRecipeGroupId(0),
+        description="The group the recipe's levels share",
     )
     research_group_id: int = Field(
         validation_alias="researchGroupID", default=0, description="The research group that unlocks it; 0 for none"
@@ -3706,6 +3711,7 @@ __all__ = [
     "ConstructionItemRecipeId",
     "CraftingQueueDef",
     "CraftingQueueId",
+    "CraftingRecipeGroupId",
     "CraftingRecipeDef",
     "CraftingRecipeId",
     "FusionForgeDef",

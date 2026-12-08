@@ -12,9 +12,9 @@ import pytest
 from empire_core.enums import CollectableKind, EquipmentSlot, EquipmentType, Rareness, RelicEffectType, WearerType
 from empire_core.gamedata import (
     Currency,
+    EquipmentDef,
     EquipmentEffect,
     EquipmentEffectValue,
-    EquipmentDef,
     EquipmentId,
     EquipmentSetBonus,
     EquipmentSetId,
