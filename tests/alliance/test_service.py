@@ -93,6 +93,12 @@ RANK_ITEMS = {table: ALLIANCE_ITEMS[table] for table in ("allianceranks", "allia
 MANAGED_COMMANDS = ("akm", "arm")
 
 
+def with_rank(player_id: int, rank: int) -> dict[str, Any]:
+    """GOLDEN_AIN with member ``player_id`` at ``rank``."""
+    members = [{**member, "AR": rank} if member["OID"] == player_id else member for member in GOLDEN_AIN["A"]["M"]]
+    return {"A": {**GOLDEN_AIN["A"], "M": members}}
+
+
 def manager_client(
     script: dict[str, Any] | None = None,
     *,
@@ -101,14 +107,14 @@ def manager_client(
     members: bool = True,
 ) -> EmpireClient:
     """
-    A client of GOLDEN_AIN's member ``own_id`` at ``own_rank``, with the alliance rank tables of items 790.06;
-    without ``members`` the alliance's ain has not arrived.
+    A client of GOLDEN_AIN's member ``own_id`` at ``own_rank`` in both gal and ain, with the alliance rank tables of
+    items 790.06; without ``members`` the alliance's ain has not arrived.
     """
     state = GameState()
     state.local_player = Player(PID=own_id, PN="Me")
     state.update_from_packet("gal", {"AID": 301, "R": own_rank})
     if members:
-        state.update_from_packet("ain", GOLDEN_AIN)
+        state.update_from_packet("ain", with_rank(own_id, own_rank))
     client = make_client(script, state=state)
     client.game_data = GameData.parse("test", RANK_ITEMS)
     return client

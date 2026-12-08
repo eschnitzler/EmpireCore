@@ -34,8 +34,9 @@ from empire_core.alliance.models.membership import (
     AllianceMembershipChange,
     AutoJoinedAllianceResponse,
 )
-from empire_core.enums import OnlineState
+from empire_core.enums import AllianceRank, OnlineState
 from empire_core.exceptions import ReplyMismatchError
+from empire_core.gamedata.lenient import known
 from empire_core.player.models.aqua import CargoPointsResponse, StormIslandsInfo
 from empire_core.protocol.base import read_or_none
 from empire_core.protocol.js import js_int
@@ -59,11 +60,30 @@ class AllianceState(StateBase):
         alliance = login.alliance_info.alliance if login.alliance_info is not None else None
         if alliance is None or not self._is_own_alliance(alliance):
             return False
+        self._apply_own_member_rank(alliance)
         previous = self.own_alliance
         if previous is not None and previous.alliance_id == alliance.alliance_id:
             alliance = alliance.filled_over(previous)
         self._store_own_alliance(alliance)
         return True
+
+    def _apply_own_member_rank(self, alliance: AllianceInfo) -> None:
+        """Take your rank from your own entry in the ``ain``'s member list, when it has one with a readable rank.
+
+        Client: ``AllianceInfoVO.parseMemberList`` (split.js line 137682) reads each member with
+        ``CastleOtherPlayerData.parseOwnerInfo`` (split.js line 693159), which sets ``userData.allianceRank``
+        from your own entry's ``AR``
+        """
+        player = self.local_player
+        if player is None or player.alliance is None or "members" not in alliance.model_fields_set:
+            return
+        own = next((member for member in alliance.members if member.player_id == player.id), None)
+        if own is None or own.alliance_rank is None:
+            return
+        rank = known(AllianceRank, own.alliance_rank) if own.alliance_rank >= 0 else None
+        merged = dict(player.__dict__)
+        merged["alliance"] = player.alliance.model_copy(update={"rank": rank})
+        self._swap_model_fields(player, merged, {"alliance"})
 
     def _is_own_alliance(self, alliance: AllianceInfo) -> bool:
         player = self.local_player
@@ -293,10 +313,12 @@ class AllianceState(StateBase):
             alliance = reply.alliance if reply is not None else None
             if alliance is None or not self._is_own_alliance(alliance):
                 return
+            superseded = {name for name, order in self._alliance_field_order.items() if order > sequence}
+            if "members" not in superseded:
+                self._apply_own_member_rank(alliance)
             if self.own_alliance is None:
                 self._store_own_alliance(alliance)
                 return
-            superseded = {name for name, order in self._alliance_field_order.items() if order > sequence}
             self._patch_own_alliance(**{name: getattr(alliance, name) for name in alliance.read_fields - superseded})
 
     def apply_auto_war(

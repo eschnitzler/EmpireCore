@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from empire_core.enums import AllianceRank
-from tests.alliance.test_service import GOLDEN_AIN, manager_client
+from tests.alliance.test_service import GOLDEN_AIN, manager_client, with_rank
 from tests.service_helpers import conn, xt_packet
 
 # GOLDEN_AIN: 7001 is the leader, 7002 a diplomat, 7003 a member
@@ -139,3 +139,46 @@ def test_without_your_alliances_members_nothing_is_sent(call):
     with pytest.raises(ValueError, match="have not arrived"):
         call[1](client.alliance, 7003)
     assert conn(client).requested == []
+
+
+def own_rank(client):
+    return client.state.get_local_player().alliance.rank
+
+
+def test_your_own_ain_entry_sets_your_rank_over_the_gal():
+    client = manager_client(own_rank=AllianceRank.LEADER)
+    client.state.update_from_packet("ain", with_rank(7001, AllianceRank.MEMBER))
+
+    assert own_rank(client) is AllianceRank.MEMBER
+    with pytest.raises(ValueError, match="may not change player"):
+        client.alliance.kick_member(7003)
+    assert conn(client).requested == []
+
+    client.state.update_from_packet("gal", {"AID": 301, "R": AllianceRank.COLEADER})
+    assert own_rank(client) is AllianceRank.COLEADER
+
+
+@pytest.mark.parametrize("command", ["akm", "arm"])
+def test_a_kick_or_rerank_reply_carries_your_new_rank(command):
+    client = manager_client(own_rank=AllianceRank.LEADER)
+
+    client.state.update_from_packet(command, {"ain": with_rank(7001, AllianceRank.COLEADER)})
+
+    assert own_rank(client) is AllianceRank.COLEADER
+
+
+WITHOUT_MEMBERS = {key: value for key, value in GOLDEN_AIN["A"].items() if key != "M"}
+WITHOUT_YOU = [member for member in GOLDEN_AIN["A"]["M"] if member["OID"] != 7001]
+
+
+@pytest.mark.parametrize(
+    "ain",
+    [{"A": WITHOUT_MEMBERS}, {"A": {**GOLDEN_AIN["A"], "M": WITHOUT_YOU}}, with_rank(7001, "x")],
+    ids=["no members", "not among them", "unreadable"],
+)
+def test_an_ain_without_your_readable_entry_keeps_your_rank(ain):
+    client = manager_client(own_rank=AllianceRank.GENERAL)
+
+    client.state.update_from_packet("ain", ain)
+
+    assert own_rank(client) is AllianceRank.GENERAL

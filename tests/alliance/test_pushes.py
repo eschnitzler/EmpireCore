@@ -4,6 +4,7 @@ import threading
 
 from empire_core.alliance.models.info import AllianceBuilding, AllianceInfo, GetAllianceInfoResponse
 from empire_core.alliance.models.membership import AllianceMembershipChange, AllianceMembershipResponse
+from empire_core.enums import AllianceRank
 from empire_core.map.models.items import MapAreaItem
 from empire_core.state.manager import GameState
 from empire_core.state.models import Player
@@ -204,6 +205,18 @@ def test_a_settings_reply_with_no_alliance_held_keeps_the_reply():
     )
     held = state.get_own_alliance()
     assert held is not None and [buff.level for buff in held.buildings] == [2]
+
+
+def test_a_settings_reply_sets_your_rank_from_your_member_entry():
+    state = alliance_state()
+    state.apply_alliance_settings(
+        {"A": {"AID": 301, "M": [{"OID": 7, "N": "Player", "AR": 7, "AID": 301}]}},
+        membership_revision=state.membership_revision,
+        alliance_id=301,
+        command="aug",
+    )
+    player = state.get_local_player()
+    assert player.alliance is not None and player.alliance.rank is AllianceRank.SERGEANT
 
 
 def test_a_settings_reply_sets_every_forge_field_when_mf_and_if_are_sent():
