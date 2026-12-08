@@ -755,9 +755,9 @@ def equipment_set_bonuses(items: Iterable[Equipment], *, game_data: GameData | N
 
     Each item whose ``set_id`` is not -1 counts once toward its set, and so does
     each distinct gem slotted in an item whose gem row names a ``set_id`` above
-    0. A relic item's relic gem counts toward no set. Every threshold row of a
-    set (``GameData.equipment_sets``) whose ``needed_items`` the count reaches
-    grants its bonuses, which name equipment effect ids.
+    0. A relic item's relic gem counts toward no set. Each bonus of a set
+    (``GameData.equipment_sets``) whose ``needed_items`` the count reaches
+    applies (``EquipmentSetDef.reached``); the bonuses name equipment effect ids.
 
     Client: ``LordVO.setCounts`` (bundle line 26576) and ``LordVO.getUniqueBoni``
     (bundle lines 26510-26518). ``BasicEquipmentVO.hasSetbonus`` (bundle line
