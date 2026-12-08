@@ -10,6 +10,7 @@ import pytest
 
 from empire_core.enums import AllianceBuffType, CollectableKind
 from empire_core.gamedata import (
+    General,
     AllianceBuffId,
     DefaultCommanderId,
     EffectCapId,
@@ -136,6 +137,21 @@ class TestDefaultCommanders:
 
         assert commander is not None and commander.commander_type == "Shadow"
         assert data.get_default_commander(DefaultCommanderId(1)) is None
+
+    def test_a_commander_names_the_levels_it_covers_and_its_general(self, data):
+        shadow = data.default_commanders[DefaultCommanderId(-160)]
+        baron = data.default_commanders[DefaultCommanderId(-15)]
+
+        assert (shadow.min_level, shadow.max_level, shadow.shown_level, shadow.general_id) == (1, 9, 1, -1)
+        assert (baron.min_level, baron.max_level, baron.general_id) == (-1, -1, General.WOLF_KING)
+
+    @pytest.mark.parametrize(("lord_id", "key"), [("2.9", 2), ("1e3", 1000), ("", 0), (None, 0)])
+    def test_a_commander_is_keyed_by_the_clients_int_of_its_id(self, lord_id, key):
+        row = {"type": "Shadow"} if lord_id is None else {"lordID": lord_id, "type": "Shadow"}
+        data = parse(lords=[row])
+
+        assert list(data.default_commanders) == [key]
+        assert data.default_commanders[DefaultCommanderId(key)].commander_id == key
 
     def test_a_camp_names_its_commander_from_the_table(self):
         data = parse(dungeons=[{"countVictories": "0", "kID": "0", "lordID": "-13"}, {"lordID": "-9999"}])

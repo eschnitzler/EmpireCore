@@ -1492,11 +1492,36 @@ class DefaultCommanderDef(EquipmentEffectSpecRow):
 
     Client: ``DefaultLordVO.parseFromXml`` (split.js line 524928) parses each
     effect with ``EquipmentBonusVO.parseEquipmentFromValueString``; ``CastleLordData`` (split.js line 201292)
-    keys the rows by ``lordID``
+    keys the rows by ``int(lordID || "")``
     """
 
-    commander_id: DefaultCommanderId = Field(validation_alias="lordID", description="The default commander")
+    commander_id: DefaultCommanderId = Field(
+        validation_alias="lordID", default=DefaultCommanderId(0), description="The default commander"
+    )
     commander_type: str = Field(validation_alias="type", default="", description="What it commands, e.g. Shadow")
+    min_level: int = Field(validation_alias="minLevel", default=-1, description="The lowest level it covers; -1 for none")
+    max_level: int = Field(
+        validation_alias="maxLevel", default=-1, description="The highest level it covers; -1 for none"
+    )
+    shown_level: int = Field(validation_alias="shownLevel", default=-1, description="The level it shows; -1 for none")
+    general_id: GameDataId["General"] = Field(
+        validation_alias="generalID", default=-1, description="The NPC general it leads with; -1 for none"
+    )
+
+    @field_validator("commander_id", mode="before")
+    @classmethod
+    def _id(cls, value: object) -> int:
+        return js_int(value or "")
+
+    @field_validator("commander_type", mode="before")
+    @classmethod
+    def _type(cls, value: object) -> object:
+        return value or ""
+
+    @field_validator("min_level", "max_level", "shown_level", "general_id", mode="before")
+    @classmethod
+    def _int(cls, value: object) -> int:
+        return _parse_int_or_default(value, -1)
 
 
 GeneralAbilityEffectId = NewType("GeneralAbilityEffectId", int)

@@ -604,12 +604,15 @@ class _TableSource(NamedTuple):
     """Keeps only the items rows it is true for, when the table is part of an items table."""
     reads: Callable[[str], bool] | None = None
     """The columns the model reads beyond its fields, for a row whose columns are not fixed."""
+    key: Callable[[object], int] = row_id
+    """How the client reads a row's id into the key it files the row under."""
 
     def __repr__(self) -> str:
         where = f" where {self.where.__name__}" if self.where else ""
         reads = f" reading {self.reads.__name__}" if self.reads else ""
+        key = f" by {self.key.__name__}" if self.key is not row_id else ""
         table = self.items_table if isinstance(self.items_table, str) else " || ".join(self.items_table)
-        return f"{table}:{self.model.__name__}.{self.id_field}{where}{reads}"
+        return f"{table}:{self.model.__name__}.{self.id_field}{where}{reads}{key}"
 
     def entries(self, items_data: Mapping[str, Any]) -> object:
         """The items table's rows."""
@@ -640,7 +643,7 @@ class _TableSource(NamedTuple):
             if self.where is not None and not self.where(entry):
                 continue
             try:
-                key = row_id(entry.get(id_column))
+                key = self.key(entry.get(id_column))
             except ValueError:
                 without_id.append(entry.get(id_column))
                 continue
@@ -842,7 +845,7 @@ _TABLES: dict[str, _TableSource] = {
     "effect_caps": _TableSource("effectCaps", EffectCapDef, "cap_id"),
     "alliance_buffs": _TableSource("alliancebuffs", AllianceBuffDef, "alliance_buff_id", reads=is_cost_column),
     "attack_slots": _TableSource("attackSetupSlots", AttackSlotDef, "slot_id"),
-    "default_commanders": _TableSource("lords", DefaultCommanderDef, "commander_id"),
+    "default_commanders": _TableSource("lords", DefaultCommanderDef, "commander_id", key=js_int),
     "monument_levels": _TableSource("monuments", MonumentLevelDef, "level"),
 }
 """The GameData tables read lazily, by attribute name: each a :class:`Table` built from these rows."""
