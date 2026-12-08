@@ -1091,6 +1091,11 @@ class AllianceBuffDef(EffectSpecRow):
     )
     costs: tuple[Collectable, ...] = Field(default=(), description="Costs paid from the alliance treasury")
 
+    @field_validator("duration_seconds", "required_buff_id", mode="before")
+    @classmethod
+    def _int(cls, value: object) -> int:
+        return _parse_int_or_default(value, -1)
+
     @model_validator(mode="before")
     @classmethod
     def _read_costs(cls, row: object, info: ValidationInfo) -> object:
@@ -1153,12 +1158,19 @@ class SceatSkillDef(EffectSpecRow):
     """
 
     skill_id: GameDataId["SceatSkill"] = Field(validation_alias="skillID", description="The sceat skill")
-    skill_group_id: int = Field(validation_alias="skillGroupID", default=0)
-    level: int = 0
+    skill_group_id: int = Field(
+        validation_alias="skillGroupID", default=0, description="The skill group in its tier it is a level of"
+    )
+    level: int = Field(default=0, description="Its level within the skill group")
     skill_tree_id: SceatSkillTreeId = Field(
         validation_alias="skillTreeID", default=SceatSkillTreeId(-1), description="Its tree; -1 for none"
     )
-    tier: int = 0
+    tier: int = Field(default=0, description="The tier of its tree")
+
+    @field_validator("skill_group_id", "level", "skill_tree_id", "tier", mode="before")
+    @classmethod
+    def _int(cls, value: object, info: ValidationInfo) -> int:
+        return _parse_int_or_default(value, cls.model_fields[str(info.field_name)].default)
 
 
 class SceatSkillTreeDef(_Row):

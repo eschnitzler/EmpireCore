@@ -146,6 +146,12 @@ class TestAllianceBuffs:
         assert required
         assert all(buff_id in data.alliance_buffs for buff_id in required)
 
+    def test_empty_columns_read_as_the_clients_defaults(self):
+        data = parse(alliancebuffs=[{"allianceBuffID": "1", "duration": "", "requiredBuffID": ""}])
+
+        buff = data.alliance_buffs[AllianceBuffId(1)]
+        assert (buff.duration_seconds, buff.required_buff_id) == (-1, -1)
+
     def test_the_series_is_typed(self, data):
         assert data.alliance_buffs[AllianceBuffId(0)].series_id is AllianceBuffType(0)
 
@@ -253,6 +259,12 @@ class TestSceatSkillTrees:
         data = parse(sceatSkills=[{"skillID": "1", "skillGroupID": "1", "level": "1"}])
 
         assert data.sceat_skills[1].skill_tree_id == -1
+
+    def test_empty_columns_read_as_the_clients_defaults(self):
+        data = parse(sceatSkills=[{"skillID": "1", "skillGroupID": "", "level": "", "skillTreeID": "", "tier": ""}])
+
+        skill = data.sceat_skills[1]
+        assert (skill.skill_group_id, skill.level, skill.skill_tree_id, skill.tier) == (0, 0, -1, 0)
 
     def test_a_tier_names_its_tree(self):
         data = parse(sceatSkillTiers=[{"tierID": "1", "skillTreeID": "4", "tier": "1"}])
