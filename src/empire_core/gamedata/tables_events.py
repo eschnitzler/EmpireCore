@@ -359,8 +359,6 @@ class CollectorEventOptionDef(_Row):
     @field_validator("color", mode="before")
     @classmethod
     def _color(cls, value: object) -> int | None:
-        if isinstance(value, int) and not isinstance(value, bool):
-            return value
         return js_parse_int("0x" + _text(value, "FF88FF"))
 
 

@@ -198,6 +198,11 @@ class TestCollectorEvent:
         option = parse(collectorEventOptions=[{"collectorEventOptionID": "1"}]).collector_event_options[1]
         assert (option.skin_name, option.color, option.currency_id) == ("Default", 0xFF88FF, 0)
 
+    @pytest.mark.parametrize(("value", "expected"), [(181818, 0x181818), ("1E190D", 0x1E190D), (0, 0xFF88FF)])
+    def test_a_colour_reads_as_hex(self, value, expected):
+        option = parse(collectorEventOptions=[{"collectorEventOptionID": "1", "collectorEventColor": value}])
+        assert option.collector_event_options[1].color == expected
+
     def test_a_colour_that_is_no_hex_number_is_none(self):
         option = parse(collectorEventOptions=[{"collectorEventOptionID": "1", "collectorEventColor": "zz"}])
         assert option.collector_event_options[1].color is None
