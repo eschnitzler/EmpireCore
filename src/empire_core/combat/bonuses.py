@@ -285,8 +285,7 @@ class EffectResolver:
         if bonus.via_relic:
             return self.game_data.resolve_relic_effect(bonus.effect_id)
         if bonus.via_equipment:
-            row = self.game_data.equipment_effects.get(bonus.effect_id)
-            return self.game_data.effects.get(row.effect_id if row is not None else bonus.effect_id)
+            return self.game_data.resolve_equipment_effect(bonus.effect_id)
         return self.game_data.effects.get(bonus.effect_id)
 
     def overrides_cap(self, bonus: Bonus) -> bool:

@@ -88,8 +88,7 @@ class EquipmentBonus(BasePayload):
         class the array wrapped once more (``BasicEquipmentVO.parseBonus``, split.js line 39612)
         """
         game_data = game_data if game_data is not None else GameData.require()
-        row = game_data.equipment_effects.get(self.effect_id)
-        effect = game_data.effects.get(row.effect_id if row is not None else self.effect_id)
+        effect = game_data.resolve_equipment_effect(self.effect_id)
         return None if effect is None else read_effect_value(effect.effect_type_id, array=(self.values,))
 
 

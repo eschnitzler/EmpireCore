@@ -671,6 +671,7 @@ from empire_core.commanders.models.inventory import (
     NewRelicsResponse,
 )
 from empire_core.commanders.models.roster import (
+    AlienBonus,
     Castellan,
     Commander,
     CommanderEffect,
@@ -2064,6 +2065,7 @@ __all__ = [
     "Commander",
     "CommanderEffect",
     "Equipment",
+    "AlienBonus",
     "EquipmentBonus",
     "EquipmentSlot",
     "EquipmentType",

@@ -9,7 +9,7 @@ import pytest
 
 from empire_core.combat.bonuses import Bonus, parse_bonus_entries
 from empire_core.commanders.models.equipment import EquipmentBonus, RelicBonus
-from empire_core.commanders.models.roster import CommanderEffect
+from empire_core.commanders.models.roster import AlienEquipment, CommanderEffect
 from empire_core.enums import Unit
 from empire_core.gamedata import (
     VALUE_CLASSES,
@@ -103,8 +103,12 @@ def data() -> GameData:
             "effects": [
                 {"effectID": "1", "name": "a", "effectTypeID": str(int(WOD))},
                 {"effectID": "2", "name": "b", "effectTypeID": str(int(SIMPLE))},
+                {"effectID": "4", "name": "c", "effectTypeID": str(int(MAP))},
             ],
-            "equipment_effects": [{"equipmentEffectID": "900", "effectID": "1"}],
+            "equipment_effects": [
+                {"equipmentEffectID": "900", "effectID": "1"},
+                {"equipmentEffectID": "901", "effectID": "4"},
+            ],
             "relicEffects": [{"id": "5", "effectID": "2"}, {"id": "6", "effectID": "1"}],
         },
     )
@@ -128,6 +132,14 @@ class TestPacketValues:
         assert parse_bonus_entries([[bonus.effect_id, bonus.values]]) == [
             Bonus(effect_id=2, value=1, raw_values=(1,))
         ]
+
+    def test_an_alien_bonus_reads_its_array_as_sent(self, data: GameData) -> None:
+        alien = AlienEquipment.model_validate([[[900, [686, 30, 687, 20]]], [[900, [686, 30, 687, 20]], [2, 25]]])
+        expected = EffectWodValues(values={686: 30, 687: 20})
+        assert alien.hero_bonuses[0].effect_value(data) == expected
+        assert alien.bonuses[0].effect_value(data) == expected
+        with pytest.raises(ValueError):
+            alien.bonuses[1].effect_value(data)
 
     def test_a_relic_bonus_reads_its_text(self, data: GameData) -> None:
         assert RelicBonus.model_validate([5, 84, [116.2]]).effect_value(data) == EffectAmount(value=116.2)

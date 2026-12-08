@@ -2537,6 +2537,16 @@ class GameData(EmpireModel):
             lambda r: league_type_id,
         )
 
+    def resolve_equipment_effect(self, equipment_effect_id: int) -> EffectDef | None:
+        """
+        The plain effect an equipment bonus id points at: its equipment effect's, or the effect of that id when no
+        equipment effect has it.
+
+        Client: ``EquipmentXml.getEquippableEffectByEquipmentEffect`` (split.js line 713448)
+        """
+        row = self.equipment_effects.get(equipment_effect_id)
+        return self.effects.get(row.effect_id if row is not None else equipment_effect_id)
+
     def resolve_relic_effect(self, relic_effect_id: int) -> EffectDef | None:
         """
         The plain effect a relic bonus id points at.

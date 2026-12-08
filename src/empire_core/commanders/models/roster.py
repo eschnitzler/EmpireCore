@@ -23,7 +23,15 @@ from pydantic import (
 from pydantic.functional_validators import ModelWrapValidatorHandler
 
 from empire_core.enums import EquipmentSlot, Kingdom
-from empire_core.gamedata import EffectReading, EffectValueArray, EnumOrInt, GameData, GeneralSlotId, read_effect_value
+from empire_core.gamedata import (
+    EffectReading,
+    EffectValueArray,
+    EffectValueItem,
+    EnumOrInt,
+    GameData,
+    GeneralSlotId,
+    read_effect_value,
+)
 from empire_core.protocol.base import (
     BasePayload,
     BaseRequest,
@@ -33,10 +41,10 @@ from empire_core.protocol.base import (
 )
 from empire_core.protocol.js import ClientInt, ClientIntOf, js_loose_equals, js_parse_int, js_truthy
 
-from .equipment import Equipment, EquipmentBonus
+from .equipment import Equipment
 
 if TYPE_CHECKING:
-    from empire_core.gamedata import Effect, Gem, General, GeneralAbility, GeneralSkill
+    from empire_core.gamedata import Effect, EquipmentEffect, Gem, General, GeneralAbility, GeneralSkill
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +163,45 @@ class SelectedAbility(BasePayload):
         return [self.slot_id, -1 if self.ability_id is None else int(self.ability_id)]
 
 
+class AlienBonus(BasePayload):
+    """
+    One bonus of alien or temporary equipment: ``[effect_id, values]``, its value handed to the value class as sent.
+
+    Client: ``AlienLordEquipmentVO.parseAlienBoniData`` (split.js line 347795) and
+    ``AlienLordHeroVO.parseAlienBoniData`` (split.js line 347848), which build each row with
+    ``EquipmentBonusVO.parseEquipmentFromValueArray(row[0], row[1])`` (split.js line 109255)
+    """
+
+    effect_id: EnumOrInt["EquipmentEffect", "Effect"] = Field(
+        description="The equipment effect, or the plain effect of an id no equipment effect has"
+    )
+    values: EffectValueItem = Field(
+        default=None, description="The value array; :meth:`effect_value` reads it by the effect's type"
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_row(cls, data: Any) -> Any:
+        if isinstance(data, (list, tuple)) and data:
+            return {"effect_id": data[0], "values": data[1] if len(data) > 1 else None}
+        return data
+
+    def effect_value(self, game_data: GameData | None = None) -> EffectReading | None:
+        """
+        The value read with its effect type's value class; None when no effect has the id.
+
+        Raises:
+            ValueError: The value is no array
+        """
+        game_data = game_data if game_data is not None else GameData.require()
+        effect = game_data.resolve_equipment_effect(self.effect_id)
+        if effect is None:
+            return None
+        if not isinstance(self.values, tuple):
+            raise ValueError(f"alien bonus value {self.values!r} is no array")
+        return read_effect_value(effect.effect_type_id, array=self.values)
+
+
 class AlienEquipment(BasePayload):
     """
     Alien (``AIE``) or temporary (``TAE``) equipment: ``[effect_id, values]`` rows, or
@@ -167,8 +214,8 @@ class AlienEquipment(BasePayload):
     (bundle line 67502), ``AlienLordEquipmentVO.parseAlienBoniData`` (bundle line 67479)
     """
 
-    hero_bonuses: tuple[EquipmentBonus, ...] = Field(default=(), description="The hero's bonuses")
-    bonuses: tuple[EquipmentBonus, ...] = Field(default=(), description="The equipment's bonuses")
+    hero_bonuses: tuple[AlienBonus, ...] = Field(default=(), description="The hero's bonuses")
+    bonuses: tuple[AlienBonus, ...] = Field(default=(), description="The equipment's bonuses")
 
     @model_validator(mode="before")
     @classmethod
@@ -182,7 +229,7 @@ class AlienEquipment(BasePayload):
     @field_validator("hero_bonuses", "bonuses", mode="before")
     @classmethod
     def _rows(cls, value: Any) -> Any:
-        return tuple(readable_list(EquipmentBonus, value))
+        return tuple(readable_list(AlienBonus, value))
 
 
 class LeaderBase(BasePayload):
@@ -412,13 +459,13 @@ class LeaderBase(BasePayload):
         return self.alien_equipment if self.alien_equipment is not None else self.temporary_equipment
 
     @property
-    def alien_hero_bonuses(self) -> list[EquipmentBonus]:
+    def alien_hero_bonuses(self) -> list[AlienBonus]:
         """The hero bonuses of the active alien or temporary equipment."""
         block = self.active_alien_equipment
         return [] if block is None else list(block.hero_bonuses)
 
     @property
-    def alien_bonuses(self) -> list[EquipmentBonus]:
+    def alien_bonuses(self) -> list[AlienBonus]:
         """The equipment bonuses of the active alien or temporary equipment, empty when ``EQ`` has items."""
         block = self.active_alien_equipment
         return [] if block is None else list(block.bonuses)

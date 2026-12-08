@@ -208,7 +208,7 @@ class TestAlienEquipment:
     def test_the_block_is_split_into_hero_and_equipment_bonuses(self):
         block = AlienEquipment.model_validate([[[242, [25.0]]], [[53, [25.0]], [54, 10]]])
         assert [b.effect_id for b in block.hero_bonuses] == [242]
-        assert [(b.effect_id, b.values) for b in block.bonuses] == [(53, (25.0,)), (54, (10,))]
+        assert [(b.effect_id, b.values) for b in block.bonuses] == [(53, (25.0,)), (54, 10)]
 
     def test_aie_wins_over_tae_even_when_empty(self):
         commander = Commander.model_validate({"ID": 1, "AIE": [], "TAE": [[53, [25.0]]]})
