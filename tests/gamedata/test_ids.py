@@ -233,12 +233,18 @@ TABLE_OF: dict[str, str] = {
     "BerimondSpecialCamp": "berimond_special_camps",
 }
 """
-Which GameData table each enum's values index; ``Currency`` keys, ``MainQuest`` (no table) and ``LeagueType`` (a
-column of ``league_brackets``) aside.
+Which GameData table each enum indexes, apart from ``Currency`` keys and the ``LeagueType`` column of
+``league_brackets``.
 """
 
 
-def _cached_game_data() -> GameData | None:
+def _reference_game_data() -> GameData | None:
+    # Tests isolate XDG_CACHE_HOME. Prefer the same local items snapshot as the generator checks.
+    if path := os.environ.get("EMPIRE_CORE_ITEMS_JSON"):
+        payload = json.loads(Path(path).read_text())
+        version = gen.items_version(Path(path), payload)
+        if version == ids.ITEMS_VERSION:
+            return GameData.parse(version, payload)
     cache = default_cache_dir() / CACHE_FILENAME_TEMPLATE.format(version=ids.ITEMS_VERSION)
     return GameData._read_cache(cache, ids.ITEMS_VERSION)
 
@@ -287,9 +293,9 @@ class TestPackage:
         assert checked >= 20
 
     def test_every_value_is_in_the_items_data(self):
-        data = _cached_game_data()
+        data = _reference_game_data()
         if data is None:
-            pytest.skip(f"no cached items v{ids.ITEMS_VERSION}")
+            pytest.skip(f"no items snapshot or cache for v{ids.ITEMS_VERSION}")
             return
         for enum in ENUMS:
             if enum is ids.Currency:

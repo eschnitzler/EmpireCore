@@ -37,6 +37,7 @@ from empire_core.enums import (
     BerimondLane,
     BerimondSpecialCampType,
     BoosterId,
+    EquipmentSlot,
     HelpType,
     Kingdom,
     MessageType,
@@ -44,6 +45,7 @@ from empire_core.enums import (
     Rareness,
     RerollType,
     UnitRole,
+    WearerType,
 )
 from empire_core.exceptions import AmbiguousLookupError, GameDataNotLoadedError, NetworkError
 from empire_core.protocol.base import EmpireModel
@@ -377,7 +379,15 @@ from .tables_seasons import (
 )
 from .tables_server import (
     BossDungeonDef,
+    EquipmentDropDef,
+    EquipmentDropId,
+    EquipmentEffectStrengthDef,
+    EquipmentEffectStrengthId,
+    EquipmentSlotDef,
+    EquipmentWearerDef,
     MainQuestDef,
+    RelicLootOptionDef,
+    RelicLootOptionId,
     ScalingToolPairId,
     ScalingToolPairingDef,
     ScalingUnitPairId,
@@ -440,6 +450,11 @@ CACHE_FILENAME_TEMPLATE = "items_v{version}.trimmed.json"
 
 
 _CACHED_MODELS = (
+    EquipmentDropDef,
+    EquipmentEffectStrengthDef,
+    EquipmentSlotDef,
+    EquipmentWearerDef,
+    RelicLootOptionDef,
     BossDungeonDef,
     MainQuestDef,
     ScalingToolPairingDef,
@@ -772,6 +787,11 @@ class _TableSource(NamedTuple):
 
 
 _TABLES: dict[str, _TableSource] = {
+    "equipment_drops": _TableSource("equipment_drops", EquipmentDropDef, "drop_id"),
+    "equipment_effect_strengths": _TableSource("equipment_effectstrengths", EquipmentEffectStrengthDef, "strength_id"),
+    "equipment_wearers": _TableSource("equipment_wearers", EquipmentWearerDef, "wearer"),
+    "equipment_slots": _TableSource("equipment_slots", EquipmentSlotDef, "slot"),
+    "relic_loot_options": _TableSource("relicLootOptions", RelicLootOptionDef, "option_id"),
     "boss_dungeons": _TableSource("bossdungeons", BossDungeonDef, "kingdom"),
     "main_quests": _TableSource("mainquests", MainQuestDef, "main_quest_id"),
     "scaling_unit_pairings": _TableSource("eventAutoScalingUnitPairings", ScalingUnitPairingDef, "unit_pair_id"),
@@ -2092,6 +2112,31 @@ class GameData(EmpireModel):
     def monument_levels(self) -> Table[int, MonumentLevelDef]:
         """The monument levels (``monuments``), by level; :meth:`monument_level` finds the one points reach."""
         return self._table("monument_levels")
+
+    @cached_property
+    def equipment_drops(self) -> Table[EquipmentDropId, EquipmentDropDef]:
+        """Equipment and gem drop rows by drop id, including empty outcomes."""
+        return self._table("equipment_drops")
+
+    @cached_property
+    def equipment_effect_strengths(self) -> Table[EquipmentEffectStrengthId, EquipmentEffectStrengthDef]:
+        """Equipment bonus strengths by strength id."""
+        return self._table("equipment_effect_strengths")
+
+    @cached_property
+    def equipment_wearers(self) -> Table[GameDataId[WearerType], EquipmentWearerDef]:
+        """Equipment wearers and drop rates by WearerType."""
+        return self._table("equipment_wearers")
+
+    @cached_property
+    def equipment_slots(self) -> Table[GameDataId[EquipmentSlot], EquipmentSlotDef]:
+        """Slot bonuses and drop rates by EquipmentSlot."""
+        return self._table("equipment_slots")
+
+    @cached_property
+    def relic_loot_options(self) -> Table[RelicLootOptionId, RelicLootOptionDef]:
+        """Relic rewards and shares by option id."""
+        return self._table("relic_loot_options")
 
     @cached_property
     def equipments(self) -> Table[EquipmentId, EquipmentDef]:

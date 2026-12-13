@@ -50,3 +50,75 @@ def test_unreadable_rows_do_not_hide_other_pairings():
     rows = [None, {"toolPairID": "4", "playerWodID": "4"}, *PAYLOAD["eventAutoScalingToolPairings"]]
     data = GameData.parse("790.09", {"eventAutoScalingToolPairings": rows})
     assert list(data.scaling_tool_pairings) == [2]
+
+
+def test_equipment_slots_and_wearers_follow_the_game_constants():
+    from empire_core.enums import EquipmentSlot, WearerType
+
+    data = GameData.parse(
+        "790.09",
+        {
+            "equipment_wearers": [{"wearerID": "1", "dropRate": "47", "name": "baron"}],
+            "equipment_slots": [{"slotID": "6", "name": "hero", "bonus": "100", "appearanceCount": "1"}],
+        },
+    )
+    assert data.equipment_wearers[WearerType.CASTELLAN].drop_rate == 47
+    assert data.equipment_slots[EquipmentSlot.HERO].slot is EquipmentSlot.HERO
+    assert data.equipment_slots[6].drop_rate is None
+
+
+def test_equipment_drops_keep_the_raw_weights_and_optional_columns(tmp_path):
+    from empire_core.enums import MapItemType, Rareness
+
+    drop = {
+        "dropID": "1",
+        "name": "LegendaryHero",
+        "dropChance": "85",
+        "levelFactor": "62",
+        "minLevel": 15,
+        "maxLevel": "999",
+        "kID": "0,1,2,3",
+        "areaTypeID": "2,7,11,13",
+        "rarenessID": "14",
+        "magicFindStrength": "100",
+    }
+    data = GameData.parse(
+        "790.09",
+        {
+            "equipment_drops": [drop, {**drop, "dropID": "2", "dropChance": "4757", "areaTypeID": "-1"}],
+            "equipment_effectstrengths": [
+                {"strengthID": "1", "dropRate": "1", "primary": "1", "rarenessID": "1", "singleBonus": "20"},
+                {"strengthID": "1001", "singleBonus": "1"},
+            ],
+        },
+    )
+    cache = tmp_path / "drops.json"
+    data._write_cache(cache)
+    restored = GameData._read_cache(cache, data.version)
+    assert restored is not None
+    for loaded in (data, restored):
+        hero = loaded.equipment_drops[1]
+        assert hero.kingdoms[2] is Kingdom.ICE
+        assert hero.area_types[2] is MapItemType.BOSS_DUNGEON
+        assert hero.rarity is Rareness(14)
+        assert hero.gem_level is None
+        assert loaded.equipment_drops[2].drop_chance == 4757
+        assert loaded.equipment_drops[2].area_types == (-1,)
+        assert loaded.equipment_effect_strengths[1].primary is True
+        assert loaded.equipment_effect_strengths[1001].rarity is None
+
+
+def test_relic_loot_option_reuses_the_relic_reward_reader():
+    from empire_core.commanders import RelicBlueprintReward, read_equipment_reward
+
+    data = GameData.parse(
+        "790.09",
+        {
+            "relicLootOptions": [{"id": "1", "tombolaID": "-1", "relicEquipments": "1@0,69", "shares": "10"}],
+        },
+    )
+    option = data.relic_loot_options[1]
+    assert (option.tombola_id, option.shares) == (-1, 10)
+    reward = read_equipment_reward(option.reward)
+    assert isinstance(reward, RelicBlueprintReward)
+    assert (reward.blueprint_id, reward.maximum_rating) == (1, 69)

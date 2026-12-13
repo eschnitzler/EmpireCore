@@ -155,6 +155,11 @@ The client leaves all four tables to the server, so the typed rows describe
 the items file without predicting server behavior. For these tables,
 `raw("bossdungeons")` and the other names in `RAW_TABLES` preserve the original JSON.
 
+The equipment tables include `equipment_slots`, `equipment_wearers`,
+`equipment_effect_strengths`, `equipment_drops` and `relic_loot_options`.
+These rows expose the server's listed values. A `drop_chance` may exceed
+100 and should not be interpreted as a percentage.
+
 For a whole equipment reward or a relic, pass the collectable to
 `empire_core.commanders.read_equipment_reward`. It returns an `Equipment`,
 a `RelicGem` or a `RelicBlueprintReward` with the rating range and any fixed
