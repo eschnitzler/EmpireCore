@@ -1,6 +1,7 @@
 """GameState movement tracking: types, direction, arrival, pushes and callbacks."""
 
 import logging
+import math
 import threading
 import time
 from unittest.mock import patch
@@ -1281,6 +1282,34 @@ class TestMovementClock:
             state.update_from_packet("mrm", {"MID": mid})
         assert wait_for(lambda: not clock.is_alive(), timeout=3)
         assert state._movement_clock_thread is None
+
+    def test_removing_the_last_movement_stops_the_clock_well_before_its_deadline(self, state):
+        state.update_from_packet("gam", gam_payload(5, extra={"PT": 0, "TT": 3600}))
+        clock = state._movement_clock_thread
+        assert clock is not None
+        state.update_from_packet("mrm", {"MID": 5})
+        clock.join(timeout=2)
+        assert not clock.is_alive()
+        assert state._movement_clock_thread is None
+        assert state._next_movement_due == math.inf
+
+    def test_removing_the_earliest_movement_reschedules_for_the_next_arrival_or_end(self, state):
+        state.update_from_packet("gam", gam_payload(5, extra={"PT": 0, "TT": 600}))
+        state.update_from_packet("gam", TestStationedMovements.stationed_gam(6, pt=350, tt=300, pwd=50))
+        state.update_from_packet("gam", gam_payload(7, extra={"PT": 0, "TT": 7200}))
+        clock = state._movement_clock_thread
+        state.update_from_packet("mrm", {"MID": 5})
+        assert state._next_movement_due == state.movements[6].estimated_end
+        state.update_from_packet("mrm", {"MID": 6})
+        assert state._next_movement_due == state.movements[7].estimated_arrival
+        assert state._movement_clock_thread is clock
+
+    def test_postponing_the_first_movement_then_removing_it_keeps_the_next_deadline(self, state):
+        state.update_from_packet("gam", gam_payload(5, extra={"PT": 0, "TT": 600}))
+        state.update_from_packet("gam", gam_payload(6, extra={"PT": 0, "TT": 3600}))
+        state.update_from_packet("gam", gam_payload(5, extra={"PT": 0, "TT": 7200}))
+        state.update_from_packet("mrm", {"MID": 5})
+        assert state._next_movement_due == state.movements[6].estimated_arrival
 
     def test_a_far_off_arrival_does_not_stop_the_clock(self, state):
         # 1e12 s is past threading.TIMEOUT_MAX, which Condition.wait refuses with OverflowError

@@ -430,7 +430,16 @@ class MovementState(StateBase):
             alliance_id=alliance.alliance_id if alliance else None,
         )
         self.movements[mid] = mov
+        if existing is not None:
+            self._unschedule_movement(mid)
         self._schedule_movement(mid, mov)
+
+    def _unschedule_movement(self, mid: int) -> None:
+        """Invalidate the next deadline when its movement is removed or rescheduled."""
+        times = self._movement_times.pop(mid, None)
+        if times is not None and self._next_movement_due in times:
+            # One scan at the end of the packet re-arms the clock or wakes it to exit.
+            self._next_movement_due = -math.inf
 
     def _schedule_movement(self, mid: int, mov: Movement) -> tuple[float, float]:
         """Take the movement's arrival and end now, so a packet with nothing due costs no scan."""
@@ -448,8 +457,8 @@ class MovementState(StateBase):
         the movement clock reaches the next one due. A movement leaves
         state at ``estimated_end``, which for anything but a stationed army
         is its arrival. Arrival and end are taken when the movement is
-        stored, so the movements are scanned only once one of them is due;
-        the scan then goes through them in the order they were first seen,
+        stored. Movements are scanned only when the next deadline is reached
+        or invalidated. The scan visits them in the order they were first seen,
         as the client's does. Commander availability is derived from the
         remaining movements and a one-second margin after returns or attacks end
         (see :meth:`get_away_commanders`).
@@ -508,7 +517,7 @@ class MovementState(StateBase):
             return
         mid = removed.movement_id
         mov = self.movements.pop(mid, None)
-        self._movement_times.pop(mid, None)
+        self._unschedule_movement(mid)
         leaving = self._announcer.removed(mid, mov, arrived=mid in self._arrival_dispatched)
         self._arrival_dispatched.discard(mid)
         self._dispatch_movement_event(self.on_movement_removed, mid, mov)
