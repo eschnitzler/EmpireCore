@@ -12,6 +12,7 @@ progress the server sent; its conditions, rewards and texts are in the items' ``
 from __future__ import annotations
 
 import time
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic import ConfigDict, Field, JsonValue, ValidationInfo, field_validator, model_validator
@@ -20,6 +21,7 @@ from empire_core.enums import GrandNobilityPrizeSkin, PopupType, QuestConditionT
 from empire_core.gamedata import Collectable, CollectableRows, CurrencyId, EnumOrInt, RewardId
 from empire_core.protocol.base import BaseRequest, BaseResponse, CurrencyBlock, EmpireModel
 from empire_core.protocol.js import js_int, js_loose_equals, js_number_or_none, js_parse_int, js_truthy
+from empire_core.protocol.shapes import is_array, is_array_or_tuple, is_record, is_tuple
 
 if TYPE_CHECKING:
     from empire_core.gamedata import DailyQuestId, MainQuest, QuestId
@@ -57,7 +59,7 @@ class Quest(EmpireModel):
     )
 
     @classmethod
-    def from_entry(cls, entry: dict[str, Any], now: float | None = None) -> Quest:
+    def from_entry(cls, entry: Mapping[str, object] | Mapping[object, object], now: float | None = None) -> Quest:
         """
         A quest read from its entry.
 
@@ -66,7 +68,7 @@ class Quest(EmpireModel):
         """
         now = time.monotonic() if now is None else now
         values: dict[str, Any] = {"quest_id": js_int(entry.get("QID"))}
-        if isinstance(progress := entry.get("P"), list):
+        if is_array(progress := entry.get("P")):
             values["progress"] = tuple(map(js_int, progress))
         if "RS" in entry and (seconds := js_int(entry["RS"])) >= 0:
             values["end_time"] = now + seconds
@@ -112,15 +114,15 @@ class QuestBook(EmpireModel):
     )
 
     @classmethod
-    def from_section(cls, section: dict[str, Any]) -> QuestBook | None:
+    def from_section(cls, section: Mapping[str, object] | Mapping[object, object]) -> QuestBook | None:
         """The book a ``qli`` carries, or None when one of ``ANN``, ``R`` and ``D`` is missing or no list.
 
         The client then keeps its own.
         """
         lists = [section.get(key) for key in ("ANN", "R", "D")]
-        if not all(isinstance(ids, list) for ids in lists):
+        if not all(is_array(ids) for ids in lists):
             return None
-        announced, running, finished = (tuple(map(js_int, ids)) for ids in lists if isinstance(ids, list))
+        announced, running, finished = (tuple(map(js_int, ids)) for ids in lists if is_array(ids))
         return cls(announced_quest_ids=announced, running_quest_ids=running, finished_quest_ids=finished)
 
 
@@ -128,9 +130,9 @@ def _quests_of(rows: Any, info: ValidationInfo) -> tuple[Quest, ...]:
     # createQuest(n.QID) throws for an entry that is no object or names a quest the items lack; the
     # library skips the first and keeps every id. A validation context's "now" dates the quests
     now = info.context.get("now") if info.context else None
-    if not isinstance(rows, list):
+    if not is_array(rows):
         return ()
-    return tuple(Quest.from_entry(row, now) for row in rows if isinstance(row, dict))
+    return tuple(Quest.from_entry(row, now) for row in rows if is_record(row))
 
 
 class QuestListResponse(BaseResponse):
@@ -156,7 +158,7 @@ class QuestListResponse(BaseResponse):
     @model_validator(mode="before")
     @classmethod
     def _book(cls, data: Any) -> Any:
-        if isinstance(data, dict) and "book" not in data:
+        if is_record(data) and "book" not in data:
             return {**data, "book": QuestBook.from_section(data)}
         return data
 
@@ -187,7 +189,7 @@ class QuestsStartedResponse(BaseResponse):
     @field_validator("quest_ids", mode="before")
     @classmethod
     def _truthy_ids(cls, value: Any) -> Any:
-        return tuple(js_int(qid) for qid in value if js_truthy(qid)) if isinstance(value, list) else ()
+        return tuple(js_int(qid) for qid in value if js_truthy(qid)) if is_array(value) else ()
 
 
 class QuestProgressResponse(BaseResponse):
@@ -211,7 +213,7 @@ class QuestProgressResponse(BaseResponse):
     @field_validator("quest_id", mode="before")
     @classmethod
     def _first(cls, value: Any) -> Any:
-        return js_int(value[0]) if isinstance(value, list) and value else None
+        return js_int(value[0]) if is_array(value) and value else None
 
 
 class QuestFinishedResponse(BaseResponse):
@@ -272,7 +274,7 @@ class CampaignQuestStatusResponse(BaseResponse):
     @field_validator("reward_ids", mode="before")
     @classmethod
     def _ids(cls, value: Any) -> Any:
-        return tuple(js_int(rid) for rid in value) if isinstance(value, list) else ()
+        return tuple(js_int(rid) for rid in value) if is_array(value) else ()
 
     @field_validator("reward_collected", mode="before")
     @classmethod
@@ -406,7 +408,7 @@ class EventRewardPopup(EmpireModel):
     @model_validator(mode="before")
     @classmethod
     def _rewards(cls, data: Any) -> Any:
-        if not isinstance(data, dict) or not {"RIDS", "RID", "R"} & data.keys():
+        if not is_record(data) or not {"RIDS", "RID", "R"} & data.keys():
             return data
         data = dict(data)
         rid = data.pop("RID", None)
@@ -426,7 +428,7 @@ class EventRewardPopup(EmpireModel):
     @field_validator("reward_ids", mode="before")
     @classmethod
     def _ids(cls, value: Any) -> Any:
-        return tuple(js_int(rid) for rid in value) if isinstance(value, list | tuple) else ()
+        return tuple(js_int(rid) for rid in value) if is_array_or_tuple(value) else ()
 
     @field_validator("threshold", mode="before")
     @classmethod
@@ -504,10 +506,10 @@ class Popup(EmpireModel):
     @model_validator(mode="before")
     @classmethod
     def _quest(cls, data: Any) -> Any:
-        if isinstance(data, dict) and "finished_quest_id" not in data:
+        if is_record(data) and "finished_quest_id" not in data:
             value = data.get("VAL")
             quest_id = None
-            if js_int(data.get("POP")) == PopupType.QUEST_FINISH and isinstance(value, dict) and "QID" in value:
+            if js_int(data.get("POP")) == PopupType.QUEST_FINISH and is_record(value) and "QID" in value:
                 quest_id = js_int(value["QID"])
             return {**data, "finished_quest_id": quest_id}
         return data
@@ -521,7 +523,7 @@ class Popup(EmpireModel):
     def details(self) -> PopupDetails | None:
         """What ``value`` holds, typed by the popup's dialog; None for a popup the library does not read."""
         details = _POPUP_DETAILS.get(self.popup_id)
-        return details.model_validate(self.value) if details is not None and isinstance(self.value, dict) else None
+        return details.model_validate(self.value) if details is not None and is_record(self.value) else None
 
 
 class PopupsResponse(BaseResponse):
@@ -543,7 +545,7 @@ class PopupsResponse(BaseResponse):
     @field_validator("popups", mode="before")
     @classmethod
     def _entries(cls, value: Any) -> Any:
-        return tuple(entry for entry in value if isinstance(entry, dict)) if isinstance(value, list) else ()
+        return tuple(entry for entry in value if is_record(entry)) if is_array(value) else ()
 
 
 class DailyQuest(EmpireModel):
@@ -596,7 +598,7 @@ class DailyQuests(BaseResponse):
     @model_validator(mode="before")
     @classmethod
     def _quest_lists(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
+        if not is_record(data):
             return data
         values = {
             key: value
@@ -606,16 +608,14 @@ class DailyQuests(BaseResponse):
         if not ("FDQ" in data or "RDQ" in data):
             return values
         finished, running = data.get("FDQ"), data.get("RDQ")
-        quests = [
-            DailyQuest(quest_id=js_int(qid), finished=True) for qid in (finished if isinstance(finished, list) else ())
-        ]
-        for entry in running if isinstance(running, list) else ():
-            if isinstance(entry, dict):
+        quests = [DailyQuest(quest_id=js_int(qid), finished=True) for qid in (finished if is_array(finished) else ())]
+        for entry in running if is_array(running) else ():
+            if is_record(entry):
                 progress = entry.get("P")
                 quests.append(
                     DailyQuest(
                         quest_id=js_int(entry.get("QID")),
-                        progress=tuple(map(js_int, progress)) if isinstance(progress, list) else (),
+                        progress=tuple(map(js_int, progress)) if is_array(progress) else (),
                     )
                 )
         values["quests"] = tuple(sorted(quests, key=lambda quest: quest.quest_id))
@@ -629,9 +629,9 @@ class DailyQuests(BaseResponse):
     @field_validator("threshold_rewards", mode="before")
     @classmethod
     def _thresholds(cls, value: Any) -> Any:
-        if isinstance(value, tuple):
+        if is_tuple(value):
             return value
-        if isinstance(value, list):
+        if is_array(value):
             return tuple(Collectable.from_rows(rows) for rows in value)
         return ()
 

@@ -28,6 +28,7 @@ from empire_core.protocol.base import (
     readable_list,
 )
 from empire_core.protocol.js import ClientInt, js_falsy, js_int, js_loose_equals, js_string, js_truthy
+from empire_core.protocol.shapes import is_array, is_record
 from empire_core.protocol.text import encode_json_text
 
 if TYPE_CHECKING:
@@ -44,7 +45,7 @@ Client: ``CastleHighscoreDialog.setLeagueTitleById`` (bundle line 27528) titles 
 
 def _same_list(payload: Any, list_type: RankingType) -> bool:
     # Lenient: a reply without LT is taken
-    if not isinstance(payload, dict) or "LT" not in payload:
+    if not is_record(payload) or "LT" not in payload:
         return True
     return js_loose_equals(payload["LT"], int(list_type))
 
@@ -52,7 +53,7 @@ def _same_list(payload: Any, list_type: RankingType) -> bool:
 def _not_skipped(payload: Any, list_type: RankingType, league_type_id: int | None) -> bool:
     # The client skips a reply only when its LT differs and its league, LID or -1, is the one asked for;
     # a reply without LT is taken
-    if not isinstance(payload, dict) or "LT" not in payload or league_type_id is None:
+    if not is_record(payload) or "LT" not in payload or league_type_id is None:
         return True
     reply_league = -1 if js_falsy(payload.get("LID")) else payload.get("LID")
     other_list = not js_loose_equals(payload["LT"], int(list_type))
@@ -61,7 +62,7 @@ def _not_skipped(payload: Any, list_type: RankingType, league_type_id: int | Non
 
 def _owner_or_none(value: Any) -> MapObject | None:
     # WorldMapOwnerInfoVO.fillFromParamObject reads keys off an object; anything else names no owner
-    return read_or_none(MapObject.model_validate, value) if isinstance(value, dict) else None
+    return read_or_none(MapObject.model_validate, value) if is_record(value) else None
 
 
 class HighscoreAlliance(BasePayload):
@@ -80,7 +81,7 @@ class HighscoreAlliance(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         return dict(zip(("alliance_id", "name", "member_count", "glory_points"), data, strict=False))
 
@@ -115,7 +116,7 @@ class HighscorePlayerRow(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         if len(data) <= 2:
             return {"rank": data[0] if data else None, "owner": data[1] if len(data) > 1 else None}
@@ -150,14 +151,14 @@ class HighscoreAllianceRow(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         return dict(zip(("rank", "score", "alliance"), data, strict=False))
 
     @field_validator("alliance", mode="before")
     @classmethod
     def _alliance(cls, value: Any) -> Any:
-        return value if isinstance(value, (list, HighscoreAlliance)) else {}
+        return value if (is_array(value) or isinstance(value, HighscoreAlliance)) else {}
 
 
 class HighscoreStormIslandsRow(HighscoreAllianceRow):
@@ -173,7 +174,7 @@ class HighscoreStormIslandsRow(HighscoreAllianceRow):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         return {
             "is_storm_lord": js_truthy(data[0]) if data else False,
@@ -197,7 +198,7 @@ class HighscoreTournamentRow(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         return dict(zip(("rank", "score", "player_id", "player_name"), data, strict=False))
 
@@ -236,7 +237,7 @@ def _row_model(list_type: int | None, row: list[Any]) -> _RowModel:
     layout = HIGHSCORE_ROW_LAYOUTS.get(list_type) if list_type is not None else None
     if layout is not None:
         return layout
-    return HighscoreAllianceRow if len(row) > 2 and isinstance(row[2], list) else HighscorePlayerRow
+    return HighscoreAllianceRow if len(row) > 2 and is_array(row[2]) else HighscorePlayerRow
 
 
 class GetHighscoreRequest(BaseRequest):
@@ -309,8 +310,8 @@ class GetHighscoreResponse(BaseResponse):
         list_type = info.data.get("list_type")
         rows: list[HighscoreRow] = []
         unreadable: list[Any] = []
-        for row in value if isinstance(value, list) else ():
-            if not isinstance(row, list):
+        for row in value if is_array(value) else ():
+            if not is_array(row):
                 unreadable.append(row)
                 continue
             try:
@@ -528,9 +529,9 @@ class LeaderboardScore(BasePayload):
     @classmethod
     def _getters_guard_every_key(cls, data: Any) -> Any:
         # AGlobalLeaderBoardItem's getters fall back on a missing or empty value
-        if not isinstance(data, dict):
+        if not is_record(data):
             return data
-        checks: dict[str, type | tuple[type, ...]] = {"S": (int, float), "P": str, "A": str}
+        checks: dict[object, type | tuple[type, ...]] = {"S": (int, float), "P": str, "A": str}
         return {
             key: value
             for key, value in data.items()
@@ -564,9 +565,9 @@ class GetRankingListResponse(BaseResponse):
     @classmethod
     def _rows_without_data_read_as_empty(cls, value: object) -> object:
         # The item getters guard with this._data?, so a row that is not an object shows its defaults
-        if not isinstance(value, list):
+        if not is_array(value):
             return []
-        return [row if isinstance(row, dict) else {} for row in value]
+        return [row if is_record(row) else {} for row in value]
 
 
 class GetRankingWindowResponse(GetRankingListResponse):
@@ -634,4 +635,4 @@ class SearchRankingListResponse(BaseResponse):
     @field_validator("results", mode="before")
     @classmethod
     def _readable_results(cls, value: Any) -> list[LeaderboardSearchResult]:
-        return readable_list(LeaderboardSearchResult, value, accept=lambda row: isinstance(row, dict), warn=logger)
+        return readable_list(LeaderboardSearchResult, value, accept=lambda row: is_record(row), warn=logger)

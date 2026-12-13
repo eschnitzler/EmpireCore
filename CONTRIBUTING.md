@@ -569,12 +569,16 @@ change; CI installs with `--locked` and will reject a stale lockfile.
 ```bash
 uv run pytest                       # the suite
 uv run pre-commit run --all-files   # exactly what CI's lint job runs
-uv run basedpyright                 # CI's pyright job: src must have zero errors
+uv run mypy --strict src            # check the library alone with every strict flag
+uv run basedpyright                 # check the library and consumer examples
 ```
 
-> [!TIP]
-> `uv run mypy src` is **not** enough — the hook type-checks `tests/` and
-> `examples/` too, so run pre-commit before pushing.
+The mypy hook applies the strict flags to `empire_core` and also checks
+test and example bodies. Basedpyright checks the full library in standard
+mode and the paths listed in `tool.basedpyright.strict` in strict mode.
+When a package passes strict checking, add it to that list. For packet
+readers, the guards in `protocol.shapes` narrow list elements and mapping
+values to `object` until the reader checks each value.
 
 Verify the client still builds every service:
 

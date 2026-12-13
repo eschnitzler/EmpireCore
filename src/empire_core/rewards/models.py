@@ -30,6 +30,7 @@ from empire_core.enums import CollectableKind, LoginBonusSpecial
 from empire_core.gamedata import Collectable, CollectableObject, CollectableRows, UnitOrTool
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, CurrencyBlock, readable_list
 from empire_core.protocol.js import ClientInt, ParseInt, js_loose_equals, js_number, js_number_or_none
+from empire_core.protocol.shapes import is_array, is_record
 
 logger = logging.getLogger(__name__)
 
@@ -42,12 +43,12 @@ def _picked(value: Any) -> Collectable | None:
     Client: ``CastleLoginBonusData.collectReward`` (bundle lines 39142-39151) reads the block as a
     reward object (``R`` is no collectable key), else its first ``[key, value]`` pair under ``R``
     """
-    if not isinstance(value, list) or not value:
+    if not is_array(value) or not value:
         return None
     block = value[0]
     known = [item for item in Collectable.from_object(block) if item.kind is not CollectableKind.OTHER]
-    if not known and isinstance(block, dict) and isinstance(block.get("R"), list):
-        pair = next((p for p in block["R"] if isinstance(p, list) and len(p) > 1), None)
+    if not known and is_record(block) and is_array(rows := block.get("R")):
+        pair = next((p for p in rows if is_array(p) and len(p) > 1), None)
         if pair is not None and isinstance(pair[0], str):
             fallback = Collectable.from_object({pair[0]: [pair[1]]})
             known = [item for item in fallback if item.kind is not CollectableKind.OTHER]
@@ -118,19 +119,19 @@ class LoginBonus(BasePayload):
     @field_validator("days", mode="before")
     @classmethod
     def _days(cls, value: Any) -> Any:
-        if not isinstance(value, list):
+        if not is_array(value):
             return ()
-        days = []
+        days: list[LoginBonusDay] = []
         for index, entry in enumerate(value):
-            parts = entry.get(f"D{index + 1}") if isinstance(entry, dict) else None
-            if not isinstance(parts, list):
+            parts = entry.get(f"D{index + 1}") if is_record(entry) else None
+            if not is_array(parts):
                 continue
-            block = [part if isinstance(part, dict) else {} for part in parts[:4]] + [{}] * (4 - len(parts[:4]))
+            block = [part if is_record(part) else {} for part in parts[:4]] + [{}] * (4 - len(parts[:4]))
             rew = block[0].get("REW")
             days.append(
                 LoginBonusDay(
                     day=index,
-                    rewards=Collectable.from_object(rew[0]) if isinstance(rew, list) and rew else (),
+                    rewards=Collectable.from_object(rew[0]) if is_array(rew) and rew else (),
                     picked=_picked(block[1].get("PICK")),
                     alliance_reward=_picked(block[2].get("ALLI")),
                     vip_reward=_picked(block[3].get("VIP")),
@@ -228,7 +229,7 @@ class CollectLoginBonusResponse(BaseResponse):
     @field_validator("login_bonus", mode="before")
     @classmethod
     def _block(cls, value: Any) -> Any:
-        return value if isinstance(value, dict) else None
+        return value if is_record(value) else None
 
 
 # =============================================================================
@@ -345,7 +346,7 @@ class LostAndFoundItem(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _reward(cls, data: Any) -> Any:
-        if isinstance(data, dict) and "reward" not in data:
+        if is_record(data) and "reward" not in data:
             key = data.get("ROT")
             return {**data, "reward": Collectable.from_entry(key if isinstance(key, str) else "", data.get("ROV"))}
         return data

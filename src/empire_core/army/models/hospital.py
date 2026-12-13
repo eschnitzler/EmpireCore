@@ -21,6 +21,7 @@ from empire_core.enums import Kingdom
 from empire_core.gamedata import EnumOrInt
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, CurrencyBlock
 from empire_core.protocol.js import js_same_number, js_truthy
+from empire_core.protocol.shapes import is_record
 
 from .production import ProductionListBlock
 from .units import ProductionAreaBlock, UnitInventoryBlock
@@ -292,7 +293,7 @@ class HospitalFlagsRequest(BaseRequest):
         Client: ``CastleRecruitDialogHospital.onHospitalFlagsReceived`` (bundle line 83606) takes
         only flags for which ``HospitalFlagsVO.isCurrentCastle`` (bundle line 124502) holds.
         """
-        if not isinstance(payload, dict):
+        if not is_record(payload):
             return False
         return js_same_number(payload.get("KID"), self.kingdom_id) and js_same_number(
             payload.get("AID"), self.castle_id

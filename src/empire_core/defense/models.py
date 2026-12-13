@@ -24,6 +24,7 @@ from empire_core.gamedata import EnumOrInt, UnitOrTool, WodAmountSlots
 from empire_core.movements.models import MovementArea
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, read_or_none
 from empire_core.protocol.js import ClientInt, js_int, row_is_at
+from empire_core.protocol.shapes import is_array, is_record
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Unit
@@ -82,8 +83,8 @@ class GetDefenseRequest(BaseRequest):
         Client: ``DFCCommand`` (bundle line 123480) through ``parse_DFC`` (bundle line
         134243), which reads the castle from ``A`` with ``parseWorldMapArea``.
         """
-        row = payload.get("A") if isinstance(payload, dict) else None
-        return not isinstance(row, list) or row_is_at(row, self.castle_x, self.castle_y)
+        row = payload.get("A") if is_record(payload) else None
+        return not is_array(row) or row_is_at(row, self.castle_x, self.castle_y)
 
 
 class WallSection(BasePayload):
@@ -229,8 +230,8 @@ class GetDefenseResponse(BaseResponse):
     @classmethod
     def _castellan_id_from_l(cls, data: Any) -> Any:
         # Client: parse_DFC does e.L && (this._lordID = int(e.L.ID)), and {} is truthy
-        if isinstance(data, dict) and isinstance(data.get("L"), dict):
-            data = {**data, "listed_castellan_id": js_int(data["L"].get("ID"))}
+        if is_record(data) and is_record(lord := data.get("L")):
+            data = {**data, "listed_castellan_id": js_int(lord.get("ID"))}
         return data
 
     @field_validator("castellan", mode="wrap")

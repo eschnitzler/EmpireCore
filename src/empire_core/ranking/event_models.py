@@ -11,15 +11,16 @@ from empire_core.enums import RankingType
 from empire_core.gamedata import EnumOrInt, KingdomsLeagueMedalId, KingdomsLeagueRankId
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, readable_list
 from empire_core.protocol.js import ClientInt, ClientIntOf, js_loose_equals, js_truthy
+from empire_core.protocol.shapes import is_array, is_array_or_tuple, is_record
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BasePayload)
 
 
 def _rows(value: Any, model: type[T]) -> tuple[T, ...]:
-    if not isinstance(value, (list, tuple)):
+    if not is_array_or_tuple(value):
         raise ValueError("Expected a list of event records")
-    entries = [{} if entry is None else entry for entry in value]
+    entries: list[object] = [{} if entry is None else entry for entry in value]
     return tuple(readable_list(model, entries, warn=logger, what="event records"))
 
 
@@ -77,7 +78,7 @@ class SeasonMedal(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _row(cls, value: Any) -> Any:
-        return dict(zip(("medal_id", "amount"), value, strict=False)) if isinstance(value, list) else value
+        return dict(zip(("medal_id", "amount"), value, strict=False)) if is_array(value) else value
 
 
 class SeasonPromotionPass(BasePayload):
@@ -95,7 +96,7 @@ class SeasonPromotionPass(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _id(cls, value: Any) -> Any:
-        return value if isinstance(value, (dict, cls)) else {"promotion_id": value}
+        return value if (is_record(value) or isinstance(value, cls)) else {"promotion_id": value}
 
 
 class SeasonPasses(BasePayload):
@@ -174,7 +175,7 @@ class GetSeasonInfoResponse(BaseResponse):
     @model_validator(mode="before")
     @classmethod
     def _object(cls, value: Any) -> Any:
-        if isinstance(value, dict) and "raw" in value:
+        if is_record(value) and "raw" in value:
             raise ValueError("Unreadable season info packet")
         return value
 
@@ -203,7 +204,7 @@ class SeasonHighscoreRank(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _row(cls, value: Any) -> Any:
-        return dict(zip(("list_type", "rank"), value, strict=False)) if isinstance(value, list) else value
+        return dict(zip(("list_type", "rank"), value, strict=False)) if is_array(value) else value
 
 
 class GetSeasonRanksRequest(BaseRequest):
@@ -221,4 +222,4 @@ class GetSeasonRanksResponse(BaseResponse):
     @model_validator(mode="before")
     @classmethod
     def _array(cls, value: Any) -> Any:
-        return {"ranks": _rows(value, SeasonHighscoreRank)} if isinstance(value, list) else value
+        return {"ranks": _rows(value, SeasonHighscoreRank)} if is_array(value) else value

@@ -120,6 +120,32 @@ warn_unused_ignores = true
 # What Pylance users get with type checking on; the library must be clean under it
 include = ["src", "tests/type_checks"]
 typeCheckingMode = "standard"
+# Expand strict checking by package as each set of packet readers is typed.
+# Keep the entire library and the consumer examples checked in the same run.
+strict = [
+    "src/empire_core/__init__.py",
+    "src/empire_core/accounts.py",
+    "src/empire_core/army",
+    "src/empire_core/config.py",
+    "src/empire_core/defense",
+    "src/empire_core/enums",
+    "src/empire_core/gamedata/ids",
+    "src/empire_core/gamedata/lenient.py",
+    "src/empire_core/messages",
+    "src/empire_core/network/framing.py",
+    "src/empire_core/player/service",
+    "src/empire_core/protocol/auth.py",
+    "src/empire_core/protocol/js.py",
+    "src/empire_core/protocol/models.py",
+    "src/empire_core/protocol/packet.py",
+    "src/empire_core/protocol/shapes.py",
+    "src/empire_core/protocol/text.py",
+    "src/empire_core/quests",
+    "src/empire_core/ranking",
+    "src/empire_core/rewards",
+    "src/empire_core/shop",
+    "src/empire_core/texts.py",
+]
 pythonVersion = "3.10"
 
 [tool.pydantic-mypy]

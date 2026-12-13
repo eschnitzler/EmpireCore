@@ -15,6 +15,7 @@ from pydantic import Field, SecretStr, ValidationError
 from empire_core.client.client import EmpireClient
 from empire_core.config import EmpireConfig, default_config, instance_for_zone
 from empire_core.protocol.base import EmpireModel
+from empire_core.protocol.shapes import is_array, is_record
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,7 @@ def _describe_validation_error(e: ValidationError) -> str:
     str(ValidationError) embeds the offending input, so interpolating it into a log
     record writes account passwords to the log at ERROR level.
     """
-    parts = []
+    parts: list[str] = []
     for err in e.errors(include_url=False, include_input=False):
         loc = ".".join(str(p) for p in err["loc"]) or "<root>"
         parts.append(f"{loc}: {err['msg']}")
@@ -232,12 +233,14 @@ class AccountRegistry:
             except json.JSONDecodeError as e:
                 raise ValueError(f"{os.path.abspath(target_path)} is not valid JSON: {e}") from e
 
-        if not isinstance(data, list):
+        if not is_array(data):
             raise ValueError(f"{os.path.abspath(target_path)} must be a JSON list of accounts")
 
         for entry in data:
             try:
-                account = Account(**entry)
+                if not is_record(entry):
+                    raise TypeError("not an account object")
+                account = Account.model_validate(entry)
             except (TypeError, ValidationError) as e:
                 detail = _describe_validation_error(e) if isinstance(e, ValidationError) else "not an object"
                 logger.error(f"Skipping invalid account entry in {target_path}: {detail}")
