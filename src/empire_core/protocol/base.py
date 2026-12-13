@@ -434,7 +434,9 @@ class RubyPurchaseConfirmation(BasePayload):
 
 
 class BaseRequest(BasePayload):
-    """Base class for request payloads sent to the server."""
+    """Base class for request payloads sent to the server. Only declared fields are accepted."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(extra="forbid")
 
     command: ClassVar[str]  # The command code (e.g., "acm", "lli")
 

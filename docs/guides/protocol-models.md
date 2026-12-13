@@ -60,6 +60,13 @@ check those calls for missing fields, wrong types and typos, and reject wire key
 [API reference](../reference/index.md) lists every model's fields with their
 wire keys and descriptions.
 
+As of v0.68.0, request models reject unknown top-level keys with a
+`ValidationError`. When migrating a dictionary, correct misspelled keys and
+remove any local metadata before calling `model_validate`. Use either the
+field name or its wire alias for each value. To send an extension, declare it
+on a request subclass with a typed field and its wire alias. Responses still
+preserve unknown keys.
+
 ## Subscribing to parsed responses
 
 Use the same command and callback to detach a handler before returning a pooled

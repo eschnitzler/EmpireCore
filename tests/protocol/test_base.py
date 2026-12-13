@@ -4,8 +4,9 @@ import subprocess
 import sys
 
 import pytest
-from pydantic import Field
+from pydantic import Field, ValidationError
 
+from empire_core.map.models.areas import GetMapAreaRequest, GetMapAreaResponse
 from empire_core.protocol.base import BaseResponse, GGECommand, get_response_model
 from empire_core.protocol.models import parse_response
 
@@ -35,6 +36,32 @@ class TestRegistry:
             command = "test_optout_cmd"
 
         assert get_response_model("test_optout_cmd") is None
+
+
+class TestRequestFields:
+    def test_misspelled_request_key_cannot_silently_select_the_default_kingdom(self):
+        data = {"x1": 0, "y1": 0, "x2": 2, "y2": 2, "kingom": 2}
+        with pytest.raises(ValidationError, match="kingom"):
+            GetMapAreaRequest.model_validate(data)
+
+    def test_wire_keys_and_python_names_build_the_same_request(self):
+        wire = {"AX1": 0, "AY1": 0, "AX2": 2, "AY2": 2, "KID": 2}
+        named = {"x1": 0, "y1": 0, "x2": 2, "y2": 2, "kingdom": 2}
+        assert (
+            GetMapAreaRequest.model_validate(wire).to_payload() == GetMapAreaRequest.model_validate(named).to_payload()
+        )
+        assert GetMapAreaRequest.model_validate(named).to_payload() == wire
+
+    def test_a_declared_request_extension_is_serialized(self):
+        class ExtendedAreaRequest(GetMapAreaRequest):
+            detail: int = Field(alias="D")
+
+        request = ExtendedAreaRequest.model_validate({"x1": 0, "y1": 0, "x2": 2, "y2": 2, "detail": 3})
+        assert request.to_payload()["D"] == 3
+
+    def test_unknown_response_keys_still_round_trip(self):
+        response = GetMapAreaResponse.model_validate({"KID": 2, "AI": [], "new": [4]})
+        assert response.to_payload()["new"] == [4]
 
 
 class TestBaseResponse:
