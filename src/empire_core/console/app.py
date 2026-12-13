@@ -227,7 +227,7 @@ class Console:
         """What to remember of this console for the next run."""
         return Settings(
             theme=self.theme,
-            zone=self.client.config.default_zone,
+            zone=self.client.zone,
             column=self.sizes.column,
             input_rows=self.sizes.input_rows,
             frames=self.sizes.frames,
@@ -238,7 +238,7 @@ class Console:
     @property
     def who(self) -> str:
         """``user @ EmpireEx_21``: the account and the world it plays on."""
-        return f"{self.client.username or 'no account'} @ {self.client.config.default_zone}"
+        return f"{self.client.username or 'no account'} @ {self.client.zone}"
 
     @property
     def output_text(self) -> str:
@@ -571,7 +571,7 @@ class Console:
             threading.Thread(target=self._login, name="console-login", daemon=True).start()
 
     def banner(self) -> StyleAndTextTuples:
-        return [("class:banner", f" ✗ Disconnected from {self.client.config.default_zone} · :login to reconnect ")]
+        return [("class:banner", f" ✗ Disconnected from {self.client.zone} · :login to reconnect ")]
 
     def _dropped(self) -> None:
         self.disconnected = True

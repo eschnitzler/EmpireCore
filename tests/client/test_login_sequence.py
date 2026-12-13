@@ -170,6 +170,7 @@ def make_client(
 ) -> EmpireClient:
     client = EmpireClient.__new__(EmpireClient)
     client.config = config or EmpireConfig(login_timeout=0.1, request_timeout=0.1, connection_timeout=0.1)
+    client._zone = client.config.default_zone
     client.username = "tester"
     client.password = "s3cr3t-pw"
     client.login_token = None
@@ -241,6 +242,22 @@ class TestHandshakeSequence:
         client.login()
 
         assert "<login z='EmpireEx_99'>" in conn.request_data["rlu"]
+
+    def test_login_and_relogin_use_the_original_endpoint_and_zone(self):
+        config = EmpireConfig(default_zone="A", game_url="wss://a.invalid/")
+        client = EmpireClient(username="tester", password="unused", config=config)
+        config.default_zone, config.game_url = "B", "wss://b.invalid/"
+        assert client.connection.url == "wss://a.invalid/"
+        assert client.connection.keepalive_zone == client.castle.zone == "A"
+
+        conn = ScriptedConnection()
+        client.connection = conn  # type: ignore[assignment]
+        for _ in range(2):
+            client.login()
+            assert "<login z='A'>" in conn.request_data["rlu"]
+            for command in ("vck", "lli", "jaa"):
+                assert conn.request_data[command].startswith("%xt%A%")
+            client.close()
 
     def test_zone_login_sends_an_empty_nick_and_the_client_fingerprint(self):
         conn = ScriptedConnection()

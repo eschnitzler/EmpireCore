@@ -166,9 +166,8 @@ class EmpireClient:
         self.session_id = generate_session_id()
 
         self._registry = self._new_registry()
-        self.connection = Connection(
-            self.config.game_url, keepalive_zone=self.config.default_zone, listeners=self._registry
-        )
+        self._zone = self.config.default_zone
+        self.connection = Connection(self.config.game_url, keepalive_zone=self.zone, listeners=self._registry)
         self.state = GameState()
         self._game_data: GameData | None = None
         self.is_logged_in = False
@@ -757,13 +756,21 @@ class EmpireClient:
         """
         return GameData.load(refresh=refresh, cache_dir=cache_dir)
 
+    @property
+    def zone(self) -> str:
+        """The zone paired with this client's endpoint at construction, including across reconnects.
+
+        Client: BasicSmartfoxClient.handleSystemMessage and sendMessage use the same zone for login and commands.
+        """
+        return self._zone
+
     def frame(self, request: BaseRequest) -> str:
         """
         The request as this session sends it: in its zone and the room it joined.
 
         Client: ``BasicSmartfoxClient.sendMessage`` and ``sendCommand`` (ggs.dll lines 7174 and 7198)
         """
-        return request.to_packet(zone=self.config.default_zone, room_id=self.connection.room_id)
+        return request.to_packet(zone=self.zone, room_id=self.connection.room_id)
 
     def request_packet(
         self, request: BaseRequest, response_command: str, timeout: float = 5.0, *, spend_rubies: bool = False
@@ -826,7 +833,7 @@ class EmpireClient:
                 raise PacketError("Ruby confirmation changes the purchase payload")
             # The client echoes the server object, including null-valued fields.
             payload = {**packet.payload, "cmdID": command}
-            frame = build_command(self.config.default_zone, command, [json_text(payload)], self.connection.room_id)
+            frame = build_command(self.zone, command, [json_text(payload)], self.connection.room_id)
             return self.connection.request(
                 frame,
                 response_command,

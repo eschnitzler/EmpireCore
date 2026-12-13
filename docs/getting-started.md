@@ -71,6 +71,10 @@ config = EmpireConfig.for_instance(instance_for_zone("EmpireEx_2"))
 client = EmpireClient(username="your_user", password="your_pass", config=config)
 ```
 
+`EmpireClient` captures the server address and zone together when you create it.
+`client.zone` stays the same across reconnects, even if you edit the config.
+Create a new client to switch worlds.
+
 An account in `accounts.json` with `"world": "EmpireEx_2"` does this for you.
 `fetch_network_instances()` lists every world of a network.
 

@@ -135,6 +135,7 @@ class StubState:
 def make_client(connection: StubConnection | None = None, state: StubState | None = None) -> EmpireClient:
     client = EmpireClient.__new__(EmpireClient)
     client.config = EmpireConfig(login_timeout=0.1, request_timeout=0.1, connection_timeout=0.1)
+    client._zone = client.config.default_zone
     client.username = "tester"
     client.password = "secret"
     client.login_token = None

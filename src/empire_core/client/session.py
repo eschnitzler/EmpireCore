@@ -283,7 +283,7 @@ class Session:
 
         login_packet = (
             f"<msg t='sys'><body action='login' r='0'>"
-            f"<login z='{config.default_zone}'>"
+            f"<login z='{client.zone}'>"
             f"<nick><![CDATA[]]></nick>"
             f"<pword><![CDATA[{build}%{LOGIN_DEFAULTS['LANG']}%{LOGIN_DEFAULTS['DID']}]]></pword>"
             f"</login></body></msg>"
@@ -385,7 +385,7 @@ class Session:
         try:
             sent = time.monotonic()
             connection.send(f"<msg t='sys'><body action='roundTrip' r='{room_id}'></body></msg>")
-            vck_packet = build_version_check(client.config.default_zone, build, client.session_id, room_id)
+            vck_packet = build_version_check(client.zone, build, client.session_id, room_id)
             try:
                 vck = connection.request(vck_packet, "vck", timeout=client.config.request_timeout)
             except EmpireTimeoutError as e:

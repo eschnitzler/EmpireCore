@@ -42,14 +42,12 @@ class TestServiceWiring:
         assert isinstance(client.ranking, RankingService)
 
     def test_service_zone_follows_client_config(self):
-        client = make_client()
-        client.config = EmpireConfig(default_zone="EmpireEx_99")
+        client = make_client(config=EmpireConfig(default_zone="EmpireEx_99"))
         assert client.alliance.zone == "EmpireEx_99"
         assert client.castle.zone == "EmpireEx_99"
 
     def test_requests_are_built_for_the_configured_zone(self):
-        client = make_client()
-        client.config = EmpireConfig(default_zone="EmpireEx_99")
+        client = make_client(config=EmpireConfig(default_zone="EmpireEx_99"))
 
         client.alliance.send_chat("hi")
 

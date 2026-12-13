@@ -445,6 +445,7 @@ def make_client(
     state: StubState | GameState | None = None,
     pushes: dict[str, list[Packet]] | None = None,
     castles: Sequence[OwnCastle] | None = None,
+    config: EmpireConfig | None = None,
 ) -> EmpireClient:
     """
     Build a client with every service attached, but no socket.
@@ -452,7 +453,8 @@ def make_client(
     ``castles`` are the player's castles, read from a gcl as at login (see :func:`gcl_castles`).
     """
     client = EmpireClient.__new__(EmpireClient)
-    client.config = EmpireConfig()
+    client.config = config or EmpireConfig()
+    client._zone = client.config.default_zone
     client.username = "tester"
     client.password = "secret"
     client.connection = ScriptedConnection(script, pushes)  # type: ignore[assignment]

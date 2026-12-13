@@ -71,9 +71,11 @@ class TestModels:
 
 
 class TestTokenLogin:
-    def _client(self, script: dict | None = None) -> tuple[EmpireClient, ScriptedConnection]:
+    def _client(
+        self, script: dict | None = None, config: EmpireConfig | None = None
+    ) -> tuple[EmpireClient, ScriptedConnection]:
         connection = ScriptedConnection(script)
-        client = make_client(connection)
+        client = make_client(connection, config=config)
         client.password = None
         client.special_server_token = "token-1"
         return client, connection
@@ -90,8 +92,7 @@ class TestTokenLogin:
         assert client.is_logged_in
 
     def test_the_zone_is_the_special_servers(self):
-        client, connection = self._client()
-        client.config = EmpireConfig(default_zone="EmpireEx_Special", request_timeout=0.1, login_timeout=0.1)
+        client, connection = self._client(config=EmpireConfig(default_zone="EmpireEx_Special"))
 
         client.login()
 

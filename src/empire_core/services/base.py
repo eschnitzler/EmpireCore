@@ -78,8 +78,8 @@ class BaseService:
 
     @property
     def zone(self) -> str:
-        """Get the game zone from client config."""
-        return self.client.config.default_zone
+        """The zone this client connects to."""
+        return self.client.zone
 
     def _own_castles(self) -> list[Castle]:
         """The player's castles as the state knows them."""
