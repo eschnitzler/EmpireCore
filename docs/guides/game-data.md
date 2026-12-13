@@ -150,6 +150,12 @@ box's draws and chances for a `MysteryBoxKey`, `loot_box_key_chances(loot_box_id
 `raw("bossdungeons")` returns a table that is not modeled yet, exactly as the
 items file has it.
 
+For a whole equipment reward or a relic, pass the collectable to
+`empire_core.commanders.read_equipment_reward`. It returns an `Equipment`,
+a `RelicGem` or a `RelicBlueprintReward` with the rating range and any fixed
+effects. A random rarity alone gives `None`. The original JSON stays on
+`Collectable.value`.
+
 A row's bonuses are its `effects`, typed `EffectValue`s: the effect and the
 numbers of its value, one tuple per `#`-separated part.
 `empire_core.combat.effect_value_bonuses` turns them into the `Bonus`es the

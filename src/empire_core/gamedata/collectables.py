@@ -18,7 +18,7 @@ from collections.abc import Callable, Iterable, Mapping
 from enum import Enum
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, TypeAlias
 
-from pydantic import BeforeValidator, ConfigDict, Field, PlainSerializer, PlainValidator
+from pydantic import BeforeValidator, ConfigDict, Field, JsonValue, PlainSerializer, PlainValidator
 
 from empire_core.enums import AllianceGiftType, BoosterId, CollectableKind, Rareness
 from empire_core.protocol.base import EmpireModel
@@ -557,10 +557,10 @@ class Collectable(EmpireModel):
     enchantment_level: int | None = Field(
         default=None, description="An enchanted equipment's enchantment level; None for any other kind"
     )
-    value: Any = Field(
+    value: JsonValue = Field(
         default=None,
-        description="The entry as sent, for an OTHER entry, a relic, or an equipment sent whole as a random "
-        "equipment; None otherwise",
+        description="Original JSON for a relic or whole equipment, typed by commanders.read_equipment_reward. "
+        "Also keeps unknown entries, which CollectableHelper.createVO drops (bundle line 1629).",
     )
 
     @classmethod

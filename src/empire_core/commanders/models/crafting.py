@@ -17,11 +17,11 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic import ConfigDict, Field, field_serializer, field_validator, model_validator
 
-from empire_core.enums import PackageBuyType
-from empire_core.gamedata import EnumOrInt, PackageId
+from empire_core.enums import CollectableKind, PackageBuyType
+from empire_core.gamedata import Collectable, EnumOrInt, PackageId, RelicBlueprintId, RelicEffectId
 from empire_core.gamedata.ids.events import Event
-from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, readable_list
-from empire_core.protocol.js import js_int, js_loose_equals, js_parse_int_or_zero, js_truthy
+from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, read_or_none, readable_list
+from empire_core.protocol.js import js_int, js_loose_equals, js_parse_int, js_parse_int_or_zero, js_truthy
 
 from .equipment import Equipment, RelicGem
 from .inventory import InventorySpace
@@ -370,6 +370,77 @@ class BoughtRelic(BasePayload):
         relic = value[1] if isinstance(value, list) and len(value) > 1 else value
         # The client reads a GEM before an EQ
         return {"GEM": relic["GEM"]} if isinstance(relic, dict) and js_truthy(relic.get("GEM")) else relic
+
+
+class RelicBlueprintReward(BasePayload):
+    """
+    A relic specified by its blueprint and rating range, before the server rolls its bonuses.
+
+    Client: ``CollectableItemRelicVO.parseServerObject``, ``parseXmlObject`` and ``parsePredefinedEffectIds``
+    (bundle line 10481). A negative blueprint makes the reward apply to all types.
+    """
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
+
+    blueprint_id: RelicBlueprintId = Field(description="Relic blueprint, negative for any type")
+    minimum_rating: int = Field(description="Minimum rating")
+    maximum_rating: int = Field(description="Maximum rating")
+    effect_ids: tuple[RelicEffectId, ...] = Field(default=(), description="Effects fixed before the roll")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reward(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            parts = value.split("@")
+            if len(parts) < 2:
+                raise ValueError("missing relic rating range")
+            ratings = parts[1].split(",")
+            if len(ratings) < 2:
+                raise ValueError("incomplete relic rating range")
+            value = [parts[0], *ratings[:2], parts[2].split(",") if len(parts) > 2 else []]
+        if not isinstance(value, list) or len(value) < 3:
+            return value
+        blueprint = js_parse_int(value[0])
+        effects = value[3] if len(value) > 3 and isinstance(value[3], list) else []
+        return {
+            "blueprint_id": blueprint,
+            "minimum_rating": js_parse_int(value[1]),
+            "maximum_rating": js_parse_int(value[2]),
+            "effect_ids": [js_parse_int(effect) for effect in effects]
+            if blueprint is not None and blueprint >= 0
+            else [],
+        }
+
+
+def read_equipment_reward(reward: Collectable) -> Equipment | RelicGem | RelicBlueprintReward | None:
+    """
+    Read a relic or a whole item from a collectable. A rareness alone, another kind or an unreadable
+    entry gives None. The original reward stays available on ``reward.value``.
+
+    Client: ``CollectableItemRelicVO.parseServerObject`` (bundle line 10481),
+    ``CollectableItemEquipmentRarenessVO.parseServerObject`` (split.js line 133302) and
+    ``BasicEquipmentVO.parseCustomPrivateOfferEquipment`` (bundle immediately before line 7115).
+    """
+    value = reward.value
+    if reward.kind == CollectableKind.RELIC_EQUIPMENT:
+        if isinstance(value, dict):
+            relic = read_or_none(BoughtRelic.model_validate, value, warn=logger, what="a relic reward")
+            return (relic.relic_gem or relic.equipment) if relic else None
+        return read_or_none(RelicBlueprintReward.model_validate, value, warn=logger, what="a relic blueprint")
+    if reward.kind != CollectableKind.EQUIPMENT_RARENESS or not isinstance(value, list) or len(value) < 3:
+        return None
+    row: object = value
+    if len(value) == 5:
+        # A custom private offer omits the instance id and packs the bonuses into one string.
+        if not isinstance(value[4], str):
+            return None
+        bonuses = []
+        for pair in value[4].split(","):
+            effect, _, amount = pair.partition("&")
+            if (effect_id := js_parse_int(effect)) is not None:
+                bonuses.append([effect_id, js_parse_int(amount)])
+        row = [0, *value[:4], bonuses, -1, -1, 0, 0, -1]
+    return read_or_none(Equipment.model_validate, row, warn=logger, what="an equipment reward")
 
 
 class BoughtRelicsResponse(_MerchantPurchase):
