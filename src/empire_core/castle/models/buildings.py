@@ -29,7 +29,7 @@ from pydantic import Field, field_serializer, field_validator
 from empire_core.enums import ExpansionType
 from empire_core.gamedata import EnumOrInt, EnumOrStr
 from empire_core.protocol.base import BaseRequest, BaseResponse, CurrencyBlock
-from empire_core.protocol.js import ClientInt, js_int
+from empire_core.protocol.js import ClientInt
 
 from .details import CastleProductionArea
 from .objects import BuildingRow, CastleBuildings, ConstructionList, block_or_none, building_or_none, building_rows
@@ -275,9 +275,8 @@ class SellBuildingResponse(_BuildingReply):
 
     command = "sbd"
 
-    object_id: int = Field(validation_alias="OID", default=-1, description="Object id of the removed decoration")
+    object_id: ClientInt = Field(validation_alias="OID", default=-1, description="Object id of the removed decoration")
 
-    _object_id = field_validator("object_id", mode="before")(js_int)
     currencies: CurrencyBlock = Field(validation_alias="gcu", default=None, description="Coins and rubies after")
 
 

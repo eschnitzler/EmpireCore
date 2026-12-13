@@ -21,7 +21,7 @@ from pydantic import Field, field_serializer, field_validator, model_validator
 from empire_core.enums import Kingdom, MapItemType
 from empire_core.map.models.areas import MapObject
 from empire_core.protocol.base import BaseRequest, BaseResponse, enum_or_none, read_or_none
-from empire_core.protocol.js import js_int, js_same_number, js_truthy, row_is_at
+from empire_core.protocol.js import ClientInt, js_int, js_same_number, js_truthy, row_is_at
 from empire_core.protocol.text import encode_json_text
 
 from .brewery import BreweryProductionResponse
@@ -425,10 +425,10 @@ class AbandonCastleResponse(BaseResponse):
 
     castle_id: int = Field(validation_alias="CID", description="The castle being abandoned")
     kingdom_id: Kingdom = Field(validation_alias="KID", default=Kingdom.GREEN, description="The castle's kingdom")
-    abandon_seconds: int = Field(validation_alias="AOT", default=0, description="Seconds until it is abandoned")
-    cancel_seconds: int = Field(validation_alias="CAT", default=0, description="Seconds left to cancel the abandon")
-
-    _timers = field_validator("abandon_seconds", "cancel_seconds", mode="before")(js_int)
+    abandon_seconds: ClientInt = Field(validation_alias="AOT", default=0, description="Seconds until it is abandoned")
+    cancel_seconds: ClientInt = Field(
+        validation_alias="CAT", default=0, description="Seconds left to cancel the abandon"
+    )
 
 
 class CancelAbandonCastleRequest(BaseRequest):

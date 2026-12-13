@@ -18,7 +18,7 @@ from pydantic import Field, field_validator, model_validator
 from empire_core.enums import Kingdom
 from empire_core.gamedata import EnumOrInt
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, readable_list
-from empire_core.protocol.js import ClientInt, ClientIntOf, ClientNumber, js_int, js_truthy
+from empire_core.protocol.js import ClientInt, ClientIntOf, ClientNumber, js_truthy
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Building
@@ -53,7 +53,7 @@ class UpgradableBuilding(BasePayload):
     and centres on object ``[2]`` when it is above 0
     """
 
-    kingdom: EnumOrInt[Kingdom] = Field(description="The castle's kingdom")
+    kingdom: ClientIntOf[EnumOrInt[Kingdom]] = Field(description="The castle's kingdom")
     castle_id: ClientInt = Field(description="The castle's id")
     object_id: ClientInt = Field(default=-1, description="The building's object id, -1 when not sent")
 
@@ -63,8 +63,6 @@ class UpgradableBuilding(BasePayload):
         if not isinstance(data, list):
             return data
         return dict(zip(("kingdom", "castle_id", "object_id"), data, strict=False))
-
-    _kingdom = field_validator("kingdom", mode="before")(js_int)
 
 
 def _upgradable(value: Any) -> list[UpgradableBuilding]:

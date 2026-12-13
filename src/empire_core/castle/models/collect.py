@@ -23,7 +23,7 @@ from empire_core.protocol.base import (
     enum_or_none,
     readable_list,
 )
-from empire_core.protocol.js import js_int
+from empire_core.protocol.js import ClientInt
 
 from .objects import block_or_none
 from .resources import CastleResources
@@ -166,13 +166,12 @@ class ResourceCart(BasePayload):
         default=None,
         description="The cart's resource; None for an unknown index",
     )
-    amount: int = Field(validation_alias="A", default=0, description="What the cart carries")
+    amount: ClientInt = Field(validation_alias="A", default=0, description="What the cart carries")
     remaining_seconds: int | float | None = Field(
         validation_alias="RS", default=None, description="Seconds until the cart is ready"
     )
 
     _type = field_validator("cart_type", mode="before")(_cart_type)
-    _amount = field_validator("amount", mode="before")(js_int)
 
 
 class ResourceCartInfo(BaseResponse):
@@ -219,14 +218,13 @@ class CollectResourceCartResponse(BaseResponse):
         default=None,
         description="The collected cart's resource; None for an unknown index",
     )
-    amount: int = Field(validation_alias="A", default=0, description="How much was collected")
+    amount: ClientInt = Field(validation_alias="A", default=0, description="How much was collected")
     resources: CastleResources | None = Field(
         validation_alias="grc", default=None, description="The castle's resources after"
     )
     carts: ResourceCartInfo | None = Field(validation_alias="rci", default=None, description="The castle's carts after")
 
     _type = field_validator("cart_type", mode="before")(_cart_type)
-    _amount = field_validator("amount", mode="before")(js_int)
 
     @field_validator("resources", mode="before")
     @classmethod

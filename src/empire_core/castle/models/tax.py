@@ -15,7 +15,7 @@ from pydantic import Field, field_validator
 
 from empire_core.enums import TaxStatus
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, CurrencyBlock
-from empire_core.protocol.js import ClientInt, js_falsy, js_int, js_parse_int
+from empire_core.protocol.js import ClientInt, js_falsy, js_parse_int
 
 TAX_DURATIONS: tuple[int, ...] = (600, 1800, 5400, 10800, 21600, 43200, 86400)
 """Seconds each tax type collects for, by tax type 0 to 6.
@@ -230,10 +230,9 @@ class CollectTaxResponse(BaseResponse):
         default=None,
         description="The tax status after collecting; None when the reply has none",
     )
-    collected: int = Field(validation_alias="CT", default=0, description="Coins collected")
+    collected: ClientInt = Field(validation_alias="CT", default=0, description="Coins collected")
 
     _block = field_validator("tax_info", mode="before")(_tax_block)
-    _collected = field_validator("collected", mode="before")(js_int)
 
 
 # =============================================================================
