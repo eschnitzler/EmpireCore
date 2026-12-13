@@ -73,6 +73,12 @@ class StubConnection:
         self.connected = True
         self.events.append("connect")
 
+    def run_if_current(self, generation: int, action: Any) -> bool:
+        if generation != self.generation:
+            return False
+        action()
+        return True
+
     def disconnect(self) -> None:
         self.connected = False
         self.disconnect_count += 1

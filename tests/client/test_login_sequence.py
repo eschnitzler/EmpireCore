@@ -32,6 +32,7 @@ from empire_core.enums import GGEError
 from empire_core.exceptions import (
     AccountBannedError,
     ClientVersionError,
+    ConnectionClosedError,
     EmpireError,
     EmpireTimeoutError,
     LoginCooldownError,
@@ -105,9 +106,16 @@ class ScriptedConnection:
         return result
 
     def connect(self, timeout: float = 10.0) -> None:
+        self.generation += 1
         self.connected = True
         self.connect_timeouts.append(timeout)
         self.events.append("connect")
+
+    def run_if_current(self, generation: int, action: Any) -> bool:
+        if generation != self.generation:
+            return False
+        action()
+        return True
 
     def disconnect(self) -> None:
         self.connected = False
@@ -158,6 +166,9 @@ class StubState:
     def update_from_packet(self, cmd_id: str, payload: object, error_code: int = 0) -> None:
         pass
 
+    def reset(self) -> None:
+        pass
+
     def shutdown(self) -> None:
         self.shutdown_count += 1
         self.events.append("state_shutdown")
@@ -197,6 +208,35 @@ def xt_login_payload(conn: ScriptedConnection) -> dict[str, Any]:
 # =============================================================================
 # Step order and wire format
 # =============================================================================
+
+
+@pytest.mark.parametrize("action", ["close", "drop", "reconnect", "new_login"])
+def test_session_ends_between_final_reply_and_login_success(monkeypatch, action):
+    conn = ScriptedConnection()
+    client = make_client(conn)
+    request = conn.request
+
+    def interrupt(data, cmd_id, **kwargs):
+        packet = request(data, cmd_id, **kwargs)
+        if cmd_id == "jaa":
+            if action == "close":
+                client.close()
+            elif action == "drop":
+                conn.disconnect()
+            elif action == "reconnect":
+                conn.disconnect()
+                conn.connect()
+            else:
+                monkeypatch.setattr(conn, "request", request)
+                client.login()
+        return packet
+
+    monkeypatch.setattr(conn, "request", interrupt)
+    with pytest.raises(ConnectionClosedError):
+        client.login()
+
+    assert conn.connected == (action in {"reconnect", "new_login"})
+    assert client.is_logged_in == (action == "new_login")
 
 
 class TestHandshakeSequence:

@@ -135,12 +135,15 @@ class Session:
         failure: Exception | None = None
         while True:
             attempt += 1
+            generation = None
             try:
-                self._login_attempt(login, recaptcha_token)
+                started, build, generation = self._connect(login)
+                self._login_sequence(started, build, recaptcha_token)
+                self._finish_login(login, generation)
                 return
             except Exception as e:
-                # close() or a newer login() owns the connection now.
-                if self._ended(login):
+                # close(), a newer login() or a new socket owns the connection now.
+                if self._ended(login) or (generation is not None and generation != client.connection.generation):
                     if failure is not None:
                         raise failure from e
                     raise
@@ -178,8 +181,8 @@ class Session:
         """Whether :meth:`close` or a newer :meth:`login` ended login number ``login``."""
         return self._closed.is_set() or login != self._logins
 
-    def _login_attempt(self, login: int, recaptcha_token: str | Callable[[], str] | None) -> None:
-        """Connect unless connected, and log in; ``ConnectionClosedError`` when the login ended before the connect."""
+    def _connect(self, login: int) -> tuple[float, str, int]:
+        """Connect unless connected, returning the start time, build and session for this attempt."""
         client = self._client
         build = self._build_number()
         # The client times the connection from before it opens the socket.
@@ -189,7 +192,22 @@ class Session:
                 raise ConnectionClosedError("Closed before the login")
             if not client.connection.connected:
                 client.connection.connect(timeout=client.config.connection_timeout)
-        self._login_sequence(started, build, recaptcha_token)
+            return started, build, client.connection.generation
+
+    def _finish_login(self, login: int, generation: int) -> None:
+        """Publish login success only if the attempt still owns the connected socket after jaa."""
+        client = self._client
+
+        def publish() -> None:
+            if not client.connection.connected:
+                raise ConnectionClosedError("Disconnected during login")
+            self._login_cooldown = None
+            client.is_logged_in = True
+
+        with self._session_lock:
+            if self._ended(login) or not client.connection.run_if_current(generation, publish):
+                raise ConnectionClosedError("The session ended during login")
+        logger.debug(f"Logged in as {client.username}")
 
     def _build_number(self) -> str:
         """
@@ -356,9 +374,6 @@ class Session:
 
             # GBDCommand.joinMyCastle joins MY_CASTLE in WorldClassic after login data.
             client.request(SelectCastleRequest(castle_id=-1), SelectCastleResponse, timeout=config.request_timeout)
-            logger.debug(f"Logged in as {client.username}")
-            self._login_cooldown = None
-            client.is_logged_in = True
         finally:
             connection.cancel_waiter("gbd", gbd_waiter)
 
@@ -513,11 +528,13 @@ class Session:
                 return False
             connection.connect(timeout=client.config.connection_timeout)
             generation = connection.generation
+            login = self._logins
         # Before the login, as the push follows gbd closely.
         movements = connection.create_waiter("gam")
         try:
             try:
                 self._login_sequence(started, build, None)
+                self._finish_login(login, generation)
             except Exception:
                 if connection.generation == generation and connection.connected:
                     self._end_quietly()
