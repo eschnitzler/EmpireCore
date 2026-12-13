@@ -28,6 +28,8 @@ from .crafting import (
     ExtractGemResponse,
     GetNewRelicsRequest,
     NewRelicItemsResponse,
+    RelicBlueprintReward,
+    read_equipment_reward,
 )
 from .equipment import (
     NO_GEM_ID,
@@ -113,6 +115,8 @@ __all__ = [
     "BoughtGemsResponse",
     "BoughtRelic",
     "BoughtRelicsResponse",
+    "RelicBlueprintReward",
+    "read_equipment_reward",
     "CraftEquipmentRequest",
     "CraftEquipmentResponse",
     "CraftGemRequest",

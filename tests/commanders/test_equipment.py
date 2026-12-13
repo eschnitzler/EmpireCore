@@ -3,6 +3,8 @@ import logging
 
 import pytest
 
+from empire_core.commanders import RelicBlueprintReward, RelicGem, read_equipment_reward
+from empire_core.gamedata import Collectable
 from empire_core.protocol.models import (
     Commander,
     EquipEquipmentRequest,
@@ -140,3 +142,38 @@ class TestADumpReadsBack:
 
         assert dumped == commander
         assert dumped.uses_alien_equipment
+
+
+class TestEquipmentRewards:
+    def test_relic_blueprint_uses_the_same_fields_in_a_packet_and_an_items_row(self):
+        packet = Collectable.from_entry("RI", [5, 70, 95, ["13", 4]])
+        (row,) = Collectable.from_reward_row({"relicEquipments": "5@70,95@13,4"}, {})
+        blueprint = read_equipment_reward(packet)
+        assert isinstance(blueprint, RelicBlueprintReward)
+        assert read_equipment_reward(row) == blueprint
+        assert (blueprint.blueprint_id, blueprint.minimum_rating, blueprint.maximum_rating) == (5, 70, 95)
+        assert blueprint.effect_ids == (13, 4)
+        assert packet.value == [5, 70, 95, ["13", 4]]
+
+    def test_negative_blueprint_means_any_relic_and_ignores_predefined_effects(self):
+        (reward,) = Collectable.from_reward_row({"relicEquipments": "-4@80,100@2"}, {})
+        blueprint = read_equipment_reward(reward)
+        assert isinstance(blueprint, RelicBlueprintReward)
+        assert blueprint.blueprint_id == -4 and blueprint.effect_ids == ()
+
+    def test_relic_uses_the_gem_first_and_reads_equipment_as_an_inventory_row(self):
+        gem = [123, 2, 3, 900, [], 4]
+        both = Collectable.from_entry("RI", {"GEM": gem, "EQ": RELIC_ROW})
+        assert read_equipment_reward(both) == RelicGem.model_validate(gem)
+        assert read_equipment_reward(Collectable.from_entry("RI", {"EQ": RELIC_ROW})) == Equipment.from_list(RELIC_ROW)
+        assert read_equipment_reward(Collectable.from_entry("GE", HERO_ROW)) == Equipment.from_list(HERO_ROW)
+
+    def test_private_offer_uses_the_five_column_layout(self):
+        item = read_equipment_reward(Collectable.from_entry("GE", [1, 2, 4, "graphic", "242&12,44&7"]))
+        assert isinstance(item, Equipment)
+        assert (item.equipment_id, item.slot, item.wearer_type, item.rarity_id, item.graphic) == (0, 1, 2, 4, "graphic")
+        assert [(bonus.effect_id, bonus.values) for bonus in item.bonuses] == [(242, (12,)), (44, (7,))]
+
+    @pytest.mark.parametrize(("key", "entry"), [("GE", 3), ("GE", [3]), ("GE", [1, 2, 3, 4, 5]), ("RI", []), ("X", {})])
+    def test_unresolved_or_unreadable_rewards_give_no_item(self, key, entry):
+        assert read_equipment_reward(Collectable.from_entry(key, entry)) is None

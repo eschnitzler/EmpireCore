@@ -77,6 +77,7 @@ from .models import (
     NewRelicsResponse,
     ObjectUpdateEvent,
     OwnedGeneral,
+    RelicBlueprintReward,
     RelicBonus,
     RelicGem,
     RelicInfo,
@@ -99,6 +100,7 @@ from .models import (
     UnlockGeneralRequest,
     UnlockGeneralSkillRequest,
     UpgradeGeneralStarsRequest,
+    read_equipment_reward,
 )
 from .service import CommandersService, EquipmentService
 
@@ -124,6 +126,8 @@ __all__ = [
     "BoughtGemsResponse",
     "BoughtRelic",
     "BoughtRelicsResponse",
+    "RelicBlueprintReward",
+    "read_equipment_reward",
     "CraftEquipmentRequest",
     "CraftEquipmentResponse",
     "CraftGemRequest",
