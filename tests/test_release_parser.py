@@ -38,3 +38,22 @@ class TestBreakingFooter:
 
     def test_a_commit_without_one_has_none(self):
         assert _breaking("fix(x): change\n\nBody.\n") == ()
+
+
+def test_number_in_commit_summary_can_refer_to_an_issue():
+    from jinja2 import Environment, FileSystemLoader
+    from semantic_release.hvcs.github import Github
+
+    # The parser calls any trailing (#number) a merge request, even for an issue.
+    message = PARSER.parse_message("fix(client): keep queued requests on their original session (#675)")
+    assert message is not None
+    repo = Github("https://github.com/eschnitzler/EmpireCore.git")
+    env = Environment(loader=FileSystemLoader(ROOT / "templates" / ".components"))
+    for fn in repo.get_changelog_context_filters():
+        env.filters[fn.__name__] = fn
+    template = env.from_string(
+        "{% from 'macros.md.j2' import format_commit_summary_line %}{{ format_commit_summary_line(commit) }}"
+    )
+    line = template.render(commit={**message._asdict(), "hexsha": "abc1234", "short_hash": "abc1234"})
+    assert "[#675](https://github.com/eschnitzler/EmpireCore/issues/675)" in line
+    assert "[`abc1234`](https://github.com/eschnitzler/EmpireCore/commit/abc1234)" in line

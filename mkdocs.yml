@@ -221,5 +221,6 @@ nav:
       - Protocol: design/protocol.md
       - State management: design/state_management.md
       - Client bundle notes: design/game_bundle_analysis.md
+  - Upgrading to 0.68: upgrading-0.68.md
   - Changelog: changelog.md
   - Contributing: contributing.md

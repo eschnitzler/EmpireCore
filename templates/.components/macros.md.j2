@@ -26,10 +26,10 @@
           )
 %}{#
 #}{%      if commit.linked_merge_request != ""
-%}{#        # Add PR references with a link to the PR
+%}{#        # GitHub resolves both issues and PRs at /issues/N. A trailing (#N) can name either.
 #}{%        set _ = link_references.append(
               format_link(
-                commit.linked_merge_request | pull_request_url,
+                commit.linked_merge_request | issue_url,
                 commit.linked_merge_request
               )
             )
