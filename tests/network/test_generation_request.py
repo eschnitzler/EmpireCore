@@ -7,8 +7,11 @@ from unittest.mock import Mock
 
 import pytest
 
+from empire_core.client.client import EmpireClient
 from empire_core.exceptions import ConnectionClosedError, EmpireTimeoutError, NetworkError
+from empire_core.movements.models.movement import GetMovementsRequest
 from empire_core.network.connection import Connection
+from tests.client.test_disconnect import arrive_packet, new_session
 from tests.network.test_connection import make_packet
 
 
@@ -131,3 +134,44 @@ def test_generation_bound_timeout_retains_late_reply_handling(connection):
     assert connection._waiters["glt"][0].owed_until is not None
     connection._route_packet(make_packet("glt"))
     assert not connection._waiters
+
+
+@pytest.mark.parametrize("spend_rubies", [False, True])
+@pytest.mark.parametrize("replace", [False, True])
+def test_queued_client_request_stays_on_its_session(monkeypatch, spend_rubies, replace):
+    client = EmpireClient()
+    socket = new_session(client)
+    connection = client.connection
+    connection.room_id = 7
+    queued = Event()
+    lock = connection.command_lock
+
+    def queue(*args, **kwargs):
+        queued.set()
+        return lock(*args, **kwargs)
+
+    monkeypatch.setattr(connection, "command_lock", queue)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with lock("gam"):
+            result = pool.submit(client.request_packet, GetMovementsRequest(), "gam", spend_rubies=spend_rubies)
+            assert queued.wait(2)
+            if replace:
+                connection.disconnect()
+                socket = new_session(client)
+                connection.room_id = 23
+            record = socket.send
+
+            def answer(frame):
+                record(frame)
+                arrive_packet(client, "gam", {"M": []})
+
+            monkeypatch.setattr(socket, "send", answer)
+        if replace:
+            with pytest.raises(ConnectionClosedError):
+                result.result(timeout=2)
+            assert socket.sent == []
+        else:
+            assert result.result(timeout=2).command_id == "gam"
+            assert socket.sent == [client.frame(GetMovementsRequest())]
+        assert not connection._waiters
+    client.close()

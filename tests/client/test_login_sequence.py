@@ -83,6 +83,7 @@ class ScriptedConnection:
 
     def __init__(self, script: dict[str, Packet | Exception] | None = None, connected: bool = False):
         self.script = {**lobby("1"), **(script or {})}
+        self.generation = 0
         self.room_id = -1
         self.connected = connected
         self.requested: list[str] = []

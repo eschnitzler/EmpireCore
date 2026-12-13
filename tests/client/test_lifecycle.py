@@ -50,6 +50,7 @@ class StubConnection:
             "joinOK": Packet.from_bytes(b"<msg t='sys'><body action='joinOK' r='1'><pid id='0'/></body></msg>"),
             **(script or {}),
         }
+        self.generation = 0
         self.room_id = -1
         self.events = events if events is not None else []
         self.connected = False
@@ -80,7 +81,15 @@ class StubConnection:
     def send(self, data: str) -> None:
         self.sent.append(data)
 
-    def request(self, data: str, cmd_id: str, timeout: float = 5.0, accepts: Any = None) -> Packet:
+    def request(
+        self,
+        data: str,
+        cmd_id: str,
+        timeout: float = 5.0,
+        accepts: Any = None,
+        *,
+        expected_generation: int | None = None,
+    ) -> Packet:
         self.requested.append(cmd_id)
         self.request_data[cmd_id] = data
         return self._resolve(cmd_id)

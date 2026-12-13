@@ -784,9 +784,15 @@ class EmpireClient:
         self, request: BaseRequest, response_command: str, timeout: float, spend_rubies: bool
     ) -> Packet:
         """Confirm error 440 once, only with explicit consent, under the same command lock and deadline."""
+        # A request may queue behind another caller while a new session takes over.
+        generation = self.connection.generation
         if not spend_rubies:
             return self.connection.request(
-                self.frame(request), response_command, timeout=timeout, accepts=self._reply_check(request)
+                self.frame(request),
+                response_command,
+                timeout=timeout,
+                accepts=self._reply_check(request),
+                expected_generation=generation,
             )
         deadline = time.monotonic() + timeout
 
@@ -797,9 +803,12 @@ class EmpireClient:
             return seconds
 
         with self.connection.command_lock(response_command, timeout=timeout):
-            generation = self.connection.generation
             packet = self.connection.request(
-                self.frame(request), response_command, timeout=remaining(), accepts=self._reply_check(request)
+                self.frame(request),
+                response_command,
+                timeout=remaining(),
+                accepts=self._reply_check(request),
+                expected_generation=generation,
             )
             if GGEError.RUBY_CONFIRMATION_REQUIRED != packet.error_code:
                 return packet

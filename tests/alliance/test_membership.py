@@ -226,11 +226,13 @@ def test_missing_invitation_alliance_is_malformed():
 
 def dispatch_client(state):
     from empire_core.network.connection import Connection
+    from tests.client.test_disconnect import new_session
 
     client = make_client(state=state)
     connection = Connection("wss://example.invalid/")
     connection.on_packet = client._on_packet
     client.connection = connection
+    new_session(client)
     return client, connection
 
 
