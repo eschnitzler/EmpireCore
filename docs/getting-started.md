@@ -22,7 +22,7 @@ way.
     pip install empire-core
     ```
 
-EmpireCore supports Python 3.10 and newer and needs pydantic 2.5 or newer. It
+EmpireCore supports Python 3.10 and newer and needs pydantic 2.11 or newer. It
 ships a `py.typed` marker, so mypy and pyright check your calls against its
 models.
 
