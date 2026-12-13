@@ -14,11 +14,10 @@
   <a href="https://eschnitzler.github.io/EmpireCore/"><img src="https://github.com/eschnitzler/EmpireCore/actions/workflows/docs.yml/badge.svg" alt="Docs"></a>
 </p>
 
-> [!WARNING]
-> EmpireCore is in alpha. The API is not stable yet, and a minor release may
-> break it; the [changelog](https://github.com/eschnitzler/EmpireCore/blob/master/CHANGELOG.md)
-> lists every change that does. It talks to the live game servers, so use it
-> at your own risk and with the game's terms of service in mind.
+Upgrading from 0.68? See the [1.0 service migration table](https://eschnitzler.github.io/EmpireCore/upgrading-1.0/).
+The public Python API follows semantic versioning. Game servers and game data
+can change independently. Use dedicated test accounts and follow the game's
+terms of service.
 
 Read your castles, follow incoming movements, and react to game events
 from Python. The client keeps local state up to date while connected.
