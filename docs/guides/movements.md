@@ -370,6 +370,11 @@ and no such transfer is on its way.
 
 ## Travel time and carriage capacity
 
+For a return leg, use the returning movement's `total_time` from the
+server. The King's Market return-speed level has a listed percentage,
+but its effect on return times is [unverified](https://github.com/eschnitzler/EmpireCore/issues/598).
+The outbound helpers below do not predict that leg.
+
 The server sends no travel time before a send; the game works it out from the
 slowest troop, the distance, the horse and the speed bonuses, and so do the
 functions in `empire_core.movements`. They send nothing:
