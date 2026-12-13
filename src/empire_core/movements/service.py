@@ -43,6 +43,7 @@ from empire_core.movements.models import (
     TreasureMapUnitTransferRequest,
 )
 from empire_core.movements.tracked import Movement
+from empire_core.protocol.shapes import is_integer
 from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
@@ -277,7 +278,7 @@ class MovementsService(BaseService):
                 resource = Resource(key)
             except ValueError:
                 raise UnsendableGoodsError(f"{key!r} is not a resource the market sends", goods) from None
-            if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+            if not is_integer(amount) or amount <= 0:
                 raise UnsendableGoodsError(f"{resource.name} amount must be a positive int, got {amount!r}", goods)
             amounts[resource] = amount
         tabs = {index for key in amounts for index, tab in enumerate(_GOODS_TABS) if key in tab}

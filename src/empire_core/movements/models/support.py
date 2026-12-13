@@ -22,6 +22,7 @@ from empire_core.map.models.items import TargetRow
 from empire_core.movements.models.movement import NO_HORSE, HorseBoosterId, SentMovementResponse
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse
 from empire_core.protocol.js import js_truthy, movement_targets
+from empire_core.protocol.shapes import is_record
 
 # =============================================================================
 # CDS - Send Support (Create Deployment - Support)
@@ -104,7 +105,7 @@ class SendSupportRequest(BaseRequest):
         whose ``TA`` is the target area (``BasicMapmovementVO``). An army heading home
         targets your own castle and is not taken.
         """
-        return isinstance(payload, dict) and movement_targets(payload.get("A"), self.target_x, self.target_y)
+        return is_record(payload) and movement_targets(payload.get("A"), self.target_x, self.target_y)
 
 
 class SendSupportResponse(SentMovementResponse):
@@ -192,7 +193,7 @@ class SendTownshipSupportRequest(BaseRequest):
 
         Client: ``CDDCommand`` (bundle line 128264) reads the new movement from ``A``.
         """
-        return isinstance(payload, dict) and movement_targets(payload.get("A"), self.target_x, self.target_y)
+        return is_record(payload) and movement_targets(payload.get("A"), self.target_x, self.target_y)
 
 
 class SendTownshipSupportResponse(SentMovementResponse):
@@ -311,7 +312,7 @@ class SendTroopsRequest(BaseRequest):
         whose ``TA`` is the target area (``BasicMapmovementVO``). An army heading home
         targets its source and is not taken.
         """
-        return isinstance(payload, dict) and movement_targets(payload.get("A"), self.target_x, self.target_y)
+        return is_record(payload) and movement_targets(payload.get("A"), self.target_x, self.target_y)
 
 
 class SendTroopsResponse(SentMovementResponse):
@@ -381,9 +382,9 @@ class TravelTargetArea(BasePayload):
     @field_validator("owner", mode="before")
     @classmethod
     def _owner_record(cls, value: object) -> object:
-        if isinstance(value, dict) and not js_truthy(value.get("OID")):
+        if is_record(value) and not js_truthy(value.get("OID")):
             return None
-        return value if isinstance(value, dict | MapObject) else None
+        return value if (is_record(value) or isinstance(value, MapObject)) else None
 
 
 class TravelUnits(BasePayload):

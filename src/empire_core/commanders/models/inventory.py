@@ -17,6 +17,7 @@ from pydantic import BeforeValidator, ConfigDict, Field, field_validator, model_
 from empire_core.gamedata import EnumOrInt
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, readable_list
 from empire_core.protocol.js import ClientInt, ParseInt, js_int, js_loose_equals
+from empire_core.protocol.shapes import is_array
 
 from .equipment import RelicGem
 
@@ -44,7 +45,7 @@ class GemChange(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, list) and len(data) >= 2:
+        if is_array(data) and len(data) >= 2:
             return {"gem_id": js_int(data[0]), "amount": data[1]}
         return data
 
@@ -71,10 +72,10 @@ class GemsChangedResponse(BaseResponse):
 
 def _gem_counts(counts: dict[int, int], rows: Any) -> dict[int, int]:
     # Each [gem_id, amount] adds that many, a negative amount takes away from what is held
-    if not isinstance(rows, list):
+    if not is_array(rows):
         return counts
     for row in rows:
-        if not isinstance(row, list) or len(row) < 2:
+        if not is_array(row) or len(row) < 2:
             continue
         gem_id, amount = js_int(row[0]), js_int(row[1])
         if amount > 0:
@@ -127,7 +128,7 @@ class GemInventoryResponse(BaseResponse):
     @field_validator("gems", mode="before")
     @classmethod
     def _gems(cls, value: Any) -> Any:
-        return _stacks(_gem_counts({}, value)) if isinstance(value, list) else value
+        return _stacks(_gem_counts({}, value)) if is_array(value) else value
 
     def amount(self, gem_id: int) -> int:
         """How many of a gem you hold."""

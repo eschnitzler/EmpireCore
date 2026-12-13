@@ -23,7 +23,7 @@ from .bonuses import Bonus, EffectResolver, commander_bonuses, effect_value_bonu
 from .effects import DefenderFlankEffects
 
 if TYPE_CHECKING:
-    from empire_core.gamedata import LegendarySkill
+    from empire_core.gamedata import LegendarySkill, LegendarySkillDef
 
 
 logger = logging.getLogger(__name__)
@@ -486,7 +486,7 @@ def spied_castle_defense(
             resolver, castellan_bonuses, area_type=area_type
         )
 
-    skills = []
+    skills: list[LegendarySkillDef] = []
     for skill_id in defender_legendary_skill_ids or ():
         skill = game_data.legendary_skills.get(skill_id)
         if skill is None:
@@ -502,7 +502,7 @@ def spied_castle_defense(
         Flank.RIGHT: spy_army.right,
         Flank.YARD: spy_army.keep,
     }
-    result = {}
+    result: dict[Flank, DefenderFlankEffects] = {}
     for flank, stacks in per_flank.items():
         items = defender_flank_effects(
             [*stacks, *support],

@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Iterable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, TypeGuard
 
 from pydantic import ConfigDict
 
@@ -35,6 +35,7 @@ from empire_core.gamedata import (
     ToolStats,
 )
 from empire_core.protocol.base import EmpireModel
+from empire_core.protocol.shapes import is_integer
 
 if TYPE_CHECKING:
     from empire_core.gamedata import GeneralSkill, GlobalEffect, LegendarySkill, SceatSkill
@@ -122,13 +123,17 @@ class Bonus(EmpireModel):
         return self.value
 
 
+def _is_bonus_array(value: object) -> TypeGuard[Sequence[object]]:
+    return isinstance(value, Sequence) and not isinstance(value, (str, bytes))
+
+
 def _numbers(candidate: object) -> list[float]:
     """Every number in a value array, flattened, in the order sent."""
     if isinstance(candidate, bool):
         return []
     if isinstance(candidate, (int, float)):
         return [float(candidate)]
-    if isinstance(candidate, Sequence) and not isinstance(candidate, (str, bytes)):
+    if _is_bonus_array(candidate):
         return [number for item in candidate for number in _numbers(item)]
     return []
 
@@ -165,7 +170,7 @@ def parse_bonus_entries(entries: Iterable[Any], *, via_relic: bool = False, via_
     bonuses: list[Bonus] = []
     skipped = 0
     for entry in entries or []:
-        if not isinstance(entry, Sequence) or isinstance(entry, (str, bytes)) or len(entry) < 2:
+        if not _is_bonus_array(entry) or len(entry) < 2:
             skipped += 1
             continue
         effect_id = _first_number(entry[0])
@@ -173,7 +178,7 @@ def parse_bonus_entries(entries: Iterable[Any], *, via_relic: bool = False, via_
             skipped += 1
             continue
         array = next(
-            (part for part in entry[1:] if isinstance(part, Sequence) and not isinstance(part, (str, bytes))),
+            (part for part in entry[1:] if _is_bonus_array(part)),
             None,
         )
         raw_values = tuple(_numbers(array)) if array is not None else ()
@@ -431,7 +436,7 @@ def effect_value_bonuses(effects: Iterable[EffectValue | EquipmentEffectValue]) 
     id is no number is left out. An equipment effect id is marked
     ``via_equipment``.
     """
-    bonuses = []
+    bonuses: list[Bonus] = []
     for entry in effects:
         pairs = [(first, _second(part)) for part in entry.values if part and (first := part[0]) is not None]
         if not pairs:
@@ -738,7 +743,7 @@ def commander_bonuses(
         # AlienLordEquipmentVO.parseGemBoniData (bundle line 67486) looks each GEM id up in the
         # int-keyed gem table as sent, so only a number finds a gem
         for gem_id in commander.alien_gem_ids:
-            row = game_data.gems.get(gem_id) if isinstance(gem_id, int) and not isinstance(gem_id, bool) else None
+            row = game_data.gems.get(gem_id) if is_integer(gem_id) else None
             if row is not None:
                 bonuses.extend(effect_value_bonuses(row.effects))
 

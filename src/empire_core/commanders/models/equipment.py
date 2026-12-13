@@ -38,6 +38,7 @@ from empire_core.gamedata import (
 )
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, enum_or_none, read_or_none, readable_list
 from empire_core.protocol.js import ClientInt, ClientIntOf, js_int, js_string, js_whole_number
+from empire_core.protocol.shapes import is_array, is_array_or_tuple
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Effect, EquipmentEffect, Gem
@@ -53,7 +54,7 @@ def _is_number(value: Any) -> bool:
 
 
 def _wrapped(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else [value]
+    return value if is_array(value) else [value]
 
 
 class EquipmentBonus(BasePayload):
@@ -76,7 +77,7 @@ class EquipmentBonus(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, (list, tuple)) and data:
+        if is_array_or_tuple(data) and data:
             return {"effect_id": data[0], "values": _wrapped(data[1] if len(data) > 1 else None)}
         return data
 
@@ -112,7 +113,7 @@ class RelicBonus(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, (list, tuple)) and data:
+        if is_array_or_tuple(data) and data:
             row: dict[str, Any] = {"relic_effect_id": data[0]}
             if len(data) > 1:
                 row["power"] = data[1]
@@ -154,7 +155,7 @@ class RelicGem(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, (list, tuple)) and data:
+        if is_array_or_tuple(data) and data:
             keys = ("gem_id", "relic_type_id", "relic_category_id", "might", "bonuses", "enchantment_level")
             return dict(zip(keys, data, strict=False))
         return data
@@ -175,7 +176,7 @@ class RelicInfo(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, (list, tuple)):
+        if is_array_or_tuple(data):
             return dict(zip(("relic_type_id", "relic_category_id", "might", "gem"), data, strict=False))
         return data
 
@@ -183,7 +184,7 @@ class RelicInfo(BasePayload):
     @classmethod
     def _gem_or_none(cls, value: Any, handler: ValidatorFunctionWrapHandler) -> RelicGem | None:
         # The client builds a gem only from a non-empty row; a dict is a dumped gem
-        if not isinstance(value, (list, dict)) or not value:
+        if not (is_array(value) or isinstance(value, dict)) or not value:
             return None
         return read_or_none(handler, value)
 
@@ -251,7 +252,7 @@ class Equipment(BasePayload):
     @field_validator("relic_info", mode="wrap")
     @classmethod
     def _relic_info_or_none(cls, value: Any, handler: ValidatorFunctionWrapHandler) -> RelicInfo | None:
-        if not isinstance(value, (list, dict)):
+        if not (is_array(value) or isinstance(value, dict)):
             return None
         return read_or_none(handler, value)
 
@@ -306,7 +307,7 @@ class Equipment(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, (list, tuple)):
+        if not is_array_or_tuple(data):
             return data
         row: dict[str, Any] = dict(zip(_EQUIPMENT_ROW, data, strict=False))
         if len(data) >= 12 and js_int(data[11]) == EquipmentType.RELIC:

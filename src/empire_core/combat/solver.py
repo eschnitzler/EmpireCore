@@ -12,7 +12,7 @@ Tools are not placed yet, so a wave built here carries units only.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, ClassVar
 
@@ -138,7 +138,7 @@ class Inventory:
         return taken
 
     @contextmanager
-    def filtered(self, keep: Callable[[int], bool]) -> Iterator[Inventory]:
+    def filtered(self, keep: Callable[[int], bool]) -> Generator[Inventory, None, None]:
         """
         A copy holding only the stacks ``keep`` accepts, spent from inside the block.
 
@@ -602,7 +602,7 @@ def wave_limit_violations(
     Returns:
         One readable line per overfull container, empty when the attack is legal
     """
-    problems = []
+    problems: list[str] = []
     for index, wave in enumerate(waves):
         for name, flank, side in (
             ("L", Flank.LEFT, wave.left),

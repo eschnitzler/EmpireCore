@@ -8,7 +8,6 @@ Commands:
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
 from typing import Annotated, Any
 
 from pydantic import BeforeValidator, Field, PlainSerializer, field_validator
@@ -24,6 +23,7 @@ from empire_core.protocol.base import (
     readable_list,
 )
 from empire_core.protocol.js import ClientInt
+from empire_core.protocol.shapes import is_array_or_tuple, is_record
 
 from .movement import NO_HORSE, HorseBoosterId
 
@@ -37,11 +37,13 @@ logger = logging.getLogger(__name__)
 
 def _resource_rows(value: Any) -> Any:
     """``[[resource_key, amount], ...]`` as ``{Resource: amount}``, a repeated resource added up."""
-    if isinstance(value, Mapping) or not isinstance(value, list | tuple):
+    if not is_array_or_tuple(value):
         return value
-    totals: dict[Any, int] = {}
+    totals: dict[object, int | float] = {}
     for row in value:
-        if isinstance(row, list | tuple) and len(row) >= 2:
+        if is_array_or_tuple(row) and len(row) >= 2:
+            if not isinstance(row[1], (int, float)):
+                raise TypeError("A market amount must be numeric")
             totals[row[0]] = totals.get(row[0], 0) + row[1]
     return totals
 
@@ -211,9 +213,7 @@ class MarketInfoResponse(BaseResponse):
     @field_validator("castles", mode="before")
     @classmethod
     def _castles(cls, value: Any) -> list[MarketCastle]:
-        return readable_list(
-            MarketCastle, value, accept=lambda entry: isinstance(entry, dict), warn=logger, what="cmi castles"
-        )
+        return readable_list(MarketCastle, value, accept=is_record, warn=logger, what="cmi castles")
 
 
 __all__ = [

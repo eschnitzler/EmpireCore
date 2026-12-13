@@ -52,6 +52,7 @@ from empire_core.protocol.js import (
     js_truthy,
     js_whole_number,
 )
+from empire_core.protocol.shapes import is_array, is_record
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Horse, Title
@@ -105,9 +106,9 @@ class MovementArea(BasePayload):
     @classmethod
     def _from_row(cls, data: Any) -> Any:
         kingdom: Any = None
-        if isinstance(data, dict) and "row" in data:
+        if is_record(data) and "row" in data:
             data, kingdom = data["row"], data.get("kingdom")
-        if not isinstance(data, list) or len(data) < 3:
+        if not is_array(data) or len(data) < 3:
             return data
         try:
             values = MapAreaItem.row_values(data, enum_or_none(Kingdom, js_int(kingdom)) or Kingdom.GREEN)
@@ -182,7 +183,7 @@ class MovementRecord(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _areas_in_the_movements_kingdom(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
+        if not is_record(data):
             return data
         rows = {
             key: {"row": data[key], "kingdom": data.get("KID")}
@@ -428,8 +429,8 @@ def names_a_movement(value: Any) -> bool:
     """
     if isinstance(value, MovementWrapper):
         return True
-    record = value.get("M") if isinstance(value, dict) else None
-    return isinstance(record, MovementRecord) or (isinstance(record, dict) and record.get("MID") is not None)
+    record = value.get("M") if is_record(value) else None
+    return isinstance(record, MovementRecord) or (is_record(record) and record.get("MID") is not None)
 
 
 class MovementOwner(BasePayload):
@@ -513,7 +514,7 @@ class MovementOwner(BasePayload):
 
 
 def _names_an_owner(record: Any) -> bool:
-    return isinstance(record, MovementOwner) or (isinstance(record, dict) and js_truthy(record.get("OID")))
+    return isinstance(record, MovementOwner) or (is_record(record) and js_truthy(record.get("OID")))
 
 
 class GetMovementsResponse(BaseResponse):
@@ -550,7 +551,7 @@ class GetMovementsResponse(BaseResponse):
     @model_validator(mode="before")
     @classmethod
     def _movements_one_by_one(cls, data: Any) -> Any:
-        if not isinstance(data, dict) or "M" not in data:
+        if not is_record(data) or "M" not in data:
             return data
         movements: list[MovementWrapper] = []
         unreadable: list[str] = []
@@ -710,7 +711,7 @@ class MovementFilterResponse(BaseResponse):
     @classmethod
     def _numbers(cls, value: Any) -> Any:
         # indexOf compares strictly, so only a number switches a filter on
-        if not isinstance(value, list):
+        if not is_array(value):
             return ()
         return tuple(entry for entry in value if isinstance(entry, int) and not isinstance(entry, bool))
 
@@ -798,9 +799,9 @@ class CancelMovementRequest(BaseRequest):
         Client: ``MCMCommand.executeCommand`` (bundle line 126041) reads the recalled
         movement from ``A``.
         """
-        wrapper = payload.get("A") if isinstance(payload, dict) else None
-        movement = wrapper.get("M") if isinstance(wrapper, dict) else None
-        if not isinstance(movement, dict) or "MID" not in movement:
+        wrapper = payload.get("A") if is_record(payload) else None
+        movement = wrapper.get("M") if is_record(wrapper) else None
+        if not is_record(movement) or "MID" not in movement:
             return True
         return js_same_number(movement["MID"], self.movement_id)
 
@@ -868,7 +869,7 @@ class SentMovementResponse(BaseResponse):
         return readable_list(
             MovementOwner,
             value,
-            accept=lambda record: isinstance(record, dict),
+            accept=is_record,
             keep=lambda record: js_truthy(record.get("OID")),
             warn=logger,
             what=f"owner records in a {cls.__name__}",

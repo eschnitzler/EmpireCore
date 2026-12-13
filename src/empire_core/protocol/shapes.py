@@ -21,3 +21,8 @@ def is_array_or_tuple(value: object) -> TypeGuard[list[object] | tuple[object, .
 
 def is_tuple(value: object) -> TypeGuard[tuple[object, ...]]:
     return isinstance(value, tuple)
+
+
+def is_integer(value: object) -> TypeGuard[int]:
+    """An integer supplied by a caller or the wire, excluding JSON booleans."""
+    return isinstance(value, int) and not isinstance(value, bool)
