@@ -31,6 +31,29 @@ cause is chained onto it.
 
 The pool is safe to use from several threads.
 
+## Async leases
+
+On one event loop, use `AsyncAccountPool` with the same registry. A lease
+logs in by default and gives you an
+[`AsyncEmpireClient`](game-state.md#from-an-asyncio-program).
+
+```python
+from empire_core import AsyncAccountPool
+from empire_core.accounts import AccountRegistry
+
+async def list_castles(registry: AccountRegistry):
+    async with AsyncAccountPool(registry, keep_alive=True) as pool:
+        async with pool.leased(tag="scanning") as client:
+            return await client.run(lambda c: c.castle.get_all())
+```
+
+Use the client, its state and streams only inside the lease. Cancellation
+during login, a request or cleanup waits for the worker to finish before the
+account becomes available again. Even with `keep_alive=True`, the facade
+expires at the end of the block. Each new lease has its own facade.
+Exiting the outer block (or calling `await pool.close()`) stops new leases
+and disconnects kept clients once the last active lease exits.
+
 ## Keeping clients logged in
 
 By default every lease logs in and every release closes the client. A consumer

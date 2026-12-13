@@ -367,39 +367,59 @@ movement list did. The same holds across `close()` and `login()`; see
 
 ## From an asyncio program
 
-The client is threaded, and its callbacks run on its own threads. On an event
-loop, `client.listen()` streams them instead: every `on_*` registration of the
-client, its state and its services, or only the ones you pass. Each event is a
-`ClientEvent` whose `name` is the registration without `on_` and whose `args`
-are what a callback there is called with: `(old, new)` for
-`incoming_attack_updated` and `occupation_updated`, `(movement, captured)` for
-`occupation_ended`, `(movement_id, movement)` for the movement
-callbacks, one model for the others, the error for `session_lost`, none for
-`disconnect` and `session_restored`:
+Use `AsyncEmpireClient` to log in and make requests from an event loop.
+`run()` hands a synchronous function the underlying `EmpireClient` on a worker
+thread. The function can use any service, and the result keeps its type. For
+example, the call to `scan_around` below returns a `ScanResult`. Create streams
+directly on the loop with `listen()`.
 
 ```python
-import asyncio
+from empire_core import AsyncEmpireClient, ClientEvent, Kingdom
 
-from empire_core import ClientEvent
+async def watch():
+    async with AsyncEmpireClient() as client:
+        await client.login()
+        async with client.listen(names={"incoming_attack", "disconnect"}) as events:
+            result = await client.run(lambda c: c.map.scan_around(100, 200, 5, Kingdom.GREEN, timeout=2))
+            print(len(result.items), "nearby map items")
+            async for event in events:
+                match event:
+                    case ClientEvent(name="incoming_attack", args=(movement,)):
+                        print("attack from", movement.source_player_name)
+                    case ClientEvent(name="disconnect"):
+                        print("connection lost")
+                        break
+```
 
-async def watch(client):
-    await asyncio.to_thread(client.login)
-    async with client.listen(
-        client.state.on_incoming_attack,
-        client.state.on_movement_arrived,
-        client.alliance.on_chat_message,
-        client.on_disconnect,
-    ) as events:
-        async for event in events:
-            match event:
-                case ClientEvent(name="incoming_attack", args=(movement,)):
-                    print("attack from", movement.source_player_name)
-                case ClientEvent(name="movement_arrived", args=(movement_id, movement)):
-                    print("arrived", movement_id)
-                case ClientEvent(name="chat_message", args=(message,)):
-                    print(message.player_name, message.decoded_text)
-                case ClientEvent(name="disconnect"):
-                    print("connection lost")
+The async context closes the session on exit, including when login fails.
+You can also wrap an existing client with `AsyncEmpireClient(client=existing)`.
+Its async context closes that session too. Use each facade on one loop.
+`login()`, `send()`, `request()` and `close()` are awaitable. For a service,
+pass a regular function or lambda to `run()`, such as
+`await client.run(lambda c: c.castle.get_all())`. The service's exceptions
+propagate to the caller.
+
+Cancelling an await cannot stop a request already running on another thread.
+The await raises `CancelledError` once that work finishes. Give service methods
+their own timeouts, since even `asyncio.wait_for()` may wait for cleanup.
+For shared accounts, use [async leases](multiple-accounts.md#async-leases).
+
+Both clients offer `listen()`. It streams every `on_*` registration of the
+client, its state and its services, or only the ones you pass. Each event is a
+`ClientEvent` whose `name` is the registration without `on_` and whose `args`
+are what a callback there is called with. The `incoming_attack_updated` and
+`occupation_updated` events carry `(old, new)`, `occupation_ended` carries
+`(movement, captured)`, and movement callbacks get `(movement_id, movement)`.
+`session_lost` carries an error, `disconnect` and `session_restored` carry no
+arguments, and the other events each carry one model.
+
+With `EmpireClient` you can also pass service registrations directly.
+
+```python
+async with client.listen(client.alliance.on_chat_message) as events:
+    async for event in events:
+        message, = event.args
+        print(message.player_name, message.decoded_text)
 ```
 
 The events come on the loop in the order their packets came, across every
@@ -410,7 +430,7 @@ callback delays them too.
 
 A stream outlives sessions, as callbacks do: a dropped session is a
 `disconnect` event, a session `keep_session` restores is a `session_restored`
-event, one it gives up on a `session_lost` event, and after `client.close()` and a new `client.login()` the
+event, one it gives up on a `session_lost` event, and after closing and logging in again the
 same stream delivers the new session's events. While the client is closed,
 nothing arrives.
 
@@ -447,10 +467,12 @@ the events waiting unread instead: one more stops the stream, which raises
 `EventStreamOverflowError` after the events it holds. Read the state you need
 again and listen anew.
 
-Blocking calls stay blocking; run them off the loop with `asyncio.to_thread`,
-as above, so a request that waits for its reply does not stall the loop:
+If you use `EmpireClient` directly alongside `listen()`, move blocking calls
+off the loop yourself with `asyncio.to_thread`:
 
 ```python
+import asyncio
+
 movements = await asyncio.to_thread(client.movements.get_movements)
 ```
 

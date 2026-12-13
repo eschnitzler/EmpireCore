@@ -6,6 +6,10 @@
 
 ::: empire_core.client.client
 
+## `client.async_client`
+
+::: empire_core.client.async_client
+
 ## `client.session`
 
 ## `client.stream`
