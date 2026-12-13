@@ -288,8 +288,8 @@ class Interned:
     Marks a frozen block model field whose equal wire blocks are read into one shared instance.
 
     ``Annotated[OwnerFaction, Interned()]`` reads a block of JSON values once per model and returns
-    the same instance for every equal block after it; any other value is read as usual. A shared
-    instance equals the one a fresh read would build, keys present included. Each model keeps up
+    the same instance for equal blocks without extra fields. Blocks with extras, including a
+    crest's, are read afresh because frozen models still have a mutable extras dict. Each model keeps up
     to ``MAXSIZE`` blocks and forgets them all when full.
     """
 
@@ -313,8 +313,11 @@ class Interned:
             # A text key: the collector never tracks a str
             key = _BLOCK_TEXT(value)
             block = shared.get(key)
-            if block is None:
+            # A caller can also add an extra through model_extra after the first read.
+            if block is None or _has_extras(block):
                 block = build(value)
+                if _has_extras(block):
+                    return block
                 if len(shared) >= Interned.MAXSIZE:
                     shared.clear()
                 shared[key] = block
@@ -324,6 +327,12 @@ class Interned:
 
 
 _BLOCK_TEXT = json.JSONEncoder(separators=(",", ":"), check_circular=False).encode
+
+
+def _has_extras(block: BasePayload) -> bool:
+    if block.model_extra:
+        return True
+    return isinstance(block, AllianceEmblem) and block.crest is not None and bool(block.crest.model_extra)
 
 
 def _json_only(value: Any) -> bool:

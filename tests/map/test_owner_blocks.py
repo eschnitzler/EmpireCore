@@ -65,6 +65,38 @@ def test_different_blocks_are_different_instances():
     assert first.alliance_emblem != second.alliance_emblem and first.faction != second.faction
 
 
+def test_mutating_an_input_extra_cannot_change_a_later_faction():
+    original = [1]
+    first = MapObject.model_validate(_record(1, FN={**FACTION, "XX": original}))
+    original.append(5)
+    second = MapObject.model_validate(_record(2, FN={**FACTION, "XX": [1]}))
+    assert second.faction is not None
+    assert second.faction.model_extra == {"XX": [1]}
+    assert second.faction is not first.faction
+
+
+def test_mutating_a_nested_crest_extra_cannot_change_a_later_emblem():
+    def owner(owner_id: int) -> MapObject:
+        return MapObject.model_validate(_record(owner_id, aee={"ACCA": {"ACLI": 19, "XX": {"Y": 2}}}))
+
+    first = owner(1).alliance_emblem
+    assert first is not None and first.crest is not None and first.crest.model_extra is not None
+    first.crest.model_extra["XX"]["Y"] = 3
+    second = owner(2).alliance_emblem
+    assert second is not None and second.crest is not None
+    assert second.crest.model_extra == {"XX": {"Y": 2}}
+    assert second is not first
+
+
+def test_an_extra_added_to_an_interned_block_cannot_change_a_later_owner():
+    first = MapObject.model_validate(_record(1)).faction
+    assert first is not None and first.model_extra is not None
+    first.model_extra["XX"] = [5]
+    second = MapObject.model_validate(_record(2)).faction
+    assert second is not None and not second.model_extra
+    assert second is MapObject.model_validate(_record(3)).faction
+
+
 def test_clearing_forgets_the_shared_instances():
     first = MapObject.model_validate(_record(1))
     Interned.clear()
