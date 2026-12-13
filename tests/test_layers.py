@@ -1,6 +1,7 @@
 """The package layering, checked on the source with ast (nothing is imported).
 
 Every import counts: module level, inside functions and under TYPE_CHECKING.
+Direct calls between services through self.client follow the same rank order.
 
 - An area may import only areas of a strictly lower rank (RANK), plus the plumbing. An area's
   ``service`` module or package may also name the client under TYPE_CHECKING, to type its constructor, and
@@ -127,6 +128,24 @@ def _area_violations() -> list[str]:
     return bad
 
 
+def _service_violations() -> list[str]:
+    """Catch upward references through the client that need no runtime import."""
+    bad = []
+    for path in sorted(PACKAGE.rglob("*.py")):
+        parts = path.relative_to(PACKAGE).parts
+        area = parts[0]
+        if area not in RANK or parts[1] not in {"service", "service.py"}:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            match node:
+                case ast.Attribute(value=ast.Attribute(value=ast.Name(id="self"), attr="client"), attr=name):
+                    target = "commanders" if name == "equipment" else name
+                    if target in RANK and area != target and RANK[target] >= RANK[area]:
+                        bad.append(f"{_module_name(path)}:{node.lineno} -> self.client.{name}")
+    return bad
+
+
 def _plumbing_violations() -> list[str]:
     bad = []
     for importer, module, type_only, line in IMPORTS:
@@ -189,6 +208,7 @@ def test_package_layering() -> None:
     problems = (
         _unlayered_packages()
         + _area_violations()
+        + _service_violations()
         + _plumbing_violations()
         + _aggregator_and_root_violations()
         + _init_and_enum_violations()

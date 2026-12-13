@@ -340,7 +340,7 @@ class GeneralsMixin(ServiceMixin):
         return next(
             (
                 amount
-                for currency, amount in self.client.player.currencies.items()
+                for currency, amount in self.client.state.get_special_currencies().items()
                 if getattr(currency, "currency_id", None) == currency_id
             ),
             0,

@@ -34,7 +34,9 @@ src/empire_core/
 Areas import only areas below them (map and quests at the bottom, then ranking,
 commanders and castle, events and army, movements and rewards, defense, combat and
 player, attack and alliance, messages, and spy at the top); `tests/test_layers.py`
-enforces the order. Library code imports models from their area, never from
+enforces the order for imports and direct references through `self.client` in
+services. Read shared snapshots through `self.client.state`. Library code
+imports models from their area, never from
 `empire_core.protocol.models`.
 
 Design notes for the trickier layers live in [`docs/design/`](https://eschnitzler.github.io/EmpireCore/internals/) —

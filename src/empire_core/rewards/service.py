@@ -441,7 +441,7 @@ class RewardsService(BaseService):
         self.execute(request, timeout=timeout)
 
     def _patch_note(self, message_id: int) -> tuple[int, bool]:
-        message = next((m for m in self.client.messages.mailbox if m.message_id == message_id), None)
+        message = next((m for m in self.client.state.get_mailbox() if m.message_id == message_id), None)
         header = None if message is None else message.patch_note_header()
         if header is None or header.patch_note_id is None:
             raise ValueError(f"message {message_id} is no patch note in the mailbox")
