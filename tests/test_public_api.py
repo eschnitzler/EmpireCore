@@ -71,6 +71,8 @@ PUBLIC_PATHS = ("empire_core", *PUBLIC_MODULES, *PUBLIC_SUBMODULES)
 # The core names the root exports.
 _ROOT_NAMES = (
     "EmpireClient",
+    "AsyncEmpireClient",
+    "AsyncAccountPool",
     "EmpireConfig",
     "AccountPool",
     "PoolExhaustedError",

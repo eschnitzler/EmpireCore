@@ -9,14 +9,16 @@ scanning, alerts).
 import itertools
 import logging
 import threading
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import ExitStack, asynccontextmanager, contextmanager
+from types import TracebackType
 
 from empire_core.accounts import Account, AccountRegistry
+from empire_core.client.async_client import AsyncEmpireClient, _finish, _submit
 from empire_core.client.client import EmpireClient
 from empire_core.exceptions import EmpireError, LoginCooldownError, LoginError
 
-__all__ = ["AccountPool", "PoolExhaustedError"]
+__all__ = ["AccountPool", "AsyncAccountPool", "PoolExhaustedError"]
 
 logger = logging.getLogger(__name__)
 
@@ -461,3 +463,68 @@ class AccountPool:
 
     def __repr__(self) -> str:
         return f"AccountPool(total={len(self)}, busy={self.busy_count}, available={self.available_count})"
+
+
+class AsyncAccountPool:
+    """Lease async clients on one event loop using the same rules as AccountPool.
+
+    Use an async context for the pool to disconnect kept clients on exit::
+
+        async with AsyncAccountPool(registry, keep_alive=True) as pool:
+            async with pool.leased(tag="scanner") as client:
+                castles = await client.run(lambda c: c.castle.get_all())
+    """
+
+    def __init__(self, registry: AccountRegistry, keep_alive: bool = False):
+        self._pool = AccountPool(registry, keep_alive)
+        self._leases = 0
+        self._closed = False
+
+    def _ensure_open(self) -> None:
+        if self._closed:
+            raise RuntimeError("This account pool is closed")
+
+    @asynccontextmanager
+    async def leased(
+        self, username: str | None = None, tag: str | None = None, login: bool = True
+    ) -> AsyncIterator[AsyncEmpireClient]:
+        """Lease one client until the block exits, including on error or cancellation.
+
+        Login and cleanup run on worker threads. Cancellation waits for them and
+        any requests still in progress before making the account available again.
+        """
+        self._ensure_open()
+        self._leases += 1
+        # Register the release on the worker itself. If cancellation arrives
+        # during login, the caller may never see the returned client.
+        stack = ExitStack()
+        try:
+            lease = self._pool.leased(username, tag, login)
+            sync_client = await _finish(_submit(lambda: stack.enter_context(lease)))
+            client = AsyncEmpireClient(client=sync_client)
+            try:
+                yield client
+            finally:
+                await client._expire()
+        finally:
+            try:
+                await _finish(_submit(stack.close))
+            finally:
+                self._leases -= 1
+                if self._closed and not self._leases:
+                    await _finish(_submit(self._pool.release_all))
+
+    async def close(self) -> None:
+        """Stop new leases. Disconnect kept clients once all existing scopes exit."""
+        self._closed = True
+        if not self._leases:
+            await _finish(_submit(self._pool.release_all))
+
+    async def __aenter__(self) -> "AsyncAccountPool":
+        self._ensure_open()
+        return self
+
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc_value: BaseException | None, traceback: TracebackType | None
+    ) -> None:
+        await self.close()

@@ -19,6 +19,7 @@ from empire_core.accounts import Account, account_registry
 from empire_core.alliance.models.info import AllianceInfo, AllianceMember
 from empire_core.army.models.units import AttackWave, WaveFlank
 from empire_core.castle.models.castles import CastleInfo
+from empire_core.client.async_client import AsyncEmpireClient
 from empire_core.client.client import EmpireClient
 from empire_core.client.stream import ClientEvent, EventStream
 from empire_core.commanders.models.equipment import Equipment
@@ -88,7 +89,7 @@ from empire_core.map.models.world import MapSize
 from empire_core.map.scanner import MapPosition, PositionScanResult, ScanResult
 from empire_core.messages.models import SpyReportArea, SpyReportResponse
 from empire_core.movements.tracked import Movement, MovementResources
-from empire_core.pool import AccountPool, PoolExhaustedError
+from empire_core.pool import AccountPool, AsyncAccountPool, PoolExhaustedError
 from empire_core.protocol.packet import Packet
 from empire_core.protocol.text import decode_json_text, encode_json_text
 from empire_core.spy.service import SpyHandle, SpyResult, SpyService
@@ -103,6 +104,7 @@ except PackageNotFoundError:  # pragma: no cover - exercised in tests via monkey
 
 __all__ = [
     "EmpireClient",
+    "AsyncEmpireClient",
     "ClientEvent",
     "EventStream",
     "EmpireConfig",
@@ -112,6 +114,7 @@ __all__ = [
     "instance_for_zone",
     "parse_network_instances",
     "AccountPool",
+    "AsyncAccountPool",
     "Account",
     "account_registry",
     # Exceptions
