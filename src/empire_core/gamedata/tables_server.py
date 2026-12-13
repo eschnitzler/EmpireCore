@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING, NewType
 
 from pydantic import Field, field_validator
 
-from empire_core.enums import Kingdom
+from empire_core.enums import EquipmentSlot, Kingdom, MapItemType, Rareness, WearerType
 
+from .collectables import Collectable
 from .lenient import GameDataId
 from .models import _Row
 from .tables import EventDifficultyId, _int_list
@@ -106,3 +107,106 @@ class ScalingToolPairingDef(_ScalingPairing):
     tool_pair_id: ScalingToolPairId = Field(validation_alias="toolPairID", description="Tool pairing id")
     player_tool: GameDataId["Tool"] = Field(validation_alias="playerWodID", description="Player tool")
     mapped_tool: GameDataId["Tool"] = Field(validation_alias="mappingWodID", description="Mapped tool")
+
+
+EquipmentDropId = NewType("EquipmentDropId", int)
+EquipmentEffectStrengthId = NewType("EquipmentEffectStrengthId", int)
+RelicLootOptionId = NewType("RelicLootOptionId", int)
+RelicLootTombolaId = NewType("RelicLootTombolaId", int)
+
+
+class EquipmentWearerDef(_Row):
+    """
+    An equipment wearer and its listed drop rate.
+
+    Client: ``EquipmentConst`` (dll line 19249) names wearer ids. The client does not read
+    ``equipment_wearers`` or calculate drops.
+    """
+
+    wearer: GameDataId[WearerType] = Field(validation_alias="wearerID", description="Who wears the equipment")
+    name: str = Field(description="Name used by the items file")
+    drop_rate: int = Field(validation_alias="dropRate", description="Listed drop rate")
+
+
+class EquipmentSlotDef(_Row):
+    """
+    An equipment slot and its listed bonuses.
+
+    Client: ``EquipmentConst.SLOT_*`` (dll line 19249) names slot ids. The client does not
+    read the ``equipment_slots`` rows.
+    """
+
+    slot: GameDataId[EquipmentSlot] = Field(validation_alias="slotID", description="Slot on the wearer")
+    name: str = Field(description="Name used by the items file")
+    drop_rate: int | None = Field(validation_alias="dropRate", default=None, description="Drop rate when listed")
+    bonus: int = Field(description="Slot bonus as listed")
+    appearance_count: int = Field(validation_alias="appearanceCount", description="Number of appearances")
+
+
+class EquipmentDropDef(_Row):
+    """
+    An equipment or gem drop, including rows called Nothing.
+
+    Client: ``WorldConst.AREA_TYPE_*`` (dll line 20003) and ``EquipmentConst.RARENESS_*``
+    (dll line 19249) name the area and rarity ids. The client has no ``equipment_drops`` parser.
+    """
+
+    drop_id: EquipmentDropId = Field(validation_alias="dropID", description="Equipment drop row")
+    name: str = Field(description="Name used by the items file")
+    drop_chance: int = Field(validation_alias="dropChance", description="Raw drop weight, which can exceed 100")
+    level_factor: int = Field(validation_alias="levelFactor", description="Level factor as listed")
+    minimum_level: int = Field(validation_alias="minLevel", description="Minimum level")
+    maximum_level: int = Field(validation_alias="maxLevel", description="Maximum level")
+    kingdoms: tuple[GameDataId[Kingdom], ...] = Field(validation_alias="kID", description="Kingdoms listed")
+    area_types: tuple[GameDataId[MapItemType], ...] = Field(
+        validation_alias="areaTypeID", description="Area types, including the -1 sentinel"
+    )
+    rarity: GameDataId[Rareness] | None = Field(
+        validation_alias="rarenessID", default=None, description="Equipment rarity when listed"
+    )
+    gem_level: int | None = Field(validation_alias="gemLevelID", default=None, description="Gem level when listed")
+    magic_find_strength: int = Field(validation_alias="magicFindStrength", description="Magic find strength")
+
+    @field_validator("kingdoms", "area_types", mode="before")
+    @classmethod
+    def _ids(cls, value: object) -> list[int]:
+        return _int_list(value)
+
+
+class EquipmentEffectStrengthDef(_Row):
+    """
+    The strength of a bonus. Some rows list just an id and bonus.
+
+    Client: ``EquipmentConst.RARENESS_*`` (dll line 19249) names rarity ids. The client has no
+    ``equipment_effectstrengths`` parser.
+    """
+
+    strength_id: EquipmentEffectStrengthId = Field(validation_alias="strengthID", description="Bonus strength row")
+    drop_rate: int | None = Field(validation_alias="dropRate", default=None, description="Drop rate when listed")
+    primary: bool | None = Field(default=None, description="Primary bonus flag when listed")
+    rarity: GameDataId[Rareness] | None = Field(
+        validation_alias="rarenessID", default=None, description="Equipment rarity when listed"
+    )
+    single_bonus: int | None = Field(validation_alias="singleBonus", default=None, description="Bonus when listed")
+
+
+class RelicLootOptionDef(_Row):
+    """
+    One weighted option in a relic draw.
+
+    Client: ``CollectableItemRelicVO.parseXmlObject`` (bundle line 10481) reads the
+    ``relicEquipments`` value. The server handles the draw from ``relicLootOptions``.
+    """
+
+    option_id: RelicLootOptionId = Field(validation_alias="id", description="Relic option row")
+    tombola_id: RelicLootTombolaId = Field(validation_alias="tombolaID", description="Draw containing this option")
+    shares: int = Field(description="Shares in the draw")
+    reward: Collectable = Field(validation_alias="relicEquipments", description="Relic reward")
+
+    @field_validator("reward", mode="before")
+    @classmethod
+    def _reward(cls, value: object) -> object:
+        if isinstance(value, str):
+            (reward,) = Collectable.from_reward_row({"relicEquipments": value}, {})
+            return reward
+        return value
