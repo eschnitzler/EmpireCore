@@ -155,6 +155,11 @@ class TestEquipmentRewards:
         assert blueprint.effect_ids == (13, 4)
         assert packet.value == [5, 70, 95, ["13", 4]]
 
+    def test_collectable_rows_accept_nested_tuples_as_arrays(self):
+        blueprint, gem = Collectable.from_rows((("RI", (5, 70, 95, (13, 4))), ("RI", {"GEM": (123, 2, 3, 900, (), 4)})))
+        assert blueprint.value == [5, 70, 95, [13, 4]]
+        assert read_equipment_reward(gem) == RelicGem.model_validate([123, 2, 3, 900, [], 4])
+
     def test_negative_blueprint_means_any_relic_and_ignores_predefined_effects(self):
         (reward,) = Collectable.from_reward_row({"relicEquipments": "-4@80,100@2"}, {})
         blueprint = read_equipment_reward(reward)

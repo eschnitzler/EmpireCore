@@ -519,6 +519,15 @@ def is_reward_column(column: str) -> bool:
     return column in _KINDS_BY_XML_KEY or column.startswith(_XML_ADD_PREFIX)
 
 
+def _entry_arrays(value: object) -> object:
+    """Accept tuple-based collectable rows, including nested gem and effect arrays, as their JSON form."""
+    if isinstance(value, (list, tuple)):
+        return [_entry_arrays(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _entry_arrays(item) for key, item in value.items()}
+    return value
+
+
 class Collectable(EmpireModel):
     """
     One collectable: a reward, a cost or a lot of goods, typed by its kind.
@@ -557,7 +566,7 @@ class Collectable(EmpireModel):
     enchantment_level: int | None = Field(
         default=None, description="An enchanted equipment's enchantment level; None for any other kind"
     )
-    value: JsonValue = Field(
+    value: Annotated[JsonValue, BeforeValidator(_entry_arrays)] = Field(
         default=None,
         description="Original JSON for a relic or whole equipment, typed by commanders.read_equipment_reward. "
         "Also keeps unknown entries, which CollectableHelper.createVO drops (bundle line 1629).",
