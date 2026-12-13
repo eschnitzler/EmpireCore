@@ -272,7 +272,8 @@ class BaseService:
         """
         Register a handler for a specific response type.
 
-        Handlers are registered with the client for efficient routing.
+        Each registration survives close and reconnect. Call
+        :meth:`remove_response_handler` once per registration to detach it.
         Only commands with registered handlers will be parsed.
 
         Handlers run on the receive thread, which routes every reply: they must
@@ -283,6 +284,13 @@ class BaseService:
             handler: Callback function that receives the parsed response
         """
         self.client._register_handler(command, handler)
+
+    def remove_response_handler(self, command: str, handler: Callable[[BaseResponse], None]) -> None:
+        """Remove one matching :meth:`on_response` registration, if present.
+
+        A packet already being dispatched may still invoke this handler.
+        """
+        self.client._unregister_handler(command, handler)
 
 
 # A section of a service split into a package: typed as the service, a plain mixin at runtime.

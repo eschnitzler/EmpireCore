@@ -60,6 +60,22 @@ check those calls for missing fields, wrong types and typos, and reject wire key
 [API reference](../reference/index.md) lists every model's fields with their
 wire keys and descriptions.
 
+## Subscribing to parsed responses
+
+Use the same command and callback to detach a handler before returning a pooled
+client. Registrations survive close and reconnect.
+
+```python
+client.castle.on_response("gcl", on_castles)
+try:
+    process_updates()
+finally:
+    client.castle.remove_response_handler("gcl", on_castles)
+```
+
+Each removal drops one matching registration. Removing an absent handler does
+nothing. A response already being dispatched may still reach the handler.
+
 ## Subscribing to raw packets
 
 Services register typed handlers for the pushes they care about. To see every

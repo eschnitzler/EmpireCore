@@ -126,6 +126,7 @@ def test_raw_commands_read_each_kind_of_use(tmp_path):
         "if cmd_id == 'ggg': pass\n"
         "send(f'%xt%{zone}%hhh%1%{body}%')\n"
         "log('iii')\n"
+        "client.remove_response_handler('jjj', f)\n"
     )
 
     assert sorted(script.raw_commands(package)) == [
@@ -137,6 +138,7 @@ def test_raw_commands_read_each_kind_of_use(tmp_path):
         ("server", "ddd", "empire_core/mod.py:4"),
         ("server", "eee", "empire_core/mod.py:5"),
         ("server", "ggg", "empire_core/mod.py:7"),
+        ("server", "jjj", "empire_core/mod.py:10"),
     ]
 
 

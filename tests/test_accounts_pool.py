@@ -20,6 +20,7 @@ from empire_core.accounts import Account, AccountRegistry, account_registry
 from empire_core.config import LOGIN_DEFAULTS, EmpireConfig, NetworkInstance, default_config, generate_aid, resolve_aid
 from empire_core.exceptions import LoginCooldownError, LoginError, NetworkError
 from empire_core.pool import AccountPool, PoolExhaustedError
+from tests.service_helpers import GOLDEN_GCL, xt_packet
 
 
 @pytest.fixture
@@ -886,6 +887,23 @@ class TestKeepAlive:
             assert second is first
         assert len(made) == 1
         assert made[0].logins == 1
+
+    def test_a_borrower_can_detach_a_response_handler_before_release(self, monkeypatch):
+        pool = self.pool("alpha")
+        seen: list[object] = []
+        kept: list[object] = []
+        with pool.leased(login=False) as first:
+            first.is_logged_in = True
+            monkeypatch.setattr(type(first.connection), "connected", property(lambda self: True))
+            first.castle.on_response("gcl", seen.append)
+            first.castle.on_response("gcl", kept.append)
+            first.castle.remove_response_handler("gcl", seen.append)
+        with pool.leased(login=False) as second:
+            assert second is first
+            second._on_packet(xt_packet("gcl", GOLDEN_GCL))
+            assert seen == []
+            assert len(kept) == 1
+        pool.release_all()
 
     def test_a_dropped_client_is_closed_and_replaced_by_a_fresh_login(self, made):
         pool = self.pool("alpha")

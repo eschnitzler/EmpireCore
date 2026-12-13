@@ -61,6 +61,7 @@ SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src" / "empire_core"
 # Methods taking a command id, with the argument it is in and the direction of that command.
 _COMMAND_ARGUMENTS = {
     "on_response": (0, "server"),
+    "remove_response_handler": (0, "server"),
     "_register_handler": (0, "server"),
     "_unregister_handler": (0, "server"),
     "subscribe": (0, "server"),

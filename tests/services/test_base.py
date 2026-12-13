@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from empire_core.alliance.service import AllianceService
 from empire_core.army.service import ArmyService
 from empire_core.castle.service import CastleService
+from empire_core.client.client import EmpireClient
 from empire_core.commanders.service import CommandersService
 from empire_core.config import EmpireConfig
 from empire_core.enums import Kingdom
@@ -163,6 +164,25 @@ class TestOnResponse:
 
         assert len(seen) == 1
         assert [c.castle_id for c in seen[0].castles] == [2001, 2002]  # type: ignore[attr-defined]
+
+    def test_detach_one_registration_before_reusing_the_client(self):
+        client = EmpireClient()
+        seen: list[object] = []
+        kept: list[object] = []
+        client.castle.on_response("gcl", seen.append)
+        client.castle.on_response("gcl", seen.append)
+        client.castle.on_response("gcl", kept.append)
+        client.castle.remove_response_handler("gcl", seen.append)
+        client._on_packet(xt_packet("gcl", GOLDEN_GCL))
+        assert len(seen) == len(kept) == 1
+
+        client.castle.remove_response_handler("gcl", seen.append)
+        client.castle.remove_response_handler("gcl", seen.append)
+        client.close()
+        client._on_packet(xt_packet("gcl", GOLDEN_GCL))
+        assert len(seen) == 1
+        assert len(kept) == 2
+        client.close()
 
     def test_unparseable_push_does_not_reach_the_handler(self, caplog):
         client = make_client()
