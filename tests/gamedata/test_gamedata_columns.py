@@ -261,3 +261,20 @@ class TestPrebuiltCastleBuildings:
         data = parse(buildings=[*self.BUILDINGS, {"wodID": "78", "name": "Palisadegate", "group": "Gate"},
                                 {"wodID": "9", "name": "Basic", "group": "Building"}])  # fmt: skip
         assert [b for b, row in data.buildings.items() if row.is_gate] == [450, 238, 78]
+
+
+def test_tool_and_building_type_keys_round_trip() -> None:
+    from empire_core.gamedata import BuildingDef, BuildingType, ToolCategoryDef, ToolCategoryId, ToolStats, ToolType
+
+    tool = ToolStats.model_validate({"wodID": 1, "type": "Ladder", "name": "Workshop", "group": "Unit"})
+    assert tool.tool_type is ToolType.LADDER
+    assert tool.asset_name == "Workshop_Unit_Ladder"
+    assert ToolStats.model_validate_json(tool.model_dump_json()).tool_type is ToolType.LADDER
+    building = BuildingDef.model_validate({"wodID": 171, "type": "Level1"})
+    assert building.building_type is BuildingType.LEVEL1
+    assert BuildingDef.model_validate_json(building.model_dump_json()).building_type is BuildingType.LEVEL1
+    category = ToolCategoryDef.model_validate({"toolCategoryID": "1", "name": "basic"})
+    assert category.tool_category_id is ToolCategoryId.BASIC
+    assert category.name is ToolCategory.BASIC
+    assert BuildingDef.model_validate({"wodID": 171, "type": "FutureType"}).building_type == "FutureType"
+    assert ToolStats.model_validate({"wodID": 1, "type": "FutureType"}).tool_type == "FutureType"

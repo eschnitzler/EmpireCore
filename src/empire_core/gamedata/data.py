@@ -419,6 +419,7 @@ if TYPE_CHECKING:
         SceatSkill,
         Title,
         Tool,
+        ToolCategoryId,
         TreasureMapId,
         Unit,
     )
@@ -1069,7 +1070,7 @@ class GameData(EmpireModel):
     equipment_sets: dict[EquipmentSetId, EquipmentSetDef] = Field(default_factory=dict)
     """The equipment sets and their bonuses, by set id."""
     fortifications: dict[GameDataId["Building"], FortificationDef] = Field(default_factory=dict)
-    tool_categories: dict[int, ToolCategoryDef] = Field(default_factory=dict)
+    tool_categories: dict[GameDataId["ToolCategoryId"], ToolCategoryDef] = Field(default_factory=dict)
     vip_levels: list[VipLevelDef] = Field(default_factory=list)
     """
     Every VIP level row (``viplevels``), sorted by level and in the order listed within one level;

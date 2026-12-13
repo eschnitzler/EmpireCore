@@ -63,10 +63,6 @@ ALLOWED: dict[str, str] = {
     "gamedata.tables.LeagueTypeEventDef.top_x": "ranks the top-rank rewards go to; not ids",
     "gamedata.tables_events.PointEventQuestDef.points_for_rewards": "points thresholds; not ids",
     "gamedata.tables_events.PointEventQuestDef.top_x": "ranks the top-rank rewards go to; not ids",
-    "gamedata.data.GameData.tool_categories": (
-        "keyed by toolCategoryID, the row id of the items' toolCategories table, which the client never reads; "
-        "a unit names its category by text (BasicUnitVO.toolCategory, bundle line 19343), typed as ToolCategory"
-    ),
     "gamedata.models.ToolStats.slot_types": "attack-screen slot types: the client names none of them",
     "gamedata.tables.GeneralRarityDef.upgrade_costs": "shard costs, one per star level; not ids",
     "gamedata.tables.GeneralRarityDef.xp_requirements": "xp totals, one per level; not ids",
@@ -125,7 +121,6 @@ GAME_DATA_SCALAR_IDS: dict[str, str] = {
     "gamedata.models.LegendarySkillDef.skill_group_id": "skill groups have no table",
     "gamedata.models.LegendarySkillDef.skill_tree_id": "skill trees have no table",
     "gamedata.models.SceatSkillDef.skill_group_id": "skill groups have no table",
-    "gamedata.models.ToolCategoryDef.tool_category_id": "the row id; categories are typed by name (ToolCategory)",
     "gamedata.models.VipLevelDef.vip_level_id": "a VIP level number",
     "gamedata.models._UnitRow.wod_id": "the base of UnitStats and ToolStats, which type it as Unit and Tool",
     "gamedata.tables.AchievementDef.series_id": "achievement series have no table",

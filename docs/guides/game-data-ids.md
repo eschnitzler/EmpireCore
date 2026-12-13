@@ -28,6 +28,12 @@ first use. The 27,000 rewards have none: the game shows no text
 for a reward, and the notes some rows carry name where it is given, not the
 reward. Reward ids stay ints; the game reads each as the collectables it holds.
 
+Use `ToolType.LADDER` to look up a tool across levels with
+`data.tool(ToolType.LADDER, level=1)`. Buildings use `BuildingType` for the
+same text column. `data.tool_categories[ToolCategoryId.BASIC]` returns the
+category row. Tools carry the text key `ToolCategory.BASIC`. Unknown values
+remain usable as strings or integers after a game update.
+
 ## Names
 
 Member names come from the row, in `UPPER_SNAKE`. Where the row only has a
