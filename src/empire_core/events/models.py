@@ -9,9 +9,10 @@ import logging
 import math
 import time
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, NoReturn, TypeVar
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, NoReturn, TypeAlias, TypeVar, Union
 
-from pydantic import AfterValidator, ConfigDict, Field, SerializeAsAny, ValidationError, field_validator
+from pydantic import AfterValidator, ConfigDict, Field, JsonValue, SerializeAsAny, ValidationError, field_validator
+from typing_extensions import TypeAliasType
 
 from empire_core.castle.models.castles import NameCastleInvitationResponse
 from empire_core.castle.models.kingdoms import KingdomInfoResponse
@@ -343,7 +344,15 @@ def _frozen(value: Any) -> Any:
     return value
 
 
-_Raw = Annotated[dict[str, Any], AfterValidator(_frozen)]
+# Event snapshots turn every JSON array into a tuple, including arrays retained on the next push.
+if TYPE_CHECKING:
+    _FrozenValue: TypeAlias = Union[str, bool, int, float, None, tuple["_FrozenValue", ...], dict[str, "_FrozenValue"]]
+else:
+    _FrozenValue = TypeAliasType(
+        "_FrozenValue", "str | bool | int | float | None | tuple[_FrozenValue, ...] | dict[str, _FrozenValue]"
+    )
+
+_Raw = Annotated[dict[str, _FrozenValue], AfterValidator(_frozen)]
 _Parts = Annotated[dict[str, "EventPart"], AfterValidator(ReadOnlyDict)]
 
 
@@ -468,7 +477,8 @@ class SpecialEvent(EmpireModel):
     )
     raw: _Raw = Field(
         default_factory=ReadOnlyDict,
-        description="The event's entries merged, the last one's keys winning; read-only, lists as tuples",
+        description="Merged event JSON, with arrays frozen as tuples. Event-specific keys are opaque to "
+        "ASpecialEventVO.parseParamObject (bundle line 2953).",
     )
 
     def remaining_seconds(self, now: float | None = None) -> float:
@@ -1205,7 +1215,7 @@ class KingdomsLeagueEvent(SpecialEvent):
     ``SeasonLeagueData.getActiveSeasonEventVO`` (bundle line 142582)
     """
 
-    is_trigger = True
+    is_trigger: ClassVar[bool] = True
 
     remaining_days: int = Field(default=0, validation_alias="KLRD", description="Days left")
     original_days: int = Field(default=0, validation_alias="KLRT", description="The league's length in days")
@@ -1370,7 +1380,7 @@ class GlobalEffectEvent(SpecialEvent):
     Client: ``GlobalEffectEventVO.parseParamObject`` (bundle lines 116399-116413)
     """
 
-    is_trigger = True
+    is_trigger: ClassVar[bool] = True
 
     effects: tuple[GlobalEffectTimer, ...] = Field(default=(), validation_alias="GE", description="The effects")
     seen_effect_ids: tuple[EnumOrInt["GlobalEffect"], ...] = Field(
@@ -1432,7 +1442,7 @@ class GlobalEffectBuffEvent(SpecialEvent):
     ``getBoostValues`` (bundle line 116384)
     """
 
-    is_trigger = True
+    is_trigger: ClassVar[bool] = True
 
     boosts: tuple[GlobalEffectBoost, ...] = Field(
         default=(), validation_alias="GEB", description="The effects it boosts"
@@ -2405,7 +2415,10 @@ class EventEntry(EmpireModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
     event_id: EnumOrInt[Event] = Field(description="The event; 0 or less names none")
-    entry: dict[str, Any] = Field(description="The entry as sent, read by the event's own class")
+    entry: dict[str, JsonValue] = Field(
+        description="JSON passed through by CastleSpecialEventData.parseServerEventData (bundle line 139860) "
+        "for the event's own class to read"
+    )
 
     @field_validator("event_id", mode="before")
     @classmethod

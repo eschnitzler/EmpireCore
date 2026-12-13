@@ -12,7 +12,9 @@ from empire_core.events import (
 )
 from empire_core.events.models import (
     EventEndedResponse,
+    EventEntry,
     GetEventPointsResponse,
+    SpecialEvent,
     SpecialEventsResponse,
     TriggerEventEndedResponse,
     TriggerEventsResponse,
@@ -22,6 +24,19 @@ from empire_core.protocol.models import parse_response
 
 
 class TestEventEntries:
+    def test_unknown_event_json_round_trips_without_changing_scalar_types(self):
+        packet = {"EID": 987654, "values": [True, None, {"mixed": [1, "2", 3.5]}]}
+        entry = EventEntry.model_validate({"event_id": packet["EID"], "entry": packet})
+        event = SpecialEvent.from_entry(entry.event_id, entry.entry, None, 0, {})
+        refreshed = SpecialEvent.from_entry(entry.event_id, {"extra": "x"}, event, 1, {})
+        assert refreshed.raw["values"] == (True, None, {"mixed": (1, "2", 3.5)})
+        assert refreshed.model_dump(mode="json")["raw"] == {**packet, "extra": "x"}
+        assert SpecialEvent.model_validate_json(refreshed.model_dump_json()).raw == refreshed.raw
+
+    def test_event_entries_reject_non_json_objects(self):
+        with pytest.raises(ValidationError):
+            EventEntry.model_validate({"event_id": 1, "entry": {"nested": [object()]}})
+
     def test_sei_entries_keep_the_entry_whole_and_read_the_id_through_int(self):
         # parse_SEI: int(a.EID); the entry goes whole to the event's parseData
         events = parse_response(

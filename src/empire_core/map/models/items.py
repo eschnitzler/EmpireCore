@@ -8,7 +8,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import TYPE_CHECKING, Annotated, Any
 
-from pydantic import BeforeValidator, Field, model_validator
+from pydantic import BeforeValidator, Field, JsonValue, model_validator
 
 from empire_core.enums import Kingdom, MapItemType
 from empire_core.gamedata import AllianceInvasionCampId, EnumOrInt, IsleId, ScalingCampId
@@ -558,10 +558,10 @@ class MapAreaItem(BasePayload):
     landmark_level: int | None = Field(default=None, description="A monument's or laboratory's level")
     isle_id: IsleId | None = Field(default=None, description="The Storm Islands isle, a GameData.storm_isles row")
     remaining_occupier_seconds: int | None = Field(default=None, description="Seconds left on the occupier's timer")
-    protector_positions: list[Any] | None = Field(
+    protector_positions: list[JsonValue] | None = Field(
         default=None,
         description="Positions of the faction object's protectors still standing; the client reads only how many "
-        "there are (FactionCapitalMapobjectVO.parseAreaInfo)",
+        "there are (FactionCapitalMapobjectVO.parseAreaInfo, bundle line 22764)",
     )
     dungeon_level: int | None = Field(default=None, description="The camp's level as its row gives it")
     attacks_left: int | None = Field(default=None, description="Attacks the Berimond watchtower has left")
@@ -602,8 +602,10 @@ class MapAreaItem(BasePayload):
     horizon_connections: tuple[HorizonTowerConnection, ...] | None = Field(
         default=None, description="The alliance tower's connections to the castles around it"
     )
-    raw_data: list[Any] | None = Field(
-        default=None, description="The whole row as sent; None when the scan that read it did not keep it"
+    raw_data: list[JsonValue] | None = Field(
+        default=None,
+        description="Original JSON passed to the area parser by WorldmapObjectFactory.parseWorldMapArea "
+        "(bundle line 5343). None when the scan did not keep it.",
     )
 
     @classmethod

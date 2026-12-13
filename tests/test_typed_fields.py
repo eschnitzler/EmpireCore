@@ -101,33 +101,11 @@ ALLOWED: dict[str, str] = {
 
 
 OPAQUE: dict[str, str] = {
-    "alliance.models.chronicle.AllianceChronicleEntry.action_values": (
-        "text arguments the client keeps as sent (AllianceActionListItemVO.parseActionListItem, bundle line "
-        "341337); typed per action by AllianceChronicleEntry.details"
-    ),
-    "map.models.items.MapAreaItem.protector_positions": (
-        "the client reads only its length (FactionCapitalMapobjectVO.parseAreaInfo, bundle line 119979)"
-    ),
-    "map.models.items.MapAreaItem.raw_data": (
-        "the row as sent, which a scan keeps only on request (#357); typed accessors parse it as the client does"
-    ),
-    "quests.models.Popup.value": (
-        "each popup's dialog reads its own shape (CastlePopUpHelper.displayPopUp, split.js line 68586); typed by "
-        "Popup.details for the event reward and rewards-unlocked popups, the rest deferred"
-    ),
     "gamedata.collectables.Collectable.value": (
         "an OTHER entry as sent, which the client drops (CollectableHelper.createVO, split.js line 9387); "
         "deferred: a relic (CollectableItemRelicVO.parseServerObject, split.js line 56802), whose blueprint "
         "GameData.relic_blueprints now loads, and an equipment row sent as a random equipment "
         "(CollectableItemEquipmentRarenessVO.parseServerObject, split.js line 133302), read by the commanders models"
-    ),
-    "events.models.EventEntry.entry": (
-        "deferred: each event class reads its own entry (CastleSpecialEventData.parseServerEventData, bundle line "
-        "696279)"
-    ),
-    "events.models.SpecialEvent.raw": (
-        "deferred: the entries of an event the library has no class for (ASpecialEventVO.parseParamObject, bundle "
-        "line 15885)"
     ),
     "gamedata.data.GameData.raw_tables": "deferred: the item tables not modelled yet (#320)",
 }

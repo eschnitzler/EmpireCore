@@ -11,7 +11,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from pydantic import Field, field_validator
+from pydantic import Field, JsonValue, field_validator
 
 from empire_core.enums import AllianceBuffType, AllianceChronicleAction, DiplomacyStatus
 from empire_core.gamedata import DaimyoContractId, GameData
@@ -387,11 +387,11 @@ class AllianceChronicleEntry(BasePayload):
         default=AllianceChronicleAction.MEMBER_JOIN,
         description="What happened",
     )
-    action_values: list[Any] = Field(
+    action_values: list[JsonValue] = Field(
         validation_alias="AV",
         default_factory=list,
         description="The action's text arguments, which the client keeps as sent "
-        "(AllianceActionListItemVO.parseActionListItem); typed by details",
+        "(AllianceActionListItemVO.parseActionListItem, bundle line 66338). Typed by details",
     )
 
     @field_validator("player_name", mode="before")
