@@ -2,6 +2,339 @@
 
 <!-- version list -->
 
+## v0.68.0 (2026-12-13)
+
+### Bug Fixes
+
+- **alliance**: Refuse a kick or rerank your rank may not make with ValueError
+  ([`0bc15a3`](https://github.com/eschnitzler/EmpireCore/commit/0bc15a37db97133c056a6d16042c00449ff80560))
+
+- **client**: Keep queued requests on the session that started them
+  ([#675](https://github.com/eschnitzler/EmpireCore/issues/675),
+  [`e997910`](https://github.com/eschnitzler/EmpireCore/commit/e997910fce5f0b3c5c47bab56d4e46d94060ce13))
+
+- **client**: Keep the login, commands and pings on the connection's zone
+  ([#682](https://github.com/eschnitzler/EmpireCore/issues/682),
+  [`a6f43aa`](https://github.com/eschnitzler/EmpireCore/commit/a6f43aa5e4cdccbecab5ff7a5ebe44939ec3d24d))
+
+- **client**: Publish login success only while the session still belongs to the attempt
+  ([#679](https://github.com/eschnitzler/EmpireCore/issues/679),
+  [`925c5f1`](https://github.com/eschnitzler/EmpireCore/commit/925c5f19b8a02a0599270be769f9c064d715bf57))
+
+- **commanders**: Read a relic bonus's empty value as the client does
+  ([`da2cc88`](https://github.com/eschnitzler/EmpireCore/commit/da2cc8838464ce79227be3457c1f8bdcab772e9b))
+
+- **commanders**: Read a whole-number float slot or wearer as its id
+  ([`a6a938e`](https://github.com/eschnitzler/EmpireCore/commit/a6a938e2a3a85efa5b228fcff88263a33d6ac506))
+
+- **commanders**: Read alien and temporary bonuses with their value as sent
+  ([`8fe30ca`](https://github.com/eschnitzler/EmpireCore/commit/8fe30cab60f6b256b19adb219c853289f58aa960))
+
+- **commanders**: Read an alien bonus value that is no array as JavaScript does
+  ([`a739fcc`](https://github.com/eschnitzler/EmpireCore/commit/a739fcc266d0ae5c46af0fd3030917909d1a5032))
+
+- **commanders**: Require complete VIP data before granting a free send
+  ([`fc9e591`](https://github.com/eschnitzler/EmpireCore/commit/fc9e5915216828c297440c43630d4321b3fc1722))
+
+- **config**: Reject inconsistent retry delays before assigning them
+  ([#683](https://github.com/eschnitzler/EmpireCore/issues/683),
+  [`7aaf248`](https://github.com/eschnitzler/EmpireCore/commit/7aaf24830dd058fa20205250f49d41df14e85455))
+
+- **events**: Raise for donation settings or a collector run the data lacks
+  ([`edbb8e1`](https://github.com/eschnitzler/EmpireCore/commit/edbb8e15c02f61492e9a542447c9ef367e76e8ea))
+
+- **gamedata**: Convert an equipments row's hours and rarity only for a raw row
+  ([`c858fe1`](https://github.com/eschnitzler/EmpireCore/commit/c858fe1cf956c6393422d1710091d724a8d017ed))
+
+- **gamedata**: Keep a bonus whose value array holds an object
+  ([`c1fe507`](https://github.com/eschnitzler/EmpireCore/commit/c1fe5074592255ee71d0484b032205362e4a32f0))
+
+- **gamedata**: Keep every collector reward and quest row the client keeps
+  ([`327e44f`](https://github.com/eschnitzler/EmpireCore/commit/327e44f832c423fd892fd6ad4cf3bf1d8d18423d))
+
+- **gamedata**: Keep every VIP level row in the client's order
+  ([`b179cc1`](https://github.com/eschnitzler/EmpireCore/commit/b179cc1fa789df551575c8d8e7a43fdd4e08e2ed))
+
+- **gamedata**: Read a collector event colour given as a number as hex
+  ([`f3de935`](https://github.com/eschnitzler/EmpireCore/commit/f3de935ebd4435e3d32a3840a225de603427fbce))
+
+- **gamedata**: Read a Legendary skill without a tree as tree -1
+  ([`401ab9f`](https://github.com/eschnitzler/EmpireCore/commit/401ab9f8baa724f28f2b52501e949a0eba5b2d90))
+
+- **gamedata**: Read a nameless loot box as the client does and re-cite the contest
+  ([`0fae34f`](https://github.com/eschnitzler/EmpireCore/commit/0fae34f0f4073baa2086e91b5891fba5cb45410a))
+
+- **gamedata**: Read a null in a unit value array as Number(null), 0
+  ([`1b83d4c`](https://github.com/eschnitzler/EmpireCore/commit/1b83d4c1105607a4439ecca229ac6f5658253237))
+
+- **gamedata**: Read a sceat skill without a tree as tree -1
+  ([`8682fd7`](https://github.com/eschnitzler/EmpireCore/commit/8682fd7d64203ef409c8650e9b2199f15e779d02))
+
+- **gamedata**: Read an effect's columns as EffectVO does
+  ([`0561ce7`](https://github.com/eschnitzler/EmpireCore/commit/0561ce7b25a5aa89a6ffc0180918963cf0ff4689))
+
+- **gamedata**: Read empty sceat skill and alliance buff columns as the client's defaults
+  ([`2b6ced7`](https://github.com/eschnitzler/EmpireCore/commit/2b6ced7b7ecd97a9e03476a94e1f635b4dc6df73))
+
+- **gamedata**: Read the default commanders once for the table and the camps
+  ([`fa46d20`](https://github.com/eschnitzler/EmpireCore/commit/fa46d2055207e46b39d14bc994514c53b8e5879b))
+
+- **map**: Skip sharing owner blocks with mutable extras
+  ([#684](https://github.com/eschnitzler/EmpireCore/issues/684),
+  [`c2cc8cd`](https://github.com/eschnitzler/EmpireCore/commit/c2cc8cd6c4a514cfbe88ba57ee0127a1f580838e))
+
+- **network**: Prune expired late replies on waiter registration
+  ([#685](https://github.com/eschnitzler/EmpireCore/issues/685),
+  [`38b0d6a`](https://github.com/eschnitzler/EmpireCore/commit/38b0d6ac3e94f79dfc53a50d2729ce28e5424722))
+
+- **network**: Stop dispatching the batch when its session ends
+  ([#678](https://github.com/eschnitzler/EmpireCore/issues/678),
+  [`65ec052`](https://github.com/eschnitzler/EmpireCore/commit/65ec0521e724116ebbddb0c924d3fd5044116f50))
+
+- **pool**: Release only the lease that claimed cleanup
+  ([#676](https://github.com/eschnitzler/EmpireCore/issues/676),
+  [`e8ae45a`](https://github.com/eschnitzler/EmpireCore/commit/e8ae45a97aac2b1a17488e103dbb0969a2f3fef1))
+
+- **state**: Replace the garrison on each valid castle detail row
+  ([`e5cd6c6`](https://github.com/eschnitzler/EmpireCore/commit/e5cd6c6b024ec797b93e35a97cc17420c2314034))
+
+- **state**: Stamp special currencies only when balances were applied
+  ([`f237464`](https://github.com/eschnitzler/EmpireCore/commit/f23746484d6837871689cf605a7dd96c38540ec9))
+
+- **state**: Take your alliance rank from your own entry in an ain
+  ([`21fecca`](https://github.com/eschnitzler/EmpireCore/commit/21feccaf70a270cc6ba65af13c2924e8e56aa733))
+
+- **state**: Wake the movement clock after its next deadline is removed
+  ([`460df3f`](https://github.com/eschnitzler/EmpireCore/commit/460df3f2b5f87d2dee757c8fe2cdfd48f0debc0a))
+
+### Code Style
+
+- **alliance**: Fit the member check's docstring on one line
+  ([`91b3827`](https://github.com/eschnitzler/EmpireCore/commit/91b3827a0b34ae08345ad9242e4981431705c2cb))
+
+- **gamedata**: Format the default commander, package cost and slot test lines
+  ([`db153c5`](https://github.com/eschnitzler/EmpireCore/commit/db153c5e7b7519deac10f5cc54e4f51b43003eac))
+
+### Documentation
+
+- Describe the alliance rights check and the daily message limit
+  ([`d57c98e`](https://github.com/eschnitzler/EmpireCore/commit/d57c98ebbe8131f162d724113b86f15f6d2fc400))
+
+- **combat**: Describe equipment set bonuses by EquipmentSetDef.reached
+  ([`95bf630`](https://github.com/eschnitzler/EmpireCore/commit/95bf6304086dc9526cec68d8e187fe4471df0124))
+
+- **gamedata**: List the typed effect cap, buff, commander and level tables
+  ([`241ae50`](https://github.com/eschnitzler/EmpireCore/commit/241ae5021460dce8ca841b9f6b6bfd5f6f875a9f))
+
+- **release**: Add the 0.68 upgrade guide and fix numbered changelog links
+  ([`070a677`](https://github.com/eschnitzler/EmpireCore/commit/070a677a7079c45f62073e4cdf750b8a8b59fd69))
+
+### Features
+
+- **alliance**: Check alliance rights before kicking or reranking
+  ([`9e3b946`](https://github.com/eschnitzler/EmpireCore/commit/9e3b946555e49f30448d2644e88a20a365540cf4))
+
+- **attack,player**: Quote the ruby price of alien camp and training rerolls
+  ([`e26c070`](https://github.com/eschnitzler/EmpireCore/commit/e26c070f734c987f52d6c36cb7c00f06a4d05452))
+
+- **commanders**: Read bonus values by their effect type's value class
+  ([`281c24a`](https://github.com/eschnitzler/EmpireCore/commit/281c24a21f2f737efc49b5a09c8a4fcafbfee40e))
+
+- **commanders**: Type an equipment item's rarity and origin
+  ([`f1ce71d`](https://github.com/eschnitzler/EmpireCore/commit/f1ce71dd4bbb7fed81e7873b3b3f7f190fb62e2e))
+
+- **events**: Give a Wheel of Fortune its reward win classes
+  ([`2f03f3b`](https://github.com/eschnitzler/EmpireCore/commit/2f03f3bd5437fa491e0cf9dd8e61373a3636a9b4))
+
+- **events**: Look up event rows in the minigame tables
+  ([`bef58b8`](https://github.com/eschnitzler/EmpireCore/commit/bef58b8668525ee0af34e3d2f93510ea7ed424b8))
+
+- **events**: Look up the Kingdom's League end reward and medal for a rank
+  ([`1eb87c0`](https://github.com/eschnitzler/EmpireCore/commit/1eb87c0b3b749bf94697e41380d7cd245598733b))
+
+- **gamedata**: List a prebuilt castle's buildings as the client builds them
+  ([`26bed31`](https://github.com/eschnitzler/EmpireCore/commit/26bed313e4fc99c26d02fc748d68929b15bbfe54))
+
+- **gamedata**: List the ranks an alliance rank may give
+  ([`edf275b`](https://github.com/eschnitzler/EmpireCore/commit/edf275b6f2bad7d12f8882389486d5e4e335d3a3))
+
+- **gamedata**: Load the equipment and relic tables
+  ([`7d19475`](https://github.com/eschnitzler/EmpireCore/commit/7d19475e89bae190edc558c94bfdcaaec03e226b))
+
+- **gamedata**: Load the event minigame and scaling tables
+  ([`2814865`](https://github.com/eschnitzler/EmpireCore/commit/2814865554361fc1a4718eb2371a6372843c5757))
+
+- **gamedata**: Read a default commander's levels, general and id as the client does
+  ([`a3b8575`](https://github.com/eschnitzler/EmpireCore/commit/a3b8575a38cdc08202310074c5c0677872a5196b))
+
+- **gamedata**: Read every goods an attack preset slot costs
+  ([`a0fc6a7`](https://github.com/eschnitzler/EmpireCore/commit/a0fc6a7a1bec704ea90ccc5890463708b3e2cdd8))
+
+- **gamedata**: Read the plain-int GameData dicts as typed tables
+  ([`332046f`](https://github.com/eschnitzler/EmpireCore/commit/332046f75d42d9c4f6b0c272f69c4f49652e8a36))
+
+- **gamedata**: Type a Grand Tournament quest's type as an enum
+  ([`3a3ef2d`](https://github.com/eschnitzler/EmpireCore/commit/3a3ef2d05aff23f040a38b5fa372b03dadbcfca2))
+
+- **gamedata**: Type effect id lists and map keys by their effect type
+  ([`ce8f693`](https://github.com/eschnitzler/EmpireCore/commit/ce8f69356f845610b072702058fdc9b63cce9f0e))
+
+- **gamedata**: Type shop and achievement categories, item groups, mine types and landmark ids
+  ([`d24f369`](https://github.com/eschnitzler/EmpireCore/commit/d24f369f82f6e4c451f2300523c1fae4af2f88e3))
+
+- **messages**: Check the daily player message limit before sending
+  ([`3ebd033`](https://github.com/eschnitzler/EmpireCore/commit/3ebd033dc1750c94c3b5c2418880d3f09847033a))
+
+- **player**: List a held loot box's draws and key chances
+  ([`6efb4b1`](https://github.com/eschnitzler/EmpireCore/commit/6efb4b15510a14921d35423d891c8e916ed2d47d))
+
+- **protocol**: Reject unknown request fields
+  ([#688](https://github.com/eschnitzler/EmpireCore/issues/688),
+  [`c8761c5`](https://github.com/eschnitzler/EmpireCore/commit/c8761c5f1482c63a27ad35fc03a67cb287c75e30))
+
+- **services**: Let callers remove a response handler
+  ([#689](https://github.com/eschnitzler/EmpireCore/issues/689),
+  [`9cd1c8c`](https://github.com/eschnitzler/EmpireCore/commit/9cd1c8c43042f4cc680c87cbb8571093524f9210))
+
+### Refactoring
+
+- **combat**: Key the equipment set counts by EquipmentSetId
+  ([`9bc6558`](https://github.com/eschnitzler/EmpireCore/commit/9bc65580e080da4e94cf1586971d390ca7bcdf56))
+
+- **gamedata**: Export MineTypeId and LandmarkId from tables, where they live
+  ([`2f3ed39`](https://github.com/eschnitzler/EmpireCore/commit/2f3ed39b42db1f3873a2e2da4e9de8d6deeb5ba3))
+
+- **gamedata**: Name the achievement tabs as the game does and rewrap the game-data guide
+  ([`68d7cbd`](https://github.com/eschnitzler/EmpireCore/commit/68d7cbdb70127a28e3266fc8dcb15abc9b21993b))
+
+- **gamedata**: Read the equipment columns with _landmark_int directly
+  ([`71d11e2`](https://github.com/eschnitzler/EmpireCore/commit/71d11e29bf2c864640160740e30a1b7dbe7b4097))
+
+- **gamedata**: Reuse the shared column helpers in the event tables
+  ([`2eb06ca`](https://github.com/eschnitzler/EmpireCore/commit/2eb06caeedfa5a9d854c0ab05dc4e5594f19da8a))
+
+- **gamedata**: Share one parseInt-or-NaN and one getIntAttribute helper
+  ([`a46c200`](https://github.com/eschnitzler/EmpireCore/commit/a46c200852208d6b2f43ae6bbcdfa0752eb81768))
+
+- **services**: Read shared state without upward service calls
+  ([#690](https://github.com/eschnitzler/EmpireCore/issues/690),
+  [`d0c15a0`](https://github.com/eschnitzler/EmpireCore/commit/d0c15a0b601dbdd9c9a0843f43fab00aad17a5b4))
+
+### Testing
+
+- Expect bonus values as tuples and pin the value class registry
+  ([`ba189ff`](https://github.com/eschnitzler/EmpireCore/commit/ba189fffe796ef319cde4029f27181717322c7f2))
+
+- **alliance**: Type the member rank helper for an unreadable rank
+  ([`3a2b20f`](https://github.com/eschnitzler/EmpireCore/commit/3a2b20fd2f87a0c6223725811df508406ee0dba3))
+
+- **alliance,attack**: Cover an unreadable own rank and a ruby price of 0
+  ([`617a332`](https://github.com/eschnitzler/EmpireCore/commit/617a3320c3b40e8894e2466732e996fdc24e3d38))
+
+- **combat**: Stack an effect whose cap reads 0, or that names none, without a ceiling
+  ([`c26ca28`](https://github.com/eschnitzler/EmpireCore/commit/c26ca28eb4f97c8997165c7c13af18cb65783e08))
+
+- **gamedata**: A building position without a castle counts for none
+  ([`2a33ed5`](https://github.com/eschnitzler/EmpireCore/commit/2a33ed5a2b028d7f8b105cdba0228a106a412c95))
+
+- **gamedata**: Say an attack slot id is a preset index
+  ([`b5c3652`](https://github.com/eschnitzler/EmpireCore/commit/b5c36524ae23f706cd91a41ac476142ece9a0308))
+
+- **player**: Price the premium training reroll by its ruby reroll count
+  ([`668c324`](https://github.com/eschnitzler/EmpireCore/commit/668c324550dc5d3158aef0d11ced2663bb4eb1de))
+
+- **protocol**: Check OptionalBlock through a typed model field
+  ([#687](https://github.com/eschnitzler/EmpireCore/issues/687),
+  [`3f3c549`](https://github.com/eschnitzler/EmpireCore/commit/3f3c549c23d26e6a6f22ff4c9860405b93c225f6))
+
+- **state**: Pin the clock for the arrival change test
+  ([`5b9fd53`](https://github.com/eschnitzler/EmpireCore/commit/5b9fd53acf47b3d051b89d0625175b7c805a294a))
+
+### Breaking Changes
+
+- **alliance**: Kick_member and set_rank read your alliance's members from state and the alliance
+  rank tables from the game data, loading it when needed. They raise ValueError when your alliance's
+  details have not arrived, the player is not a member or is you, or your rank may not make the
+  change; nothing is sent in any case.
+
+- **attack,player**: Without spend_rubies, reroll_alien_camp paid with rubies, and
+  prolong_training_program and a premium reroll_training_programs after a gtp, read the reroll
+  prices from the game data, loading it when needed; they raise GameDataNotLoadedError when it
+  cannot be loaded, and reroll_alien_camp raises ValueError past the last alien price row, where the
+  client throws.
+
+- **commanders**: AlienEquipment.hero_bonuses and bonuses, and Commander.alien_hero_bonuses and
+  alien_bonuses, hold AlienBonus instead of EquipmentBonus; AlienBonus.values is the value as sent,
+  not wrapped in an array.
+
+- **commanders**: CommanderEffect.values, EquipmentBonus.values and RelicBonus.values are tuples
+  whose numbers are floats, not lists; an Equipment slot that is no number now fails as no
+  EquipmentSlot id.
+
+- **commanders**: RelicBonus.values is None, not (), for a row without a value.
+
+- **gamedata**: AttackSlotDef.cost_rubies is a property over the new costs field, no longer a field
+  of its own.
+
+- **gamedata**: EffectDef.cap_id is an EffectCapId that is -1, not None, for an effect that names no
+  cap.
+
+- **gamedata**: GameData.effect_caps, alliance_buffs, attack_slots, default_commanders and
+  monument_levels are read-only Tables, no longer model fields or dicts; GameData ignores them as
+  constructor arguments. EffectCapDef.max_total_bonus is int | None and reads 0 as None.
+  DefaultCommanderDef.wearer_id is removed. Effect cap, alliance buff, default commander and sceat
+  skill tree ids are typed by EffectCapId, AllianceBuffId, DefaultCommanderId and SceatSkillTreeId.
+
+- **gamedata**: GameData.prebuilt_castle_buildings(castle) takes a PrebuiltCastleDef instead of an
+  id and returns a sorted tuple of PrebuiltCastleBuilding, with the base gate and wall the client
+  adds, instead of a dict of building id to count. It no longer counts the positions of castles 37
+  and 38, the landmarks' castles, which are not in prebuiltcastles: PrebuiltCastleData, the only
+  reader of buildingPositions, gives them no list. GameData.building_positions still holds their
+  rows. A castle whose buildings copy the main castle raises ValueError; the server sends its
+  buildings.
+
+- **gamedata**: GameData.relic_effects is a Table keyed by RelicEffectId instead of a dict.
+  RelicEffectDef moved to gamedata.tables_equipment; its minimum_value and maximum_value are the
+  ints the client's getIntAttribute reads (7.5 reads 7), defaults -1, and it adds value_text_type.
+  GameData.equipment_sets maps EquipmentSetId to one EquipmentSetDef per set, whose bonuses are
+  EquipmentSetBonus entries with needed_items, instead of a list of rows; EquipmentSetDef has no
+  row_id or effects. GemDef.set_id is typed EquipmentSetId.
+
+- **gamedata**: GameData.vip_levels is a list of VipLevelDef sorted by level, no longer a mapping by
+  level.
+
+- **gamedata**: GrandTournamentQuestDef.quest_type is a GrandTournamentQuestType. It still compares
+  equal to its text, but str() and format() now give the member name; use .value for the text.
+
+- **gamedata**: LegendarySkillDef.skill_tree_id defaults to -1, not 0.
+
+- **gamedata**: SceatSkillDef.skill_tree_id defaults to -1, not 0.
+
+- **gamedata**: UnitStats.group and ToolStats.group are BuildingGroup members (or text for a group
+  the client does not name) instead of str; BuildingDef.shop_category is a ShopCategory and
+  AchievementDef.category an AchievementCategory; AllianceTreasuryDonatableDef.resource_id is a
+  ResourceId. Comparisons with the plain text still hold, but f-strings of these fields now give the
+  enum's name; use .value or group_name.
+
+- **messages**: Send_message reads the message restrictions from the game data, loading it when
+  needed, and raises GameDataNotLoadedError when it cannot be loaded.
+
+- **protocol**: Requests reject undeclared top-level keys. Use field names or wire aliases, remove
+  local metadata and declare intentional extensions on a request subclass. Responses still retain
+  unknown fields.
+
+### Additional Release Information
+
+- **release**: When the daily outgoing player-message limit is reached,
+  `client.messages.send_message()` raises `ValueError` without sending.
+
+- For an eligible member already at the requested rank, `client.alliance.set_rank()` returns `None`
+  without sending.
+
+- See the [0.68 upgrade guide](https://eschnitzler.github.io/EmpireCore/upgrading-0.68/) for request
+  validation, typed game data and service changes.
+
+
 ## v0.67.0 (2026-11-30)
 
 ### Bug Fixes
