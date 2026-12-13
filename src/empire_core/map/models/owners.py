@@ -334,9 +334,9 @@ def _has_extras(block: BasePayload) -> bool:
 
 def _json_only(value: Any) -> bool:
     """Whether ``value`` holds only JSON values its text tells apart: no floats, tuples or keys that are not text."""
-    if type(value) is dict and is_record(value):
+    if is_record(value) and type(value) is dict:
         return all(type(key) is str and _json_only(item) for key, item in value.items())
-    if type(value) is list and is_array(value):
+    if is_array(value) and type(value) is list:
         return all(map(_json_only, value))
     return value is None or type(value) in (int, str, bool)
 
