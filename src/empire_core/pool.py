@@ -107,9 +107,9 @@ class AccountPool:
         self.registry = registry
         self.keep_alive = keep_alive
         self._lock = threading.Lock()
-        self._busy: set[str] = set()  # Usernames currently in use
+        # Only a live lease can be released. None reserves the slot during login and cleanup.
+        self._busy: dict[str, int | None] = {}
         self._clients: dict[str, EmpireClient] = {}  # Leased and kept clients by username
-        self._lease_ids: dict[str, int] = {}  # The live lease of each busy account
         self._lease_counter = itertools.count()
         self._last_leased_index = -1  # For round-robin cycling
 
@@ -203,8 +203,7 @@ class AccountPool:
             for account in self._candidates(all_accs, username, tag):
                 if account.username in tried:
                     continue
-                self._busy.add(account.username)
-                self._lease_ids[account.username] = next(self._lease_counter)
+                self._busy[account.username] = None
                 self._last_leased_index = next(i for i, acc in enumerate(all_accs) if acc.username == account.username)
                 return account
         return None
@@ -242,6 +241,11 @@ class AccountPool:
 
         Any other error is a bug and propagates at once, the account freed.
         """
+        lease = self._lease(username, tag, login)
+        return lease[0] if lease is not None else None
+
+    def _lease(self, username: str | None, tag: str | None, login: bool) -> tuple[EmpireClient, int] | None:
+        """Hand out the client and its lease ID together, even if release_all runs before the caller resumes."""
         tried: set[str] = set()
         last_error: EmpireError | None = None
 
@@ -253,21 +257,18 @@ class AccountPool:
 
             try:
                 client = self._take_kept(account.username)
-                if client is not None:
-                    leased = True
-                    logger.info(f"AccountPool: Leased {account.username} (kept logged in)")
-                    return client
-
-                client = account.get_client()
-
-                if login:
-                    client.login()
+                if client is None:
+                    client = account.get_client()
+                    if login:
+                        client.login()
 
                 with self._lock:
+                    lease_id = next(self._lease_counter)
                     self._clients[account.username] = client
+                    self._busy[account.username] = lease_id
                 leased = True
                 logger.info(f"AccountPool: Leased {account.username}")
-                return client
+                return client, lease_id
 
             except LoginCooldownError as e:
                 logger.warning(f"AccountPool: {account.username} on cooldown ({e.cooldown}s), trying next...")
@@ -284,7 +285,7 @@ class AccountPool:
                     if kept is not client:
                         self._safe_close(kept)
                     with self._lock:
-                        self._busy.discard(account.username)
+                        del self._busy[account.username]
 
         if not tried:
             logger.warning(f"AccountPool: {self._nothing_to_lease(username, tag)}")
@@ -330,11 +331,10 @@ class AccountPool:
             PoolExhaustedError: No candidate account was available to try.
             LoginError: Every candidate was tried and every one failed.
         """
-        client = self.lease(username=username, tag=tag, login=login)
-        if client is None:
+        lease = self._lease(username, tag, login)
+        if lease is None:
             raise PoolExhaustedError(self._nothing_to_lease(username, tag))
-        with self._lock:
-            lease_id = self._lease_ids[str(client.username)]
+        client, lease_id = lease
         try:
             yield client
         finally:
@@ -394,40 +394,46 @@ class AccountPool:
 
         with self._lock:
             held = self._clients.get(username)
-            current = held is client and username in self._busy and lease_id in (None, self._lease_ids.get(username))
-            keep = current and self.keep_alive and not logout and (client.is_logged_in or client.is_restoring_session)
-            if current and not keep:
-                del self._clients[username]
-        # A keep_alive pool closes every client it does not keep.
-        logout = logout or (self.keep_alive and not keep)
+            active = self._busy.get(username)
+            if held is client and active is not None and lease_id in (None, active):
+                keep = self.keep_alive and not logout and (client.is_logged_in or client.is_restoring_session)
+                # Claim cleanup. A concurrent release cannot finish it or free this slot early.
+                self._busy[username] = None
+            else:
+                if lease_id is not None:
+                    return  # A scoped or bulk release that another thread already handled.
+                keep = None
 
-        if not current:
+        if keep is None:
             logger.warning(f"AccountPool: {username} is not leased with this client; pool unchanged")
-            if logout and held is not client:
+            if held is not client and (logout or self.keep_alive):
                 self._safe_close(client)
             return
 
-        client.close_streams()
-        client.state._forget_queued_reannounces()
-        if logout:
-            # Always close: a client leased with login=False (or whose login
-            # failed) still holds an open websocket and receive thread.
-            self._safe_close(client)
-
-        with self._lock:
-            self._busy.discard(username)
+        cleaned = False
+        try:
+            client.close_streams()
+            client.state._forget_queued_reannounces()
+            cleaned = True
+        finally:
+            if not cleaned or logout or (self.keep_alive and not keep):
+                self._safe_close(client)
+            with self._lock:
+                if not cleaned or not keep:
+                    del self._clients[username]
+                del self._busy[username]
         logger.info(f"AccountPool: Released {username}{', kept logged in' if keep else ''}")
 
     def release_all(self, logout: bool = True) -> None:
-        """Release all leased accounts and, with ``logout``, close the clients a ``keep_alive`` pool kept."""
+        """Release the leases active at the snapshot and, with ``logout``, close idle kept clients."""
         with self._lock:
-            leased = [client for username, client in self._clients.items() if username in self._busy]
+            leased = [(self._clients[name], lease_id) for name, lease_id in self._busy.items() if lease_id is not None]
             idle = [username for username in self._clients if username not in self._busy] if logout else []
             kept = [self._clients.pop(username) for username in idle]
         for client in kept:
             self._safe_close(client)
-        for client in leased:
-            self.release(client, logout=logout)
+        for client, lease_id in leased:
+            self._release(client, logout, lease_id)
 
     def get_client(self, username: str) -> EmpireClient | None:
         """Get a leased or kept client by username.

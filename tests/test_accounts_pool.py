@@ -1014,6 +1014,77 @@ class TestKeepAlive:
         assert pool.get_client("alpha") is first
         assert "pool unchanged" in caplog.text
 
+    def test_scoped_release_cannot_free_a_client_while_bulk_cleanup_runs(self, made, monkeypatch):
+        pool = self.pool("alpha")
+        started = threading.Event()
+        resume = threading.Event()
+
+        def pause_once() -> None:
+            if not started.is_set():
+                started.set()
+                assert resume.wait(5)
+
+        try:
+            with pool.leased() as client:
+                monkeypatch.setattr(client, "close_streams", pause_once)
+                worker = threading.Thread(target=pool.release_all, kwargs={"logout": False})
+                worker.start()
+                assert started.wait(5)
+            assert pool.busy_count == 1
+            assert pool.lease() is None
+        finally:
+            resume.set()
+            worker.join(timeout=5)
+        assert not worker.is_alive()
+        assert made[0].state.reannounces_forgotten == 1
+        with pool.leased() as next_client:
+            assert next_client is client
+            assert pool.lease() is None
+
+    def test_bulk_release_only_releases_its_snapshot_of_leases(self, made, monkeypatch):
+        pool = self.pool("alpha", "beta")
+        first = pool.lease(username="alpha")
+        second = pool.lease(username="beta")
+        assert first is not None and second is not None
+        started = threading.Event()
+        resume = threading.Event()
+
+        def pause() -> None:
+            started.set()
+            assert resume.wait(5)
+
+        monkeypatch.setattr(first, "close_streams", pause)
+        worker = threading.Thread(target=pool.release_all, kwargs={"logout": False})
+        worker.start()
+        try:
+            assert started.wait(5)
+            pool.release(second)
+            assert pool.lease(username="beta") is second
+        finally:
+            resume.set()
+            worker.join(timeout=5)
+        assert not worker.is_alive()
+        assert pool.busy_count == 1
+        assert pool.lease(username="beta") is None
+        assert made[1].streams_closed == 1
+        pool.release(second)
+
+    def test_failed_cleanup_discards_the_client_and_frees_the_slot(self, made, monkeypatch):
+        pool = self.pool("alpha")
+        client = pool.lease()
+        assert client is not None
+
+        def fail() -> None:
+            raise RuntimeError("cleanup failed")
+
+        monkeypatch.setattr(client, "close_streams", fail)
+        with pytest.raises(RuntimeError, match="cleanup failed"):
+            pool.release(client)
+        assert pool.busy_count == 0
+        assert made[0].closed
+        with pool.leased() as replacement:
+            assert replacement is not client
+
     def test_a_finished_lease_cannot_release_the_next_one(self, made):
         pool = self.pool("alpha")
         with pool.leased() as first:
