@@ -59,7 +59,7 @@ def test_the_request_and_reply_keys():
 
 def test_the_quote_prices_the_next_opening_from_the_castle_list():
     client = client_with((5, 1, 0, {"OGC": 2, "OGT": 600}))
-    quote = client.castle.open_gate_quote(5)
+    quote = client.castle.gates.quote(5)
     assert (quote.castle_id, quote.kingdom, quote.uses, quote.rubies, quote.refusal) == (
         5,
         Kingdom.GREEN,
@@ -84,16 +84,16 @@ def test_the_quote_prices_the_next_opening_from_the_castle_list():
 )
 def test_the_quote_says_when_the_client_offers_no_open_gate(area_type, level, refusal):
     client = client_with((5, area_type, 0, {}), level=level)
-    assert client.castle.open_gate_quote(5).refusal is refusal
+    assert client.castle.gates.quote(5).refusal is refusal
 
 
 def test_opening_needs_consent_and_sends_the_castle_kingdom_and_duration():
     client = client_with((5, 1, 2, {"OGC": 1}), script={"mos": xt_packet("mos", {"CID": 5, "KID": 2, "RPT": 21600})})
     with pytest.raises(ValueError, match="1110 rubies"):
-        client.castle.open_gate(5, OpenGateDuration.HOURS_6)
+        client.castle.gates.open(5, OpenGateDuration.HOURS_6)
     assert conn(client).request_payloads == []
 
-    reply = client.castle.open_gate(5, OpenGateDuration.HOURS_6, spend_rubies=True)
+    reply = client.castle.gates.open(5, OpenGateDuration.HOURS_6, spend_rubies=True)
     assert conn(client).request_payloads == [("mos", {"CID": 5, "KID": 2, "CD": 0})]
     assert reply.open_seconds == 21600
 
@@ -101,9 +101,9 @@ def test_opening_needs_consent_and_sends_the_castle_kingdom_and_duration():
 def test_a_castle_the_client_offers_no_open_gate_for_sends_nothing():
     client = client_with((5, 3, 0, {}))
     with pytest.raises(ValueError, match="capital"):
-        client.castle.open_gate(5, OpenGateDuration.HOURS_6, spend_rubies=True)
+        client.castle.gates.open(5, OpenGateDuration.HOURS_6, spend_rubies=True)
     with pytest.raises(UnknownCastleError):
-        client.castle.open_gate(6, OpenGateDuration.HOURS_6, spend_rubies=True)
+        client.castle.gates.open(6, OpenGateDuration.HOURS_6, spend_rubies=True)
     assert conn(client).request_payloads == []
 
 
@@ -111,7 +111,7 @@ def test_an_authorized_opening_confirms_the_ruby_challenge_once():
     payload = {"CID": 5, "KID": 0, "CD": 1}
     script = {"mos": [challenge({**payload, "CC2T": 700}), xt_packet("mos", {"CID": 5, "KID": 0, "RPT": 43200})]}
     client = client_with((5, 1, 0, {}), script=script)
-    client.castle.open_gate(5, OpenGateDuration.HOURS_12, spend_rubies=True)
+    client.castle.gates.open(5, OpenGateDuration.HOURS_12, spend_rubies=True)
     assert conn(client).request_payloads == [("mos", payload), ("mos", {"cmdID": "mos", **payload, "CC2T": 700})]
 
 
@@ -119,13 +119,13 @@ def test_a_peace_mode_refusal_raises():
     script = {"mos": xt_packet("mos", error_code=GGEError.INVALID_PARAMETER_VALUE)}
     client = client_with((5, 1, 0, {}), script=script)
     with pytest.raises(CommandError):
-        client.castle.open_gate(5, OpenGateDuration.HOURS_6, spend_rubies=True)
+        client.castle.gates.open(5, OpenGateDuration.HOURS_6, spend_rubies=True)
     assert len(conn(client).request_payloads) == 1
 
 
 def test_closing_sends_minus_one_without_rubies():
     client = client_with((5, 1, 0, {}), script={"mos": xt_packet("mos", {"CID": 5, "KID": 0, "RPT": 0})})
-    assert client.castle.close_gate(5).open_seconds == 0
+    assert client.castle.gates.close(5).open_seconds == 0
     assert conn(client).request_payloads == [("mos", {"CID": 5, "KID": 0, "CD": CLOSE_GATE})]
 
 

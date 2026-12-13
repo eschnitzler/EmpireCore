@@ -543,7 +543,7 @@ class EmpireClient:
 
         The server only lets you in with a castle there: one bought before (``castle_bought`` on the
         running ``OuterRealmsEvent``), or one picked first with
-        :meth:`~empire_core.events.service.EventsService.select_special_server_castle`.
+        :meth:`~empire_core.events.SpecialServersService.select_castle`.
 
         To come back, close the returned client and call :meth:`login` on this one, as the client's logout
         on a special server reconnects to the server it came from.

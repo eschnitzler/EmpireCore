@@ -23,8 +23,8 @@ client does, and raise ``UnknownCastleError`` for an id not in it.
 
 Building methods act on the castle joined last (:meth:`CastleService.join`)
 and name buildings by object id, a ``BuildingRow.object_id`` from
-``join(...).buildings``; ``upgrade_building``, ``upgrade_defense`` and
-``finish_construction`` take the castle and join it themselves. Their typed replies (``BuildResponse`` and the
+``join(...).buildings``; ``buildings.upgrade``, ``buildings.upgrade_defense`` and
+``buildings.finish`` take the castle and join it themselves. Their typed replies (``BuildResponse`` and the
 others) can be read with ``client.request``.
 """
 
@@ -39,17 +39,17 @@ from empire_core.castle.models.updates import (
     DamagedBuildings,
     JoinedAreaMoved,
 )
-from empire_core.castle.service.buildings import BuildingsMixin
-from empire_core.castle.service.castles import CastlesMixin
-from empire_core.castle.service.construction_items import ConstructionItemsMixin
-from empire_core.castle.service.crafting import CraftingMixin
-from empire_core.castle.service.decorations import DecorationsMixin
-from empire_core.castle.service.economy import EconomyMixin
-from empire_core.castle.service.gates import OpenGateMixin
-from empire_core.castle.service.mercenaries import MercenaryCampMixin
+from empire_core.castle.service.buildings import BuildingsService, CollectionsService
+from empire_core.castle.service.castles import KingdomsService, LandmarksService
+from empire_core.castle.service.construction_items import ConstructionItemsService
+from empire_core.castle.service.crafting import CraftingService
+from empire_core.castle.service.decorations import DecorationsService, FusionForgeService
+from empire_core.castle.service.economy import BreweryService, TaxService, VillagesService
+from empire_core.castle.service.gates import GatesService
+from empire_core.castle.service.mercenaries import MissionsService
 from empire_core.castle.service.modification import CastleModificationMixin
-from empire_core.castle.service.research import ResearchMixin
-from empire_core.castle.service.wishing_well import WishingWellMixin
+from empire_core.castle.service.research import ResearchService
+from empire_core.castle.service.wishing_well import WishingWellService
 from empire_core.protocol.base import BaseResponse
 from empire_core.services.base import BaseService
 from empire_core.utils.callbacks import Event
@@ -58,20 +58,7 @@ if TYPE_CHECKING:
     from empire_core.client.client import EmpireClient
 
 
-class CastleService(
-    ConstructionItemsMixin,
-    CastleModificationMixin,
-    BuildingsMixin,
-    CastlesMixin,
-    DecorationsMixin,
-    EconomyMixin,
-    OpenGateMixin,
-    ResearchMixin,
-    MercenaryCampMixin,
-    CraftingMixin,
-    WishingWellMixin,
-    BaseService,
-):
+class CastleService(CastleModificationMixin, BaseService):
     """
     Your castles, their buildings and resources, research and the mercenary camp.
 
@@ -95,6 +82,21 @@ class CastleService(
 
     def __init__(self, client: EmpireClient) -> None:
         super().__init__(client)
+        self.brewery = BreweryService(client)
+        self.buildings = BuildingsService(client)
+        self.collections = CollectionsService(client)
+        self.construction_items = ConstructionItemsService(client)
+        self.crafting = CraftingService(client)
+        self.decorations = DecorationsService(client)
+        self.fusion_forge = FusionForgeService(client)
+        self.gates = GatesService(client)
+        self.kingdoms = KingdomsService(client)
+        self.landmarks = LandmarksService(client)
+        self.missions = MissionsService(client)
+        self.research = ResearchService(client)
+        self.tax = TaxService(client)
+        self.villages = VillagesService(client)
+        self.wishing_well = WishingWellService(client)
         self.on_response("ghw", self._handle_joined_area_moved)
         self.on_response("fbe", self._handle_building_finished)
         self.on_response("cbx", self._handle_building_xp)
@@ -129,7 +131,7 @@ class CastleService(
     on_buildings_changed = Event[DamagedBuildings]()
     """Register a callback for buildings of the joined castle that were damaged (``gdb``) or
     whose efficiency changed (``gcb``, a :class:`BuildingEfficiencyChanged`), with their new rows, after
-    :attr:`buildings` has them. The building replies and the ``ego`` push change :attr:`buildings` too,
+    :attr:`buildings.placed` has them. The building replies and the ``ego`` push change :attr:`buildings.placed` too,
     without this callback. Runs on the receive thread, as :attr:`on_joined_area_moved`.
 
     Client: ``GDBCommand`` and ``GCBCommand`` (bundle lines 122998, 122968),
@@ -138,7 +140,7 @@ class CastleService(
 
     on_castle_buildings = Event[CastleBuildingsPushed]()
     """Register a callback for the joined castle's buildings sent whole (``gca``), called after
-    :meth:`get_placed_construction_items` has the construction items they carry; not called while no
+    :attr:`construction_items.placed` has the construction items they carry; not called while no
     castle is joined. Runs on the receive thread, as :attr:`on_joined_area_moved`.
 
     Client: ``GCACommand.executeCommand`` (bundle line 122991)
@@ -169,4 +171,21 @@ class CastleService(
             self._fire(self.on_buildings_changed, response)
 
 
-__all__ = ["CastleService"]
+__all__ = [
+    "CastleService",
+    "BreweryService",
+    "BuildingsService",
+    "CollectionsService",
+    "ConstructionItemsService",
+    "CraftingService",
+    "DecorationsService",
+    "FusionForgeService",
+    "GatesService",
+    "KingdomsService",
+    "LandmarksService",
+    "MissionsService",
+    "ResearchService",
+    "TaxService",
+    "VillagesService",
+    "WishingWellService",
+]

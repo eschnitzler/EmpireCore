@@ -124,7 +124,7 @@ class TestAllianceMembers:
     def test_golden_ain_payload_parses_into_members(self):
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)})
 
-        members = client.alliance.get_members(301)
+        members = client.alliance.members.list(301)
 
         assert [m.name for m in members] == ["LeaderGuy", "OfficerGal", "AfkDude"]
         assert conn(client).request_payloads == [("ain", {"AID": 301})]
@@ -132,7 +132,7 @@ class TestAllianceMembers:
     def test_activity_tiers_come_from_the_ami_array(self):
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)})
 
-        by_name = {m.name: m for m in client.alliance.get_members(301)}
+        by_name = {m.name: m for m in client.alliance.members.list(301)}
 
         assert by_name["LeaderGuy"].activity_tier == 0
         assert by_name["LeaderGuy"].is_online is True
@@ -142,12 +142,12 @@ class TestAllianceMembers:
 
     def test_online_members_are_filtered(self):
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)})
-        online = client.alliance.get_online_members(301)
+        online = client.alliance.members.list_online(301)
         assert [m.name for m in online] == ["LeaderGuy"]
 
     def test_member_profile_fields_survive_the_round_trip(self):
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)})
-        by_name = {m.name: m for m in client.alliance.get_members(301)}
+        by_name = {m.name: m for m in client.alliance.members.list(301)}
 
         leader = by_name["LeaderGuy"]
         assert leader.player_id == 7001
@@ -160,7 +160,7 @@ class TestAllianceMembers:
 
     def test_member_castle_positions_parse_from_the_ap_array(self):
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)})
-        by_name = {m.name: m for m in client.alliance.get_members(301)}
+        by_name = {m.name: m for m in client.alliance.members.list(301)}
 
         castles = by_name["LeaderGuy"].castle_positions
         assert [(c.kingdom_id, c.x, c.y, c.area_type) for c in castles] == [
@@ -171,7 +171,7 @@ class TestAllianceMembers:
 
     def test_typed_emblem_is_parsed(self):
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)})
-        leader = client.alliance.get_members(301)[0]
+        leader = client.alliance.members.list(301)[0]
         assert leader.emblem is not None
         assert leader.emblem.background_type == 1
         assert leader.emblem.symbol1 == 4
@@ -191,7 +191,7 @@ class TestAllianceMembers:
     def test_get_member_asks_for_the_member_list(self):
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)})
 
-        member = client.alliance.get_member(301, 7002)
+        member = client.alliance.members.get(301, 7002)
 
         assert isinstance(member, AllianceMember)
         assert member.name == "OfficerGal"
@@ -199,7 +199,7 @@ class TestAllianceMembers:
 
     def test_unknown_member_is_none(self):
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)})
-        assert client.alliance.get_member(301, 424242) is None
+        assert client.alliance.members.get(301, 424242) is None
 
 
 class TestAllianceLocalHelpers:
@@ -224,14 +224,14 @@ class TestAllianceLocalHelpers:
     def test_local_members_without_an_alliance_raise_and_send_nothing(self, alliance_id):
         client = make_client(state=StubState(local_player=StubPlayer(alliance_id=alliance_id)))  # type: ignore[arg-type]
         with pytest.raises(NotInAllianceError):
-            client.alliance.get_local_members()
+            client.alliance.members.list_local()
         assert conn(client).requested == []
 
     def test_local_members_uses_the_local_alliance_id(self):
         state = StubState(local_player=StubPlayer(alliance_id=301))
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)}, state=state)
 
-        members = client.alliance.get_local_members()
+        members = client.alliance.members.list_local()
 
         assert len(members) == 3
         assert conn(client).request_payloads == [("ain", {"AID": 301})]
@@ -239,12 +239,12 @@ class TestAllianceLocalHelpers:
     def test_local_online_members_filters(self):
         state = StubState(local_player=StubPlayer(alliance_id=301))
         client = make_client({"ain": xt_packet("ain", GOLDEN_AIN)}, state=state)
-        assert [m.name for m in client.alliance.get_local_online_members()] == ["LeaderGuy"]
+        assert [m.name for m in client.alliance.members.list_local_online()] == ["LeaderGuy"]
 
     def test_local_online_members_without_an_alliance_raise(self):
         client = make_client(state=StubState(local_player=StubPlayer(alliance_id=-1)))
         with pytest.raises(NotInAllianceError):
-            client.alliance.get_local_online_members()
+            client.alliance.members.list_local_online()
         assert conn(client).requested == []
 
     def test_chronicle(self):
@@ -266,17 +266,17 @@ class TestAllianceLocalHelpers:
 
 OWN_ALLIANCE_CALLS = {
     "get_chronicle": ("all", lambda a: a.get_chronicle()),
-    "get_applications": ("aal", lambda a: a.get_applications()),
-    "answer_application": ("aaa", lambda a: a.answer_application(4242, True)),
-    "invite": ("aip", lambda a: a.invite(4242)),
-    "kick_member": ("akm", lambda a: a.kick_member(7003)),
-    "set_rank": ("arm", lambda a: a.set_rank(7002, AllianceRank.GENERAL)),
-    "leave": ("aqi", lambda a: a.leave()),
-    "change_diplomacy": ("adp", lambda a: a.change_diplomacy(55, DiplomacyStatus.NEUTRAL)),
-    "refuse_diplomacy": ("ard", lambda a: a.refuse_diplomacy(55)),
-    "set_auto_war": ("saw", lambda a: a.set_auto_war(True)),
+    "get_applications": ("aal", lambda a: a.membership.get_applications()),
+    "answer_application": ("aaa", lambda a: a.membership.answer_application(4242, True)),
+    "invite": ("aip", lambda a: a.membership.invite(4242)),
+    "kick_member": ("akm", lambda a: a.membership.kick(7003)),
+    "set_rank": ("arm", lambda a: a.membership.set_rank(7002, AllianceRank.GENERAL)),
+    "leave": ("aqi", lambda a: a.membership.leave()),
+    "change_diplomacy": ("adp", lambda a: a.diplomacy.change(55, DiplomacyStatus.NEUTRAL)),
+    "refuse_diplomacy": ("ard", lambda a: a.diplomacy.refuse(55)),
+    "set_auto_war": ("saw", lambda a: a.diplomacy.set_auto_war(True)),
     "send_newsletter": ("anl", lambda a: a.send_newsletter("Subject", "Text")),
-    "donate": ("ado", lambda a: a.donate(12345, AllianceDonation(wood=1))),
+    "donate": ("ado", lambda a: a.treasury.donate(12345, AllianceDonation(wood=1))),
 }
 
 
@@ -477,8 +477,8 @@ class TestAllianceHelp:
         client = make_client(state=GameState())
         client._on_packet(xt_packet("ahl", {"AHL": [HEAL_ENTRY], "TSL": -1}))
 
-        client.alliance.help_member(client.alliance.help_requests[0])
-        client.alliance.help_member(32)
+        client.alliance.help.member(client.alliance.help.requests[0])
+        client.alliance.help.member(32)
 
         sent = [request_payload(p) for p in conn(client).sent]
         assert sent == [{"LID": 31, "KID": 1}, {"LID": 32, "KID": 1}]
@@ -487,7 +487,7 @@ class TestAllianceHelp:
     def test_help_all_sends_kingdom_15_without_waiting(self):
         client = make_client()
 
-        client.alliance.help_all()
+        client.alliance.help.all()
 
         assert request_payload(conn(client).sent[0]) == {"KID": 15}
         assert conn(client).requested == []
@@ -495,10 +495,10 @@ class TestAllianceHelp:
     @pytest.mark.parametrize(
         ("call", "payload"),
         [
-            (lambda a: a.request_build_help(88), {"ID": 88, "T": 4}),
-            (lambda a: a.request_repair_help(88), {"ID": 88, "T": 3}),
-            (lambda a: a.request_recruit_help(9, HelpType.LOOP_RECRUIT), {"ID": 9, "T": 5}),
-            (lambda a: a.request_heal_help(5, 2), {"ID": 5, "T": 2}),
+            (lambda a: a.help.request_build(88), {"ID": 88, "T": 4}),
+            (lambda a: a.help.request_repair(88), {"ID": 88, "T": 3}),
+            (lambda a: a.help.request_recruit(9, HelpType.LOOP_RECRUIT), {"ID": 9, "T": 5}),
+            (lambda a: a.help.request_heal(5, 2), {"ID": 5, "T": 2}),
         ],
     )
     def test_asking_for_help(self, call, payload):
@@ -513,12 +513,12 @@ class TestAllianceHelp:
     def test_a_refused_request_raises(self):
         client = make_client({"ahr": xt_packet("ahr", error_code=21)})
         with pytest.raises(CommandError):
-            client.alliance.request_repair_help(88)
+            client.alliance.help.request_repair(88)
 
     def test_recruit_help_needs_a_recruit_type(self):
         client = make_client()
         with pytest.raises(ValueError):
-            client.alliance.request_recruit_help(9, HelpType.REPAIR)
+            client.alliance.help.request_recruit(9, HelpType.REPAIR)
 
     def test_the_help_list_follows_the_pushes(self):
         client = make_client(state=GameState())
@@ -528,10 +528,10 @@ class TestAllianceHelp:
         client._on_packet(xt_packet("ahl", {"AHL": [HEAL_ENTRY], "TSL": 60}))
         client._on_packet(xt_packet("ahh", {**HEAL_ENTRY, "P": 3, "TSL": 60}))
         client._on_packet(xt_packet("ahh", REPAIR_ENTRY))
-        assert [(r.list_id, r.progress) for r in client.alliance.help_requests] == [(31, 3), (32, 0)]
+        assert [(r.list_id, r.progress) for r in client.alliance.help.requests] == [(31, 3), (32, 0)]
 
         client._on_packet(xt_packet("ahd", {"LID": 31}))
-        assert [r.list_id for r in client.alliance.help_requests] == [32]
+        assert [r.list_id for r in client.alliance.help.requests] == [32]
 
         client._on_packet(xt_packet("ahf", {"PN": "LeaderGuy", "LID": 32, "WID": 101}))
         assert [type(u).__name__ for u in seen] == [
@@ -567,7 +567,7 @@ class TestAllianceHelp:
 
         client._on_packet(xt_packet("gbd", gbd))
 
-        assert [r.list_id for r in client.alliance.help_requests] == [32, 31]
+        assert [r.list_id for r in client.alliance.help.requests] == [32, 31]
         assert [type(u).__name__ for u in seen] == ["AllianceHelpListResponse"]
         assert seen[0].repair_help_cooldown_seconds == 10200
         assert conn(client).sent == []
@@ -578,7 +578,7 @@ class TestAllianceHelp:
 
         client._on_packet(xt_packet("gbd", {"ahl": {"AHL": [REPAIR_ENTRY], "TSL": -1}}))
 
-        assert [r.list_id for r in client.alliance.help_requests] == [32]
+        assert [r.list_id for r in client.alliance.help.requests] == [32]
 
     @pytest.mark.parametrize("gbd", [{"gcu": {"C1": 1}}, {"ahl": None}])
     def test_login_data_without_a_help_list_keeps_it(self, gbd):
@@ -587,7 +587,7 @@ class TestAllianceHelp:
 
         client._on_packet(xt_packet("gbd", gbd))
 
-        assert [r.list_id for r in client.alliance.help_requests] == [31]
+        assert [r.list_id for r in client.alliance.help.requests] == [31]
 
 
 class TestAllianceBookmarks:
@@ -615,7 +615,7 @@ class TestAllianceBookmarks:
     def test_both_lists_are_read(self):
         client = make_client({"gbl": xt_packet("gbl", self.GBL)})
 
-        reply = client.alliance.get_bookmarks()
+        reply = client.alliance.bookmarks.get()
 
         assert conn(client).request_payloads == [("gbl", {})]
         (own,) = reply.own_bookmarks
@@ -653,7 +653,7 @@ class TestAllianceMemberManagement:
     def test_kick_member(self):
         client = manager_client({"akm": xt_packet("akm", {"ain": GOLDEN_AIN})})
 
-        alliance = client.alliance.kick_member(7003)
+        alliance = client.alliance.membership.kick(7003)
 
         assert conn(client).request_payloads == [("akm", {"PID": 7003})]
         assert alliance is not None and alliance.alliance_id == 301
@@ -661,7 +661,7 @@ class TestAllianceMemberManagement:
     def test_set_rank(self):
         client = manager_client({"arm": xt_packet("arm", {"ain": GOLDEN_AIN})})
 
-        alliance = client.alliance.set_rank(7002, AllianceRank.GENERAL)
+        alliance = client.alliance.membership.set_rank(7002, AllianceRank.GENERAL)
 
         (sent,) = conn(client).request_payloads
         assert sent == ("arm", {"PID": 7002, "R": 6})
@@ -670,24 +670,24 @@ class TestAllianceMemberManagement:
 
     def test_an_unchanged_rank_is_not_an_error(self):
         client = manager_client({"arm": xt_packet("arm", error_code=GGEError.NO_CHANGE)})
-        assert client.alliance.set_rank(7002, AllianceRank.GENERAL) is None
+        assert client.alliance.membership.set_rank(7002, AllianceRank.GENERAL) is None
 
     def test_other_rank_errors_raise(self):
         client = manager_client({"arm": xt_packet("arm", error_code=110)})
         with pytest.raises(CommandError):
-            client.alliance.set_rank(7002, AllianceRank.GENERAL)
+            client.alliance.membership.set_rank(7002, AllianceRank.GENERAL)
 
     def test_invite_sends_the_player_id_as_a_string(self):
         client = member_client()
 
-        client.alliance.invite(4242)
+        client.alliance.membership.invite(4242)
 
         assert conn(client).request_payloads == [("aip", {"SV": "4242"})]
 
     def test_an_invitation_to_no_such_player_raises(self):
         client = member_client({"aip": xt_packet("aip", error_code=GGEError.INVALID_PLAYER_ID)})
         with pytest.raises(CommandError):
-            client.alliance.invite(4242)
+            client.alliance.membership.invite(4242)
 
     def test_applications(self):
         reply = {
@@ -699,7 +699,7 @@ class TestAllianceMemberManagement:
         }
         client = member_client({"aal": xt_packet("aal", reply)})
 
-        applications = client.alliance.get_applications()
+        applications = client.alliance.membership.get_applications()
 
         assert conn(client).request_payloads == [("aal", {})]
         nearest = applications.applications[0]
@@ -716,7 +716,7 @@ class TestAllianceMemberManagement:
     def test_answer_application(self, accept, answer):
         client = member_client()
 
-        client.alliance.answer_application(4242, accept)
+        client.alliance.membership.answer_application(4242, accept)
 
         (sent,) = conn(client).request_payloads
         assert sent == ("aaa", {"PID": 4242, "A": answer})
@@ -725,7 +725,7 @@ class TestAllianceMemberManagement:
     def test_leave(self):
         client = member_client()
 
-        client.alliance.leave()
+        client.alliance.membership.leave()
 
         assert conn(client).request_payloads == [("aqi", {})]
 
@@ -738,7 +738,7 @@ class TestAllianceDiplomacy:
         reply = {"ODR": 0, "NDR": 1, "S": 2, "AS": GOLDEN_AIN["A"], "AO": {"AID": 55, "N": "Other"}}
         client = make_client({"adp": xt_packet("adp", reply)}, state=alliance_state())
 
-        response = client.alliance.change_diplomacy(55, DiplomacyStatus.NEUTRAL)
+        response = client.alliance.diplomacy.change(55, DiplomacyStatus.NEUTRAL)
 
         (sent,) = conn(client).request_payloads
         assert sent == ("adp", {"AID": 55, "NDR": 1, "T": 0})
@@ -749,13 +749,13 @@ class TestAllianceDiplomacy:
 
     def test_accepting_a_demanded_peace_offer_sends_its_negative_tribute(self):
         client = make_client(state=alliance_state())
-        client.alliance.change_diplomacy(55, DiplomacyStatus.NEUTRAL, tribute=-25)
+        client.alliance.diplomacy.change(55, DiplomacyStatus.NEUTRAL, tribute=-25)
         assert conn(client).request_payloads == [("adp", {"AID": 55, "NDR": 1, "T": -25})]
 
     def test_refuse_diplomacy(self):
         client = member_client({"ard": xt_packet("ard", {"A": {"AID": 55, "N": "Other"}})})
 
-        alliance = client.alliance.refuse_diplomacy(55)
+        alliance = client.alliance.diplomacy.refuse(55)
 
         assert conn(client).request_payloads == [("ard", {"AID": 55})]
         assert alliance is not None and alliance.alliance_id == 55
@@ -779,7 +779,7 @@ class TestAllianceDiplomacy:
         reply = {"gcu": {"C1": 900, "C2": 10}, "grc": {"W": 1}, "ain": GOLDEN_AIN}
         client = member_client({"ado": xt_packet("ado", reply)}, castles=[(12345, Kingdom.ICE)])
 
-        response = client.alliance.donate(12345, AllianceDonation(wood=500, coins=100, rift_coins=2))
+        response = client.alliance.treasury.donate(12345, AllianceDonation(wood=500, coins=100, rift_coins=2))
 
         (sent,) = conn(client).request_payloads
         assert sent == ("ado", {"AID": 12345, "KID": 2, "RV": {"W": 500, "C1": 100, "RC": 2}})
@@ -792,22 +792,22 @@ class TestAllianceDiplomacy:
         client = member_client({"ado": xt_packet("ado", reply)}, castles=[(12345, Kingdom.GREEN)])
 
         with pytest.raises(ValueError, match="spend_rubies=True"):
-            client.alliance.donate(12345, AllianceDonation(wood=5, rubies=50))
+            client.alliance.treasury.donate(12345, AllianceDonation(wood=5, rubies=50))
         assert conn(client).request_payloads == []
 
-        client.alliance.donate(12345, AllianceDonation(rubies=50), spend_rubies=True)
+        client.alliance.treasury.donate(12345, AllianceDonation(rubies=50), spend_rubies=True)
         assert conn(client).request_payloads == [("ado", {"AID": 12345, "KID": 0, "RV": {"C2": 50}})]
 
     def test_an_empty_donation_is_not_sent(self):
         client = make_client(castles=[(12345, Kingdom.GREEN)])
         with pytest.raises(ValueError):
-            client.alliance.donate(12345, AllianceDonation())
+            client.alliance.treasury.donate(12345, AllianceDonation())
         assert conn(client).request_payloads == []
 
     def test_a_donation_from_a_castle_not_in_the_castle_list_raises(self):
         client = make_client(castles=[(777, Kingdom.GREEN)])
         with pytest.raises(UnknownCastleError):
-            client.alliance.donate(12345, AllianceDonation(wood=1))
+            client.alliance.treasury.donate(12345, AllianceDonation(wood=1))
         assert conn(client).request_payloads == []
 
 
@@ -822,7 +822,7 @@ class TestAllianceReviewFollowUps:
 
         client._on_packet(xt_packet("aqi", {}))
 
-        assert client.alliance.help_requests == []
+        assert client.alliance.help.requests == []
 
     def test_a_refused_leave_keeps_the_help_list(self):
         client = make_client(state=GameState())
@@ -830,4 +830,4 @@ class TestAllianceReviewFollowUps:
 
         client._on_packet(xt_packet("aqi", {}, error_code=21))
 
-        assert [r.list_id for r in client.alliance.help_requests] == [31]
+        assert [r.list_id for r in client.alliance.help.requests] == [31]

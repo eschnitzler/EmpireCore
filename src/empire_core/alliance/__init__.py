@@ -241,7 +241,19 @@ from .models.membership import (
     SetLookingForMembersRequest,
     SetLookingForMembersResponse,
 )
-from .service import AllianceHelpUpdate, AllianceService
+from .service import (
+    AllianceBookmarksService,
+    AllianceDiplomacyService,
+    AllianceForumService,
+    AllianceHelpService,
+    AllianceHelpUpdate,
+    AllianceHorizonService,
+    AllianceMembershipService,
+    AllianceMembersService,
+    AllianceService,
+    AllianceSettingsService,
+    AllianceTreasuryService,
+)
 
 if TYPE_CHECKING:
     from empire_core.gamedata import (
@@ -479,6 +491,15 @@ __all__ = [
     "OnlineState",
     "AllianceHelpUpdate",
     "AllianceService",
+    "AllianceBookmarksService",
+    "AllianceForumService",
+    "AllianceHelpService",
+    "AllianceSettingsService",
+    "AllianceDiplomacyService",
+    "AllianceTreasuryService",
+    "AllianceHorizonService",
+    "AllianceMembershipService",
+    "AllianceMembersService",
     "Kingdom",
     "RankingType",
     "AllianceCrestColor",

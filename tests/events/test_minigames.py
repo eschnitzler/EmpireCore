@@ -32,7 +32,7 @@ class TestWheelOfFortune:
     def test_spin_sends_the_wheel_and_updates_it(self):
         reply = {**WHEEL, "WC": 4, "R": [["C1", 500]], "OR": [12], "OP": [40]}
         client = events_client([{"EID": 15}], {"lws": xt_packet("lws", reply)})
-        result = client.events.spin_wheel_of_fortune()
+        result = client.events.wheel.spin()
         assert conn(client).request_payloads == [("lws", {"LWET": 0})]
         assert result.winning_category == 4
         assert result.rewards[0].kind is CollectableKind.COINS and result.rewards[0].amount == 500
@@ -44,27 +44,25 @@ class TestWheelOfFortune:
     def test_sale_days_spin_updates_the_sale_days_wheel(self):
         reply = {**WHEEL, "LWET": 1, "WC": 1, "R": []}
         client = events_client([{"EID": 15}, {"EID": 89}], {"lws": xt_packet("lws", reply)})
-        client.events.spin_wheel_of_fortune(WheelOfFortuneType.WHEEL_OF_UNIMAGINABLE_AFFLUENCE)
+        client.events.wheel.spin(WheelOfFortuneType.WHEEL_OF_UNIMAGINABLE_AFFLUENCE)
         assert conn(client).request_payloads == [("lws", {"LWET": 1})]
         assert client.state.get_event(Event.WHEEL_OF_UNIMAGINABLE_AFFLUENCE).win_class == 3
         assert client.state.get_event(Event.WHEEL_OF_FORTUNE).win_class == 0
 
     def test_mode_change_flips_the_mode(self):
         client = events_client([{"EID": 15, "PMA": 0}], {"lwm": xt_packet("lwm", {"JSID": 2, "JHID": 5})})
-        client.events.change_wheel_of_fortune_mode()
+        client.events.wheel.change_mode()
         wheel = client.state.get_event(Event.WHEEL_OF_FORTUNE)
         assert conn(client).request_payloads == [("lwm", {})]
         assert (wheel.pro_mode, wheel.jackpot_set_id, wheel.jackpot_spin_set_id) == (True, 2, 5)
 
-    @pytest.mark.parametrize(
-        "method,command", [("buy_wheel_of_fortune_jackpot", "lwj"), ("increase_wheel_of_fortune_win_class", "lwc")]
-    )
+    @pytest.mark.parametrize("method,command", [("buy_jackpot", "lwj"), ("increase_win_class", "lwc")])
     def test_ruby_actions_need_consent_and_update_the_wheel(self, method, command):
         client = events_client([{"EID": 15}], {command: xt_packet(command, {**WHEEL, "R": []})})
         with pytest.raises(ValueError, match="spend_rubies=True"):
-            getattr(client.events, method)()
+            getattr(client.events.wheel, method)()
         assert conn(client).request_payloads == []
-        getattr(client.events, method)(spend_rubies=True)
+        getattr(client.events.wheel, method)(spend_rubies=True)
         assert conn(client).request_payloads == [(command, {})]
         assert client.state.get_event(Event.WHEEL_OF_FORTUNE).win_class == 3
 
@@ -72,13 +70,13 @@ class TestWheelOfFortune:
         client = events_client([{"EID": 15}], {"lws": xt_packet("lws", error_code=1)})
         before = client.state.get_event(Event.WHEEL_OF_FORTUNE)
         with pytest.raises(CommandError):
-            client.events.spin_wheel_of_fortune()
+            client.events.wheel.spin()
         assert client.state.get_event(Event.WHEEL_OF_FORTUNE) is before
 
     def test_not_running_sends_nothing(self):
         client = events_client([])
         with pytest.raises(EventNotRunningError):
-            client.events.spin_wheel_of_fortune()
+            client.events.wheel.spin()
         assert conn(client).request_payloads == []
 
     def test_jackpot_reply_parses_as_a_spin(self):
@@ -151,23 +149,25 @@ class TestDonation:
     def test_progress_is_kept_on_the_event(self):
         reply = {"DIS": [{"DII": 5, "DIP": 120}]}
         client = events_client([{"EID": 123}], {"gdti": xt_packet("gdti", reply)})
-        assert client.events.donated_points is None
-        points = client.events.get_imperial_patronage_progress()
+        assert client.events.imperial_patronage.donated_points is None
+        points = client.events.imperial_patronage.get_progress()
         assert conn(client).request_payloads == [("gdti", {})]
         assert [(row.donation_item_id, row.points) for row in points] == [(5, 120)]
-        assert client.events.donated_points == points
+        assert client.events.imperial_patronage.donated_points == points
 
     def test_donation_sends_the_items_given(self):
         reply = {"DIS": [{"DII": 5, "DIP": 130}]}
         client = events_client([{"EID": 123}], {"ddi": xt_packet("ddi", reply)})
-        points = client.events.donate_items({DonationItemId(5): 10, DonationItemId(6): 0}, spend_rubies=True)
+        points = client.events.imperial_patronage.donate(
+            {DonationItemId(5): 10, DonationItemId(6): 0}, spend_rubies=True
+        )
         assert conn(client).request_payloads == [("ddi", {"DIV": [{"DII": 5, "DIA": 10}]})]
-        assert points[0].points == 130 and client.events.donated_points == points
+        assert points[0].points == 130 and client.events.imperial_patronage.donated_points == points
 
     def test_a_donation_without_consent_sends_nothing(self):
         client = events_client([{"EID": 123}])
         with pytest.raises(ValueError, match="spend_rubies"):
-            client.events.donate_items({5: 10})
+            client.events.imperial_patronage.donate({5: 10})
         assert conn(client).request_payloads == []
 
 

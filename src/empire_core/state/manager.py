@@ -343,7 +343,7 @@ class GameState(
                                          ``cmr``
     joined castle's resource carts       ``rci`` (pushed), ``jaa``,   ``client.castle.join(id)``
                                          ``rcc``
-    joined castle's construction slots   ``jaa``, ``gca``/``ego``     ``client.castle.get_build_queue()``
+    joined castle's construction slots   ``jaa``, ``gca``/``ego``     ``client.castle.buildings.get_queue()``
                                          (pushed), ``scl``, the
                                          building replies (``ebu``,
                                          ...)
@@ -352,13 +352,13 @@ class GameState(
                                          the building replies
                                          (``ebu``, ``eup``, ...)
     player identity/level/XP             ``gpi``/``gxp``/``glu``      re-login
-    player coins/rubies, VIP, alliance    ``gcu``/``vip``/``gal``      ``client.player.get_vip_status()`` (VIP)
-    honor, protection                    ``gho``/``uap``              ``client.player.get_protection()``
+    player coins/rubies, VIP, alliance    ``gcu``/``vip``/``gal``      ``client.player.standing.get_vip_status()`` (VIP)
+    honor, protection                    ``gho``/``uap``              ``client.player.protection.get()``
     special currencies                   ``sce`` (pushed)             --
     spies owned, before boosts           ``gms`` (pushed)             re-login
     commanders and castellans            ``gli``, the replies that    ``client.commanders.get_all()``
                                          carry one (``arl``, ...)
-    Legendary and sceat skills              ``skl``, ``ego``, ``skr``    ``client.player.get_skills()``
+    Legendary and sceat skills              ``skl``, ``ego``, ``skr``    ``client.player.skills.get()``
     your alliance's details, members     ``ain``, ``acn``, ``akm``,   ``client.alliance.get_alliance_info(id)``
                                          ..., ``acm`` (online)
     alliance chat history                ``acl``, ``acm`` (pushed)    --
@@ -376,14 +376,14 @@ class GameState(
     daily reset                          ``drt`` (login only)         re-login
     attack counter                       ``gai`` (pushed)             re-login
     officers' school training            ``gatp``, ``gtp``            re-login
-    officers' school programs            ``gtp``                      ``client.player.get_training_programs()``
+    officers' school programs            ``gtp``                      ``client.player.training.get_programs()``
     hunter                               ``hin``, ``jaa``             ``client.castle.join(...)``
     open citizen judgement               ``sjc`` (pushed), ``jjc``    --
     your hero                            ``hdc``                      --
-    daimyo areas, contracts, efforts     ``gda``, ``gdc``, ``gdw``    ``client.events.get_daimyo_areas()``, ...
+    daimyo areas, contracts, efforts     ``gda``, ``gdc``, ``gdw``    ``client.events.daimyo.get_areas()``, ...
     boosted global effects               ``bie`` (pushed)             re-login
     gift packages                        ``pgl``                      re-login
-    ruby wishing well                    ``rww``                      ``client.castle.get_wishing_well()``
+    ruby wishing well                    ``rww``                      ``client.castle.wishing_well.get()``
     packages bought                      ``gbc``, ``sbp``             ``client.shop.get_package_buy_counts(id)``
     new relics flag                      ``nrf`` (pushed)             re-login
     frozen food production               ``DTS`` (pushed)             re-login
@@ -392,31 +392,31 @@ class GameState(
     symbols earned and unlocked          ``gus`` (pushed)             --
     temporary name, password, email      ``scd``                      re-login
     messages sent today                  ``mcd`` (pushed)             re-login
-    player name changes and cooldown     ``gnci``                     ``client.player.get_player_name_change_info()``
+    player name changes and cooldown     ``gnci``                     ``client.player.account.get_name_change_info()``
     account deletion                     ``psd`` (pushed)             --
     gems and relic gems                  ``ggm``, ``gec`` (pushed)    ``client.equipment.get_gems()``
     loot boxes, key progress             ``gls`` (pushed)             re-login
     inventory space                      ``esl``, the crafting and    ``client.equipment.get_inventory_space()``
                                          selling replies
-    kingdoms, transfers between them     ``kpi``, the transfer        ``client.castle.get_kingdoms()``
+    kingdoms, transfers between them     ``kpi``, the transfer        ``client.castle.kingdoms.get()``
                                          replies
     royal towers, monuments, labs        ``gkl``/``gml``/``gll``,     re-login
                                          ``mir`` (pushed)
-    monument and laboratory levels       ``gmp``/``glp``              ``client.castle.get_landmark_progress()``
+    monument and laboratory levels       ``gmp``/``glp``              ``client.castle.landmarks.get_progress()``
     monument and laboratory resets       ``mre``/``lrr`` (pushed)     re-login
-    villages                             ``kgv``                      ``client.castle.get_villages()``
-    Storm Islands standing               ``sii``, ``ikr`` (pushed)    ``client.player.get_storm_islands_info()``
+    villages                             ``kgv``                      ``client.castle.villages.get()``
+    Storm Islands standing               ``sii``/``ikr`` (pushed)    ``client.player.standing.get_storm_islands_info()``
     mercenary missions                   ``mpe``                      re-login
     treasure maps, treasure hunt's map   ``tmp``/``thi``, the         ``client.map.get_treasure_maps()``
                                          treasure map replies
-    crafting queues                      ``crin``, ``jaa``, the       ``client.castle.get_crafting_queues()``
+    crafting queues                      ``crin``, ``jaa``, the       ``client.castle.crafting.get_queues()``
                                          crafting action replies
-    fusion forges                        ``ffi``                      ``client.castle.get_fusion_forges()``
-    tax collection                       ``txi``, ``txs``, ``txc``,   ``client.castle.get_tax_info()``
+    fusion forges                        ``ffi``                      ``client.castle.fusion_forge.get_forges()``
+    tax collection                       ``txi``, ``txs``, ``txc``,   ``client.castle.tax.get()``
                                          ``btx``
     construction item expiry             ``nec`` (pushed)             re-login
     resource citizen                     ``irc`` (pushed)             --
-    decoration storages                  ``sin``, the replies that    ``client.castle.get_decoration_storages()``
+    decoration storages                  ``sin``, the replies that    ``client.castle.decorations.get_storages()``
                                          carry one (``ebu``, ...)
     running events, scores, ends         ``sei``/``tei`` (pushed),    ``client.events.refresh()``
                                          ``see``/``tee``, ``pep``,

@@ -115,8 +115,8 @@ The smaller services have no guide of their own; their
   leaderboards, `get_ranking_list`, `get_own_ranking_page`,
   `get_ranking_window` and `search_leaderboard`.
 - `client.events`: `refresh()`, `get_active_events()` with the events' in-game
-  titles, `league_id(event_id)` for the leaderboards, `get_scores(event)`
-  and `get_own_points(event)` for your own rank and points;
+  titles, `scores.league_id(event_id)` for the leaderboards, `scores.get(event)`
+  and `scores.get_own_points(event)` for your own rank and points;
   the running events and their scoreboards have a [guide](events.md).
 
 ## Spending rubies
@@ -130,20 +130,20 @@ call always does.
 
 | Rubies are spent on | Calls | Needs the flag |
 |---|---|---|
-| A ruby price of the item | `castle.build`, `upgrade_building`, `upgrade_defense`, `army.produce_units`, `heal_units`, `player.hold_feast` | when the game data prices it in rubies |
-| Missing resources | `castle.build`, `upgrade_building`, `upgrade_defense`, `repair_building`, `upgrade_wishing_well`, `army.produce_units`, `player.hold_feast` | with the flag they are paid with rubies; without it never |
-| Finishing at once | `castle.finish_construction` | over 240 seconds left, or a time left it cannot work out |
-| | `castle.repair_all`, `castle.finish_research`, `finish_wishing_well`, `player.skip_sceat_skill_activation`, `army.skip_heal`, `double_production_slot`, `skip_production_slot`, `start_recruitment_loop` | always |
+| A ruby price of the item | `castle.buildings.build`, `castle.buildings.upgrade`, `castle.buildings.upgrade_defense`, `army.produce_units`, `heal_units`, `player.boosters.hold_feast` | when the game data prices it in rubies |
+| Missing resources | `castle.buildings.build`, `castle.buildings.upgrade`, `castle.buildings.upgrade_defense`, `castle.buildings.repair`, `castle.wishing_well.upgrade`, `army.produce_units`, `player.boosters.hold_feast` | with the flag they are paid with rubies; without it never |
+| Finishing at once | `castle.buildings.finish` | over 240 seconds left, or a time left it cannot work out |
+| | `castle.buildings.repair_all`, `castle.research.finish`, `castle.wishing_well.finish`, `player.skills.skip_sceat_activation`, `army.skip_heal`, `double_production_slot`, `skip_production_slot`, `start_recruitment_loop` | always |
 | Production slots | `army.unlock_production_slot` | always |
 | Copying a queue | `army.copy_recruitment` | a target's `doubling_ruby_cost` above 0 |
 | | `army.heal_all` | a price above 0 |
 | Travel | `movements.send_resources`, `send_support`, `send_troops`, `attack.send_attack`, the `client.spy` sends | a horse that costs rubies (not paid with feathers), any slowdown, the premium commander when none is free |
-| Boosters | `player.hire_booster`, `castle.bribe_tax_collector` | always |
-| Your level and flag | `player.buy_level`, `player.buy_premium_flag` | always |
-| The ruby wishing well's entry | `castle.start_wishing_well` | always |
+| Boosters | `player.boosters.hire`, `castle.tax.bribe_collector` | always |
+| Your level and flag | `player.standing.buy_level`, `player.account.buy_premium_flag` | always |
+| The ruby wishing well's entry | `castle.wishing_well.start` | always |
 | Time-limited campaigns | `events.buy_campaign_quest`, `buy_campaign_reward` | always |
 | Event shops | `shop.buy_event_package` | a package priced in rubies; with the flag the costs you lack are paid with rubies |
-| The rest | `castle.buy_expansion`, `rename`, `start_tax`, `castle.start_research`, `alliance.donate` | a premium expansion; a rename with no premium account; tax types 5 and 6; a ruby research; donated rubies |
+| The rest | `castle.buildings.buy_expansion`, `rename`, `castle.tax.start`, `castle.research.start`, `alliance.treasury.donate` | a premium expansion; a rename with no premium account; tax types 5 and 6; a ruby research; donated rubies |
 
 Pricing reads the game data, loaded on first use; the call raises
 `GameDataNotLoadedError` when it cannot be loaded. Minute skips are items, not rubies, and need

@@ -31,7 +31,7 @@ from empire_core.ranking.models import (
     SearchRankingListRequest,
     SearchRankingListResponse,
 )
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService, ServiceMixin
 
 if TYPE_CHECKING:
     from empire_core.gamedata import LeagueType
@@ -50,14 +50,50 @@ _LEAGUE_PART = {
 }
 
 
-class ScoresMixin(ServiceMixin):
+class ActiveEventsMixin(ServiceMixin):
+    def get_active_events(self, lang: str = "en", force_refresh: bool = False) -> list[GameEvent]:
+        """
+        The running events with their in-game titles, in the order they started.
+
+        The titles come from the game's language CDN (see
+        :func:`~empire_core.events.titles.get_event_titles`); without one, an event is
+        named by its ``Event`` member, or its id when the library does not know it.
+        An empty list means no event is running: a CDN outage only costs the titles.
+
+        Args:
+            lang: Language code for the titles (default: "en")
+            force_refresh: Fetch the titles again even when the cached ones are fresh
+
+        Example:
+            for event in client.events.get_active_events():
+                print(event.display_name, round(event.details.remaining_seconds()))
+        """
+        events = self.client.state.get_events()
+        titles = get_event_titles(lang=lang, force_refresh=force_refresh) if events else {}
+        return [
+            GameEvent(
+                event_id=eid,
+                display_name=titles.get(eid)
+                or (event.event_id.name if isinstance(event.event_id, Event) else str(eid)),
+                details=event,
+            )
+            for eid, event in events.items()
+        ]
+
+
+class EventScoresService(BaseService):
+    """Look up event leagues, scoreboards, rankings and personal points.
+
+    Reached as ``client.events.scores``.
+    """
+
     def league_id(self, event: Event | int, part: str | None = None) -> LeagueTypeId:
         """
         The league your score is in for a running event, the ``LID`` of its sei entry; nothing is sent.
 
         Pass it as ``league_type_id`` to ``client.ranking.get_ranking_list``,
         ``get_own_ranking_page`` and ``get_ranking_window``, as the client's
-        leaderboard dialogs do. :meth:`get_scores` reads it for you.
+        leaderboard dialogs do. :meth:`get` reads it for you.
 
         Args:
             event: The event (EID)
@@ -84,7 +120,7 @@ class ScoresMixin(ServiceMixin):
         return 1
 
     @property
-    def running_score_events(self) -> list[Event]:
+    def running(self) -> list[Event]:
         """The running events that have a scoreboard, in the order they started; nothing is sent."""
         return [Event(eid) for eid in self.client.state.get_events() if eid in EVENT_SCOREBOARDS]
 
@@ -101,7 +137,7 @@ class ScoresMixin(ServiceMixin):
             raise ValueError(f"event {event!r} has no scoreboard; these do: {names}")
         return board
 
-    def get_scores(
+    def get(
         self,
         event: Event,
         *,
@@ -272,32 +308,3 @@ class ScoresMixin(ServiceMixin):
         if event == 123:  # Event.IMPERIAL_PATRONAGE
             return -1
         return self.league_id(event, _LEAGUE_PART.get(board))
-
-    def get_active_events(self, lang: str = "en", force_refresh: bool = False) -> list[GameEvent]:
-        """
-        The running events with their in-game titles, in the order they started.
-
-        The titles come from the game's language CDN (see
-        :func:`~empire_core.events.titles.get_event_titles`); without one, an event is
-        named by its ``Event`` member, or its id when the library does not know it.
-        An empty list means no event is running: a CDN outage only costs the titles.
-
-        Args:
-            lang: Language code for the titles (default: "en")
-            force_refresh: Fetch the titles again even when the cached ones are fresh
-
-        Example:
-            for event in client.events.get_active_events():
-                print(event.display_name, round(event.details.remaining_seconds()))
-        """
-        events = self.client.state.get_events()
-        titles = get_event_titles(lang=lang, force_refresh=force_refresh) if events else {}
-        return [
-            GameEvent(
-                event_id=eid,
-                display_name=titles.get(eid)
-                or (event.event_id.name if isinstance(event.event_id, Event) else str(eid)),
-                details=event,
-            )
-            for eid, event in events.items()
-        ]

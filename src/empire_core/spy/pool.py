@@ -74,7 +74,7 @@ def legendary_spy_bonus(game_data: GameData, legendary_skill_ids: Iterable[EnumO
 
     Args:
         game_data: Loaded tables
-        legendary_skill_ids: ``SkillList.legendary_skill_ids``, from ``client.player.get_skills()``
+        legendary_skill_ids: ``SkillList.legendary_skill_ids``, from ``client.player.skills.get()``
 
     Client: ``CastleLegendSkillData.getTotalValueOfLegendSkillEffect`` (bundle line 112086)
     """

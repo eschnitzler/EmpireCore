@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -26,7 +27,7 @@ from empire_core.alliance.models.search import AllianceSearchResult, SearchAllia
 from empire_core.enums import GGEError
 from empire_core.exceptions import CommandError, NotInAllianceError, PacketError
 from empire_core.protocol.base import BaseRequest, BaseResponse
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService, ServiceMixin
 
 logger = logging.getLogger(__name__)
 
@@ -40,10 +41,6 @@ def _echoed(alliance: AllianceInfo | None, command: str) -> AllianceInfo:
 
 
 class OwnAllianceMixin(ServiceMixin):
-    # =========================================================================
-    # Member Operations
-    # =========================================================================
-
     def get_alliance_info(self, alliance_id: int, *, timeout: float = 5.0) -> AllianceInfo:
         """
         Get info about an alliance.
@@ -64,74 +61,6 @@ class OwnAllianceMixin(ServiceMixin):
                 with self.client.state.alliance_info_read(alliance_id):
                     return _echoed(self.request(request, GetAllianceInfoResponse, timeout=timeout).alliance, "ain")
             return _echoed(self.request(request, GetAllianceInfoResponse, timeout=timeout).alliance, "ain")
-
-    def get_members(self, alliance_id: int, *, timeout: float = 5.0) -> list[AllianceMember]:
-        """
-        Get the list of alliance members from the server.
-
-        This fetches alliance info and returns all members with their
-        online status (via AMI array), level, rank, etc.
-
-        Args:
-            alliance_id: Your own is ``client.alliance.local_alliance_id``; another
-                alliance's is ``AllianceSearchResult.alliance_id`` from :meth:`search_alliances`
-                or a player's ``client.player.get_player_info(player_id).alliance_id``
-            timeout: Timeout in seconds to wait for response
-
-        Returns:
-            List of AllianceMember objects
-
-        Example:
-            members = client.alliance.get_members(301)
-            for member in members:
-                print(f"{member.name}: online={member.is_online}")
-        """
-        response = self.request(
-            GetAllianceInfoRequest(alliance_id=alliance_id), GetAllianceInfoResponse, timeout=timeout
-        )
-        return response.members
-
-    def get_online_members(self, alliance_id: int, *, timeout: float = 5.0) -> list[AllianceMember]:
-        """
-        Get alliance members who are currently online.
-
-        Fetches the member list and filters to only online members
-        (members with online status from AMI array).
-
-        Args:
-            alliance_id: Your own is ``client.alliance.local_alliance_id``; another
-                alliance's is ``AllianceSearchResult.alliance_id`` from :meth:`search_alliances`
-                or a player's ``client.player.get_player_info(player_id).alliance_id``
-            timeout: Timeout in seconds to wait for response
-
-        Returns:
-            List of online AllianceMember objects
-
-        Example:
-            online = client.alliance.get_online_members(301)
-            print(f"{len(online)} members online")
-        """
-        members = self.get_members(alliance_id, timeout=timeout)
-        return [m for m in members if m.is_online]
-
-    def get_member(self, alliance_id: int, player_id: int, *, timeout: float = 5.0) -> AllianceMember | None:
-        """
-        Get one member of an alliance, from a fresh member list.
-
-        Your own alliance's members are also in ``client.state.get_own_alliance()``, without a request.
-
-        Args:
-            alliance_id: The alliance, as for :meth:`get_members`
-            player_id: The member's ``AllianceMember.player_id``
-
-        Returns:
-            The member, or None when the alliance has no such member
-        """
-        return next((m for m in self.get_members(alliance_id, timeout=timeout) if m.player_id == player_id), None)
-
-    # =========================================================================
-    # Search Operations
-    # =========================================================================
 
     def search_alliances(self, search_term: str, *, timeout: float = 5.0) -> list[AllianceSearchResult]:
         """
@@ -183,10 +112,6 @@ class OwnAllianceMixin(ServiceMixin):
 
         logger.debug(f"Alliance search found {len(response.results)} results")
         return list(response.results)
-
-    # =========================================================================
-    # Own Alliance Operations
-    # =========================================================================
 
     @property
     def local_alliance_id(self) -> int | None:
@@ -261,51 +186,6 @@ class OwnAllianceMixin(ServiceMixin):
                 raise NotInAllianceError() from e
             raise
 
-    def get_local_members(self, *, timeout: float = 5.0) -> list[AllianceMember]:
-        """
-        Get members of the local player's alliance.
-
-        Convenience method that automatically uses the logged-in player's
-        alliance ID.
-
-        Args:
-            timeout: Timeout in seconds to wait for response
-
-        Returns:
-            List of AllianceMember objects
-
-        Raises:
-            NotInAllianceError: You are in no alliance; nothing is sent
-
-        Example:
-            members = client.alliance.get_local_members()
-            for member in members:
-                print(f"{member.name}: {'online' if member.is_online else 'offline'}")
-        """
-        return self.get_members(self._require_local_alliance_id(), timeout=timeout)
-
-    def get_local_online_members(self, *, timeout: float = 5.0) -> list[AllianceMember]:
-        """
-        Get online members of the local player's alliance.
-
-        Convenience method that automatically uses the logged-in player's
-        alliance ID and filters to online members only.
-
-        Args:
-            timeout: Timeout in seconds to wait for response
-
-        Returns:
-            List of online AllianceMember objects
-
-        Raises:
-            NotInAllianceError: You are in no alliance; nothing is sent
-
-        Example:
-            online = client.alliance.get_local_online_members()
-            print(f"{len(online)} alliance members online")
-        """
-        return self.get_online_members(self._require_local_alliance_id(), timeout=timeout)
-
     def get_chronicle(self, *, timeout: float = 5.0) -> list[AllianceChronicleEntry]:
         """
         Get your alliance's chronicle, newest first.
@@ -335,3 +215,119 @@ class OwnAllianceMixin(ServiceMixin):
         with self._own_alliance(sent_outside_one=True):
             response = self.request(AllianceSubscriberCountRequest(), AllianceSubscriberCountResponse, timeout=timeout)
         return response.subscriber_count
+
+
+class AllianceMembersService(BaseService):
+    """Read member lists for your alliance or any other alliance.
+
+    Reached as ``client.alliance.members``.
+    """
+
+    def list(self, alliance_id: int, *, timeout: float = 5.0) -> builtins.list[AllianceMember]:
+        """
+        Get the list of alliance members from the server.
+
+        This fetches alliance info and returns all members with their
+        online status (via AMI array), level, rank, etc.
+
+        Args:
+            alliance_id: Your own is ``client.alliance.local_alliance_id``; another
+                alliance's is ``AllianceSearchResult.alliance_id`` from :meth:`AllianceService.search_alliances`
+                or a player's ``client.player.get_player_info(player_id).alliance_id``
+            timeout: Timeout in seconds to wait for response
+
+        Returns:
+            List of AllianceMember objects
+
+        Example:
+            members = client.alliance.members.list(301)
+            for member in members:
+                print(f"{member.name}: online={member.is_online}")
+        """
+        response = self.request(
+            GetAllianceInfoRequest(alliance_id=alliance_id), GetAllianceInfoResponse, timeout=timeout
+        )
+        return response.members
+
+    def list_online(self, alliance_id: int, *, timeout: float = 5.0) -> builtins.list[AllianceMember]:
+        """
+        Get alliance members who are currently online.
+
+        Fetches the member list and filters to only online members
+        (members with online status from AMI array).
+
+        Args:
+            alliance_id: Your own is ``client.alliance.local_alliance_id``; another
+                alliance's is ``AllianceSearchResult.alliance_id`` from :meth:`AllianceService.search_alliances`
+                or a player's ``client.player.get_player_info(player_id).alliance_id``
+            timeout: Timeout in seconds to wait for response
+
+        Returns:
+            List of online AllianceMember objects
+
+        Example:
+            online = client.alliance.members.list_online(301)
+            print(f"{len(online)} members online")
+        """
+        members = self.list(alliance_id, timeout=timeout)
+        return [m for m in members if m.is_online]
+
+    def get(self, alliance_id: int, player_id: int, *, timeout: float = 5.0) -> AllianceMember | None:
+        """
+        Get one member of an alliance, from a fresh member list.
+
+        Your own alliance's members are also in ``client.state.get_own_alliance()``, without a request.
+
+        Args:
+            alliance_id: The alliance, as for :meth:`list`
+            player_id: The member's ``AllianceMember.player_id``
+
+        Returns:
+            The member, or None when the alliance has no such member
+        """
+        return next((m for m in self.list(alliance_id, timeout=timeout) if m.player_id == player_id), None)
+
+    def list_local(self, *, timeout: float = 5.0) -> builtins.list[AllianceMember]:
+        """
+        Get members of the local player's alliance.
+
+        Convenience method that automatically uses the logged-in player's
+        alliance ID.
+
+        Args:
+            timeout: Timeout in seconds to wait for response
+
+        Returns:
+            List of AllianceMember objects
+
+        Raises:
+            NotInAllianceError: You are in no alliance; nothing is sent
+
+        Example:
+            members = client.alliance.members.list_local()
+            for member in members:
+                print(f"{member.name}: {'online' if member.is_online else 'offline'}")
+        """
+        return self.list(self.client.alliance._require_local_alliance_id(), timeout=timeout)
+
+    def list_local_online(self, *, timeout: float = 5.0) -> builtins.list[AllianceMember]:
+        """
+        Get online members of the local player's alliance.
+
+        Convenience method that automatically uses the logged-in player's
+        alliance ID and filters to online members only.
+
+        Args:
+            timeout: Timeout in seconds to wait for response
+
+        Returns:
+            List of online AllianceMember objects
+
+        Raises:
+            NotInAllianceError: You are in no alliance; nothing is sent
+
+        Example:
+            online = client.alliance.members.list_local_online()
+            print(f"{len(online)} alliance members online")
+        """
+        return self.list_online(self.client.alliance._require_local_alliance_id(), timeout=timeout)

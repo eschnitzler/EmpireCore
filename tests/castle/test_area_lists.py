@@ -47,10 +47,10 @@ def test_villages_read_both_lists_and_keep_unknown_private_village_types():
 def test_login_brings_the_lists_and_the_monument_reset_read_through_the_castle_service():
     state = logged_in_state(gkl=GKL, gml=GML, kgv=KGV, mre={"MRS": 3600})
     client = make_client(state=state)
-    assert (towers := client.castle.royal_towers) is not None and len(towers.royal_towers) == 1
-    assert (monuments := client.castle.monuments) is not None and len(monuments.monuments) == 1
-    assert (villages := client.castle.villages) is not None and len(villages.villages) == 2
-    assert (reset := client.castle.monument_reset) is not None and 3590 <= reset.remaining_seconds() <= 3600
+    assert (towers := client.castle.landmarks.royal_towers) is not None and len(towers.royal_towers) == 1
+    assert (monuments := client.castle.landmarks.monuments) is not None and len(monuments.monuments) == 1
+    assert (villages := client.castle.villages.list) is not None and len(villages.villages) == 2
+    assert (reset := client.castle.landmarks.monument_reset) is not None and 3590 <= reset.remaining_seconds() <= 3600
     for section in ("gkl", "gml", "kgv", "mre"):
         assert state.get_last_packet_time(section) is not None
 
@@ -81,27 +81,27 @@ def test_monument_reset_keeps_the_countdown_only_when_it_counts_down():
 def test_get_villages_sends_kgv_and_its_reply_updates_state():
     client = make_client({"kgv": xt_packet("kgv", KGV)}, state=GameState())
     conn(client).on_packet = client._on_packet
-    villages = client.castle.get_villages()
+    villages = client.castle.villages.get()
     assert conn(client).request_payloads == [("kgv", {})]
     assert len(villages.villages) == 2
-    assert client.castle.villages == villages
+    assert client.castle.villages.list == villages
 
 
 def test_get_kingdoms_sends_kpi_and_merges_its_reply():
     state = logged_in_state(kpi={"UL": [{"KID": 2, "U": 1, "C": 1}, {"KID": 4, "U": 0}]})
     client = make_client({"kpi": xt_packet("kpi", {"UL": [{"KID": 4, "U": 1}]})}, state=state)
     conn(client).on_packet = client._on_packet
-    reply = client.castle.get_kingdoms()
+    reply = client.castle.kingdoms.get()
     assert conn(client).request_payloads == [("kpi", {})]
     assert isinstance(reply, KingdomInfoResponse)
-    kingdoms = client.castle.kingdoms
+    kingdoms = client.castle.kingdoms.info
     assert kingdoms is not None
     assert {k.kingdom_id: k.is_unlocked for k in kingdoms.kingdoms} == {Kingdom.ICE: True, Kingdom.STORM: True}
 
 
-@pytest.mark.parametrize("call", ["get_villages", "get_kingdoms"])
+@pytest.mark.parametrize("call", ["villages", "kingdoms"])
 def test_a_refused_read_raises(call):
-    command = {"get_villages": "kgv", "get_kingdoms": "kpi"}[call]
+    command = {"villages": "kgv", "kingdoms": "kpi"}[call]
     client = make_client({command: xt_packet(command, error_code=1)})
     with pytest.raises(CommandError):
-        getattr(client.castle, call)()
+        getattr(client.castle, call).get()

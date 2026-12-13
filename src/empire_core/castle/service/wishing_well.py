@@ -5,12 +5,19 @@ from __future__ import annotations
 from empire_core.castle.models.wishing_well import WishingWellRequest, WishingWellResponse, wishing_well_skip_rubies
 from empire_core.enums import WishingWellOption
 from empire_core.gamedata import WishingWellLevelDef
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService
 
 
-class WishingWellMixin(ServiceMixin):
+class WishingWellService(BaseService):
+    """Ruby wishing well and lucky pennies. Reached as ``client.castle.wishing_well``."""
+
     @property
-    def wishing_well_level(self) -> WishingWellLevelDef | None:
+    def status(self) -> WishingWellResponse | None:
+        """The ruby wishing well, from the last ``rww``; None until one arrived."""
+        return self.client.state.get_wishing_well()
+
+    @property
+    def level(self) -> WishingWellLevelDef | None:
         """
         The game data row of the wishing well's level, from the last ``rww``: its entry rubies, lucky pennies and
         running time. None until one arrived, or for a level the game data lacks.
@@ -23,15 +30,15 @@ class WishingWellMixin(ServiceMixin):
         well = self.client.state.get_wishing_well()
         return None if well is None else self._require_game_data().wishing_well_levels.get(well.level)
 
-    def get_wishing_well(self, *, timeout: float = 5.0) -> WishingWellResponse:
+    def get(self, *, timeout: float = 5.0) -> WishingWellResponse:
         """
-        Read the wishing well's level and time from the server; its reply also updates :attr:`wishing_well`.
+        Read the wishing well's level and time from the server; its reply also updates :attr:`status`.
 
         Client: ``CastleRubyWishingWellData.requestFreshWishingWellData`` (split.js line 110510)
         """
         return self.request(WishingWellRequest(option=WishingWellOption.UPDATE), WishingWellResponse, timeout=timeout)
 
-    def start_wishing_well(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> WishingWellResponse:
+    def start(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> WishingWellResponse:
         """
         Start the wishing well: it takes its level's entry rubies and lucky pennies, and gives twice the rubies
         once its waiting time has passed. See "Spending rubies" in the guides.
@@ -52,10 +59,10 @@ class WishingWellMixin(ServiceMixin):
         request = WishingWellRequest(option=WishingWellOption.START)
         return self.request(request, WishingWellResponse, timeout=timeout, spend_rubies=spend_rubies)
 
-    def finish_wishing_well(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> WishingWellResponse:
+    def finish(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> WishingWellResponse:
         """
         Finish the running wishing well now, for rubies; see "Spending rubies" in the guides. Whether the
-        rubies still need :meth:`collect_wishing_well` after is the server's to say; read the reply.
+        rubies still need :meth:`collect` after is the server's to say; read the reply.
 
         Args:
             spend_rubies: Allow the rubies it costs, :func:`wishing_well_skip_rubies` of the time left; without
@@ -78,7 +85,7 @@ class WishingWellMixin(ServiceMixin):
         request = WishingWellRequest(option=WishingWellOption.SKIP)
         return self.request(request, WishingWellResponse, timeout=timeout, spend_rubies=spend_rubies)
 
-    def collect_wishing_well(self, *, timeout: float = 5.0) -> WishingWellResponse:
+    def collect(self, *, timeout: float = 5.0) -> WishingWellResponse:
         """
         Collect the rubies of a finished wishing well.
 
@@ -87,7 +94,7 @@ class WishingWellMixin(ServiceMixin):
         """
         return self.request(WishingWellRequest(option=WishingWellOption.COLLECT), WishingWellResponse, timeout=timeout)
 
-    def upgrade_wishing_well(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> WishingWellResponse:
+    def upgrade(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> WishingWellResponse:
         """
         Upgrade the wishing well to its next level, for the wood and stone that level costs.
 

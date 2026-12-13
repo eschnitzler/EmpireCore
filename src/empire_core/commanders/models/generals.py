@@ -169,7 +169,7 @@ class GeneralsHubReward(BasePayload):
     """
     One draw of a spin: rows of collectables (``RR``) or reward ids (``RW``), given ``count`` times.
 
-    ``client.commanders.spin_generals_hub`` resolves reward ids into ``rewards`` through the game data.
+    ``client.commanders.generals.spin_hub`` resolves reward ids into ``rewards`` through the game data.
 
     Client: ``GeneralsHubRewardsComponent.onRewardsGained`` (bundle line 74934) reads ``RR`` over ``RW`` and
     adds the list ``A`` times, once when ``A`` is unset

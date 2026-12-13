@@ -134,7 +134,7 @@ class TestConstructionList:
 
     def test_get_build_queue(self):
         client = make_client({"scl": xt_packet("scl", {"OIDL": [5, -1], "SSC": 2})})
-        queue = client.castle.get_build_queue()
+        queue = client.castle.buildings.get_queue()
         assert conn(client).request_payloads == [("scl", {})]
         assert (queue.building_object_ids, queue.slot_count) == ([5], 2)
 
@@ -462,51 +462,53 @@ class TestBuildingService:
         ("call", "sent"),
         [
             (
-                lambda c: c.castle.build(101, 5, 6),
+                lambda c: c.castle.buildings.build(101, 5, 6),
                 [("ebu", {"WID": 101, "X": 5, "Y": 6, "R": 0, "PWR": 0, "PO": -1, "DOID": -1})],
             ),
             (
-                lambda c: c.castle.build(105, 5, 6, spend_rubies=True),
+                lambda c: c.castle.buildings.build(105, 5, 6, spend_rubies=True),
                 [("ebu", {"WID": 105, "X": 5, "Y": 6, "R": 0, "PWR": 1, "PO": -1, "DOID": -1})],
             ),
-            (lambda c: c.castle.upgrade_building(12345, 42), [JOIN, ("eup", {"OID": 42, "PWR": 0, "PO": -1})]),
-            (lambda c: c.castle.upgrade_building(12345, 48), [JOIN, ("eup", {"OID": 48, "PWR": 0, "PO": -1})]),
+            (lambda c: c.castle.buildings.upgrade(12345, 42), [JOIN, ("eup", {"OID": 42, "PWR": 0, "PO": -1})]),
+            (lambda c: c.castle.buildings.upgrade(12345, 48), [JOIN, ("eup", {"OID": 48, "PWR": 0, "PO": -1})]),
             (
-                lambda c: c.castle.upgrade_building(12345, 43, spend_rubies=True),
+                lambda c: c.castle.buildings.upgrade(12345, 43, spend_rubies=True),
                 [JOIN, ("eup", {"OID": 43, "PWR": 1, "PO": -1})],
             ),
             # IsoServerCommands.upgradeBuilding sends rww for a wishing well
             (
-                lambda c: c.castle.upgrade_building(12345, 61),
+                lambda c: c.castle.buildings.upgrade(12345, 61),
                 [JOIN, ("rww", {"PWR": 0, "_PO": -1, "WOP": "U"})],
             ),
             (
-                lambda c: c.castle.upgrade_building(12345, 62, spend_rubies=True, private_offer_id=7),
+                lambda c: c.castle.buildings.upgrade(12345, 62, spend_rubies=True, private_offer_id=7),
                 [JOIN, ("rww", {"PWR": 1, "_PO": -1, "WOP": "U"})],
             ),
-            (lambda c: c.castle.move_building(42, 3, 4, 1), [("emo", {"OID": 42, "X": 3, "Y": 4, "R": 1})]),
-            (lambda c: c.castle.sell_decoration(42), [("sbd", {"OID": 42})]),
-            (lambda c: c.castle.destroy_building(42), [("edo", {"OID": 42})]),
-            (lambda c: c.castle.finish_construction(12345, 44), [JOIN, ("fco", {"OID": 44, "FS": 1})]),
-            (lambda c: c.castle.finish_construction(12345, 47), [JOIN, ("fco", {"OID": 47, "FS": 1})]),
+            (lambda c: c.castle.buildings.move(42, 3, 4, 1), [("emo", {"OID": 42, "X": 3, "Y": 4, "R": 1})]),
+            (lambda c: c.castle.decorations.sell(42), [("sbd", {"OID": 42})]),
+            (lambda c: c.castle.buildings.destroy(42), [("edo", {"OID": 42})]),
+            (lambda c: c.castle.buildings.finish(12345, 44), [JOIN, ("fco", {"OID": 44, "FS": 1})]),
+            (lambda c: c.castle.buildings.finish(12345, 47), [JOIN, ("fco", {"OID": 47, "FS": 1})]),
             (
-                lambda c: c.castle.finish_construction(12345, 45, spend_rubies=True),
+                lambda c: c.castle.buildings.finish(12345, 45, spend_rubies=True),
                 [JOIN, ("fco", {"OID": 45, "FS": 0})],
             ),
             (
-                lambda c: c.castle.skip_construction_time(42, Currency.SKIP_10_MINUTES),
+                lambda c: c.castle.buildings.skip(42, Currency.SKIP_10_MINUTES),
                 [("msb", {"OID": 42, "MST": "MS3"})],
             ),
-            (lambda c: c.castle.upgrade_defense(12345, 42), [JOIN, ("eud", {"OID": 42, "PO": -1, "PWR": 0})]),
-            (lambda c: c.castle.repair_building(42), [("rbu", {"OID": 42, "PO": -1, "PWR": 0})]),
-            (lambda c: c.castle.repair_building(42, spend_rubies=True), [("rbu", {"OID": 42, "PO": -1, "PWR": 1})]),
-            (lambda c: c.castle.repair_all(spend_rubies=True), [("ira", {})]),
-            (lambda c: c.castle.buy_expansion(3, 4), [("ebe", {"X": 3, "Y": 4, "R": 0, "CT": 1})]),
+            (lambda c: c.castle.buildings.upgrade_defense(12345, 42), [JOIN, ("eud", {"OID": 42, "PO": -1, "PWR": 0})]),
+            (lambda c: c.castle.buildings.repair(42), [("rbu", {"OID": 42, "PO": -1, "PWR": 0})]),
+            (lambda c: c.castle.buildings.repair(42, spend_rubies=True), [("rbu", {"OID": 42, "PO": -1, "PWR": 1})]),
+            (lambda c: c.castle.buildings.repair_all(spend_rubies=True), [("ira", {})]),
+            (lambda c: c.castle.buildings.buy_expansion(3, 4), [("ebe", {"X": 3, "Y": 4, "R": 0, "CT": 1})]),
             (
-                lambda c: c.castle.buy_expansion(3, 4, expansion_type=ExpansionType.PREMIUM, spend_rubies=True),
+                lambda c: c.castle.buildings.buy_expansion(
+                    3, 4, expansion_type=ExpansionType.PREMIUM, spend_rubies=True
+                ),
                 [("ebe", {"X": 3, "Y": 4, "R": 0, "CT": 0})],
             ),
-            (lambda c: c.castle.open_treasure_chest(42), [("etc", {"OID": 42})]),
+            (lambda c: c.castle.collections.open_treasure_chest(42), [("etc", {"OID": 42})]),
         ],
     )
     def test_actions_send_the_client_payload(self, call: Any, sent: list[tuple[str, dict[str, Any]]]):
@@ -517,20 +519,20 @@ class TestBuildingService:
     @pytest.mark.parametrize(
         ("call", "reason"),
         [
-            (lambda c: c.castle.build(105, 5, 6), "900 rubies"),
-            (lambda c: c.castle.build(999, 5, 6), "not in the game data"),
-            (lambda c: c.castle.upgrade_building(12345, 43), "500 rubies"),
-            (lambda c: c.castle.upgrade_defense(12345, 43), "500 rubies"),
-            (lambda c: c.castle.upgrade_building(12345, 49), "500 rubies"),
-            (lambda c: c.castle.upgrade_building(12345, 46), "not in the castle"),
-            (lambda c: c.castle.upgrade_building(12345, 51), "no next level"),
-            (lambda c: c.castle.upgrade_building(12345, 60), "no next level"),
-            (lambda c: c.castle.upgrade_building(12345, 63), "no next level"),
-            (lambda c: c.castle.finish_construction(12345, 45), "seconds left"),
-            (lambda c: c.castle.finish_construction(12345, 46), "seconds left"),
-            (lambda c: c.castle.finish_construction(12345, 50), "seconds left"),
-            (lambda c: c.castle.repair_all(), "rubies"),
-            (lambda c: c.castle.buy_expansion(3, 4, expansion_type=ExpansionType.PREMIUM), "premium"),
+            (lambda c: c.castle.buildings.build(105, 5, 6), "900 rubies"),
+            (lambda c: c.castle.buildings.build(999, 5, 6), "not in the game data"),
+            (lambda c: c.castle.buildings.upgrade(12345, 43), "500 rubies"),
+            (lambda c: c.castle.buildings.upgrade_defense(12345, 43), "500 rubies"),
+            (lambda c: c.castle.buildings.upgrade(12345, 49), "500 rubies"),
+            (lambda c: c.castle.buildings.upgrade(12345, 46), "not in the castle"),
+            (lambda c: c.castle.buildings.upgrade(12345, 51), "no next level"),
+            (lambda c: c.castle.buildings.upgrade(12345, 60), "no next level"),
+            (lambda c: c.castle.buildings.upgrade(12345, 63), "no next level"),
+            (lambda c: c.castle.buildings.finish(12345, 45), "seconds left"),
+            (lambda c: c.castle.buildings.finish(12345, 46), "seconds left"),
+            (lambda c: c.castle.buildings.finish(12345, 50), "seconds left"),
+            (lambda c: c.castle.buildings.repair_all(), "rubies"),
+            (lambda c: c.castle.buildings.buy_expansion(3, 4, expansion_type=ExpansionType.PREMIUM), "premium"),
         ],
     )
     def test_a_call_that_spends_rubies_is_refused_before_the_action(self, call: Any, reason: str):
@@ -543,56 +545,56 @@ class TestBuildingService:
         # ABasicBuildingVO.getTimeLeftForBuilding: getBuildDuration() less the seconds done (row index 5)
         client = building_client()
         with pytest.raises(ValueError, match="spend_rubies=True"):
-            client.castle.finish_construction(12345, 45)
-        client.castle.finish_construction(12345, 44)
+            client.castle.buildings.finish(12345, 45)
+        client.castle.buildings.finish(12345, 44)
         assert conn(client).request_payloads[-1] == ("fco", {"OID": 44, "FS": 1})
 
     def test_the_time_left_needs_the_player_level(self):
         # basicBuildDuration reads lowLevelBuildDuration by the player's level
         client = building_client(level=0)
         with pytest.raises(ValueError, match="spend_rubies=True"):
-            client.castle.finish_construction(12345, 44)
+            client.castle.buildings.finish(12345, 44)
 
     def test_the_upgrade_price_follows_the_player_level(self):
         # getUpgradeCostList prices C2 with the next level's costC2, low level branch included
         client = building_client(level=2)
         with pytest.raises(ValueError, match="30 rubies"):
-            client.castle.upgrade_building(12345, 48)
+            client.castle.buildings.upgrade(12345, 48)
 
     def test_the_build_price_follows_the_player_level(self):
         # ABasicBuildingVO.costC2: the low level cost at the player's level, unless it is -1
         client = building_client()
         client.state.local_player = stub_player(level=1)
-        client.castle.build(106, 5, 6)
+        client.castle.buildings.build(106, 5, 6)
         client.state.local_player = stub_player(level=2)
         with pytest.raises(ValueError, match="20 rubies"):
-            client.castle.build(106, 5, 6)
+            client.castle.buildings.build(106, 5, 6)
         client.state.local_player = stub_player(level=3)
-        client.castle.build(106, 5, 6)
+        client.castle.buildings.build(106, 5, 6)
 
     def test_a_castle_not_yours_raises_before_joining(self):
         client = building_client()
         with pytest.raises(UnknownCastleError):
-            client.castle.upgrade_building(777, 42)
+            client.castle.buildings.upgrade(777, 42)
         with pytest.raises(UnknownCastleError):
-            client.castle.finish_construction(777, 44)
+            client.castle.buildings.finish(777, 44)
         assert conn(client).request_payloads == []
 
     def test_pricing_a_building_fails_when_the_game_data_cannot_be_loaded(self):
         client = building_client()
         client.game_data = None
         with pytest.raises(GameDataNotLoadedError, match="could not load the game data"):
-            client.castle.build(101, 5, 6)
+            client.castle.buildings.build(101, 5, 6)
         with pytest.raises(GameDataNotLoadedError, match="could not load the game data"):
-            client.castle.upgrade_building(12345, 42)
+            client.castle.buildings.upgrade(12345, 42)
         with pytest.raises(GameDataNotLoadedError, match="could not load the game data"):
-            client.castle.finish_construction(12345, 44)
+            client.castle.buildings.finish(12345, 44)
         assert conn(client).request_payloads == []
 
     def test_skip_construction_time_refuses_a_currency_that_is_no_minute_skip(self):
         client = make_client()
         with pytest.raises(ValueError, match="no minute skip"):
-            client.castle.skip_construction_time(42, Currency.CONSTRUCTION_TOKEN)
+            client.castle.buildings.skip(42, Currency.CONSTRUCTION_TOKEN)
         assert conn(client).request_payloads == []
 
     def test_skip_construction_time_refuses_a_minute_skip_you_hold_none_of(self):
@@ -602,10 +604,10 @@ class TestBuildingService:
         state.update_from_packet("sce", [["MS3", 0]])  # type: ignore[arg-type]
         client = make_client(state=state)  # type: ignore[arg-type]
         with pytest.raises(ValueError, match="SKIP_10_MINUTES"):
-            client.castle.skip_construction_time(42, Currency.SKIP_10_MINUTES)
+            client.castle.buildings.skip(42, Currency.SKIP_10_MINUTES)
         assert conn(client).request_payloads == []
 
     def test_a_rejected_build_raises(self):
         client = building_client({"ebu": xt_packet("ebu", error_code=21)})
         with pytest.raises(CommandError):
-            client.castle.build(101, 5, 6)
+            client.castle.buildings.build(101, 5, 6)

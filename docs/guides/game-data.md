@@ -68,8 +68,8 @@ Public calculators, reward readers and effect formatters use the process's game
 data automatically. For an offline or separately parsed dataset, pass the optional
 `game_data=data` keyword. For example, `campaign.rewards(game_data=saved_data)`.
 
-Cached player reads are available directly as `client.player.spent_skill_points`,
-`client.player.available_skill_points`, and `client.player.title_ids`. They use
+Cached player reads are available directly as `client.player.skills.spent_points`,
+`client.player.skills.available_points`, and `client.player.titles.ids`. They use
 that client's configured game data and send no game requests. The point reads
 are `None` until a skill list arrives; title reads require login data.
 
@@ -115,8 +115,8 @@ type's daily limit is `message_restriction(MessageType.USER_OUT)`, which
 `client.messages.sent_today.limit_reached(...)` checks. The alliance ranks and
 rights are `alliance_ranks` and `alliance_rights`; `alliance_rank_has_right(rank,
 right)`, `alliance_rank_may_rerank(rank, target_rank)` and
-`alliance_ranks_given_by(rank)` say what a rank may do, as `kick_member` and
-`set_rank` check it.
+`alliance_ranks_given_by(rank)` say what a rank may do, as `membership.kick` and
+`membership.set_rank` check it.
 
 The special servers and seasons have tables of their own, each keyed by an id type from
 `empire_core.gamedata`: the Outer Realms' `outer_realms_rank_points`, `outer_realms_rank_rewards`
@@ -225,7 +225,7 @@ For data newer than the generated enums, look a row up by the key that names it:
 ```python
 toril = data.general("Toril")           # None when no general has that name
 if toril is not None:
-    client.commanders.assign_general(commander_id=3, general=toril)
+    client.commanders.generals.assign(commander_id=3, general=toril)
     skill = data.general_skill(toril.general_id, "AspectoftheDragon", 1)
 
 surge = data.general_ability("PowerSurge", 1)
@@ -259,7 +259,7 @@ dialog, so use `get_horse` or the `Horse` enum.
 
 Calculators and formatters no longer require a positional dataset. For example,
 `commander_bonuses(data, commander)` becomes `commander_bonuses(commander)`;
-`skills.available_points(data)` becomes `client.player.available_skill_points`.
+`skills.available_points(data)` becomes `client.player.skills.available_points`.
 To keep a separately parsed dataset, use `commander_bonuses(commander, game_data=data)`
 or `skills.available_points(game_data=data)`. The same keyword applies to title,
 chronicle, reward, tooltip and wave-filling helpers.

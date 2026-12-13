@@ -38,7 +38,7 @@ PERFORMANCE = {
 
 def test_entry_is_asked_with_no_payload_and_read():
     client = make_client({"ajp": xt_packet("ajp", {"N": "Guild", "M": "12", "R": 3})})
-    entry = client.alliance.get_horizon_entry(timeout=0.2)
+    entry = client.alliance.horizon.get_entry(timeout=0.2)
     assert (entry.alliance_name, entry.member_count, entry.rank) == ("Guild", 12, AllianceRank(3))
     assert conn(client).request_payloads == [("ajp", {})]
 
@@ -46,7 +46,7 @@ def test_entry_is_asked_with_no_payload_and_read():
 def test_refused_entry_raises():
     client = make_client({"ajp": xt_packet("ajp", {}, error_code=1)})
     with pytest.raises(CommandError):
-        client.alliance.get_horizon_entry(timeout=0.2)
+        client.alliance.horizon.get_entry(timeout=0.2)
 
 
 def test_performance_request_names_the_horizon_event():
@@ -67,11 +67,11 @@ def test_performance_rows_are_read_with_their_statistics():
 
 def test_performance_is_asked_for_your_alliance_and_kept():
     client = wired({"gae": xt_packet("gae", PERFORMANCE)}, player_state(301))
-    assert client.alliance.horizon_performance is None
-    (member,) = client.alliance.get_horizon_performance(timeout=0.2)
+    assert client.alliance.horizon.performance is None
+    (member,) = client.alliance.horizon.get_performance(timeout=0.2)
     assert member.influence == 1200
     assert conn(client).request_payloads == [("gae", {"AID": 301, "EID": 113})]
-    kept = client.alliance.horizon_performance
+    kept = client.alliance.horizon.performance
     assert kept is not None and [m.player_id for m in kept] == [8]
 
 
@@ -86,7 +86,7 @@ def test_refused_performance_keeps_the_last():
 def test_performance_outside_an_alliance_is_not_asked():
     client = make_client(state=player_state())
     with pytest.raises(NotInAllianceError):
-        client.alliance.get_horizon_performance()
+        client.alliance.horizon.get_performance()
     assert conn(client).request_payloads == []
 
 
@@ -97,15 +97,15 @@ def test_influence_of_an_alliance_and_a_player():
             "gabgpp": xt_packet("gabgpp", {"PID": 8, "AMT": 70}),
         }
     )
-    assert client.alliance.get_horizon_alliance_influence(301, timeout=0.2) == 5000
-    assert client.alliance.get_horizon_player_influence(8, timeout=0.2) == 70
+    assert client.alliance.horizon.get_alliance_influence(301, timeout=0.2) == 5000
+    assert client.alliance.horizon.get_player_influence(8, timeout=0.2) == 70
     assert conn(client).request_payloads == [("gabgap", {"AID": 301}), ("gabgpp", {"PID": 8})]
 
 
 def test_centers_of_power_counts():
     reply = {"CPA": 1, "CPL": 1, "CSA": 2, "CSPL": 1, "CSAL": 5, "TWM": 0, "TPL": 1, "TAL": 3}
     client = make_client({"cpe": xt_packet("cpe", reply)}, state=player_state(301))
-    centers = client.alliance.get_centers_of_power(timeout=0.2)
+    centers = client.alliance.horizon.get_centers_of_power(timeout=0.2)
     assert (centers.capitals, centers.metropolises, centers.metropolis_alliance_limit) == (1, 2, 5)
     assert (centers.tower_player_limit, centers.tower_alliance_limit) == (1, 3)
     assert conn(client).request_payloads == [("cpe", {"AID": 301})]
@@ -126,13 +126,13 @@ def test_centers_of_power_detail_rows():
 
 def test_centers_of_power_detail_asks_for_your_alliance():
     client = make_client({"cpd": xt_packet("cpd", {"AAI": []})}, state=player_state(301))
-    assert client.alliance.get_centers_of_power_detail(timeout=0.2) == []
+    assert client.alliance.horizon.get_centers_of_power_detail(timeout=0.2) == []
     assert conn(client).request_payloads == [("cpd", {"AID": 301})]
 
 
 def test_towers_are_map_rows():
     client = make_client({"tie": xt_packet("tie", {"T": [TOWER_ROW, []]})})
-    (tower,) = client.alliance.get_towers(301, timeout=0.2)
+    (tower,) = client.alliance.horizon.get_towers(301, timeout=0.2)
     assert tower.item_type == MapItemType.HORIZON_TOWER
     assert (tower.x, tower.y, tower.alliance_id) == (10, 20, 301)
     assert conn(client).request_payloads == [("tie", {"AID": 301})]
@@ -141,7 +141,7 @@ def test_towers_are_map_rows():
 def test_tower_castles_with_their_owners():
     reply = {"O": [{"OID": 8, "N": "Member"}, "bad"], "C": [CASTLE_ROW]}
     client = make_client({"tpi": xt_packet("tpi", reply)})
-    result = client.alliance.get_tower_castles(10, 20, timeout=0.2)
+    result = client.alliance.horizon.get_tower_castles(10, 20, timeout=0.2)
     assert [owner.owner_id for owner in result.owners] == [8]
     assert [(castle.x, castle.y) for castle in result.castles] == [(11, 21)]
     assert conn(client).request_payloads == [("tpi", {"XPOS": 10, "YPOS": 20})]
@@ -149,7 +149,7 @@ def test_tower_castles_with_their_owners():
 
 def test_tower_buffs_are_read():
     client = make_client({"tbi": xt_packet("tbi", BUFFS)})
-    buffs = client.alliance.get_tower_buffs(10, 20, 301, timeout=0.2)
+    buffs = client.alliance.horizon.get_tower_buffs(10, 20, 301, timeout=0.2)
     assert [(buff.tower_effect_id, buff.level) for buff in buffs.buffs] == [
         (AllianceTowerEffect.SHRINE_MELEE_DEFENDERS_BOOST, 2),
         (AllianceTowerEffect.SHRINE_RANGED_DEFENDERS_BOOST, 0),
@@ -161,9 +161,9 @@ def test_tower_buffs_are_read():
 def test_activating_tower_buffs_needs_consent():
     client = make_client({"aatb": xt_packet("aatb", {"tbi": BUFFS})})
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.alliance.activate_tower_buffs(10, 20)
+        client.alliance.horizon.activate_tower_buffs(10, 20)
     assert conn(client).request_payloads == []
-    buffs = client.alliance.activate_tower_buffs(10, 20, spend_rubies=True, timeout=0.2)
+    buffs = client.alliance.horizon.activate_tower_buffs(10, 20, spend_rubies=True, timeout=0.2)
     assert buffs.is_active is True and len(buffs.buffs) == 2
     assert conn(client).request_payloads == [("aatb", {"XPOS": 10, "YPOS": 20})]
 
@@ -181,14 +181,14 @@ def test_increasing_tower_buffs():
     client = make_client({"iatb": xt_packet("iatb", {"tbi": {"TE": [{"TEID": 4, "L": 2}], "TEA": 0}})})
     increase = AllianceTowerBuffIncrease(effect_id=1, level_before=0, level_after=2)
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.alliance.increase_tower_buffs(10, 20, [increase])
+        client.alliance.horizon.increase_tower_buffs(10, 20, [increase])
     with pytest.raises(ValueError):
-        client.alliance.increase_tower_buffs(10, 20, [], spend_rubies=True)
+        client.alliance.horizon.increase_tower_buffs(10, 20, [], spend_rubies=True)
     unraised = AllianceTowerBuffIncrease(effect_id=1, level_before=2, level_after=2)
     with pytest.raises(ValueError):
-        client.alliance.increase_tower_buffs(10, 20, [unraised], spend_rubies=True)
+        client.alliance.horizon.increase_tower_buffs(10, 20, [unraised], spend_rubies=True)
     assert conn(client).request_payloads == []
-    buffs = client.alliance.increase_tower_buffs(10, 20, [increase], spend_rubies=True, timeout=0.2)
+    buffs = client.alliance.horizon.increase_tower_buffs(10, 20, [increase], spend_rubies=True, timeout=0.2)
     assert buffs.is_active is False and buffs.buffs[0].level == 2
     assert conn(client).request_payloads == [("iatb", {"XPOS": 10, "YPOS": 20, "TE": [{"E": 1, "ELBI": 0, "ELAI": 2}]})]
 
@@ -197,4 +197,4 @@ def test_refused_tower_buff_increase_raises():
     client = make_client({"iatb": xt_packet("iatb", {}, error_code=1)})
     increase = AllianceTowerBuffIncrease(effect_id=1, level_before=0, level_after=1)
     with pytest.raises(CommandError):
-        client.alliance.increase_tower_buffs(10, 20, [increase], spend_rubies=True, timeout=0.2)
+        client.alliance.horizon.increase_tower_buffs(10, 20, [increase], spend_rubies=True, timeout=0.2)

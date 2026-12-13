@@ -1,4 +1,4 @@
-"""Generals: assigning them, their abilities, skills and stars, and the generals hub."""
+"""Generals, abilities, skills, stars and the generals hub."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from empire_core.commanders.models.skills import (
     SetGeneralAbilitiesRequest,
     UnlockGeneralSkillRequest,
 )
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import (
@@ -49,8 +49,10 @@ def _general_id(general: AnyGeneral) -> int:
     return general if isinstance(general, int) else general.general_id
 
 
-class GeneralsMixin(ServiceMixin):
-    def get_generals(self, *, timeout: float = 5.0) -> list[OwnedGeneral]:
+class GeneralsService(BaseService):
+    """Generals, abilities, skills, stars and the generals hub."""
+
+    def get(self, *, timeout: float = 5.0) -> list[OwnedGeneral]:
         """
         Every general the player owns, with the skills each has unlocked.
 
@@ -65,7 +67,7 @@ class GeneralsMixin(ServiceMixin):
         """
         return self.request(GetGeneralsRequest(), GetGeneralsResponse, timeout=timeout).generals
 
-    def assign_general(self, commander_id: int, general: AnyGeneral | None, *, timeout: float = 5.0) -> CommanderRoster:
+    def assign(self, commander_id: int, general: AnyGeneral | None, *, timeout: float = 5.0) -> CommanderRoster:
         """
         Assign a general to a commander; ``general=None`` takes its general away (the client sends -1,
         ``CastleLordData.assignGeneral``, bundle line 38679).
@@ -73,7 +75,7 @@ class GeneralsMixin(ServiceMixin):
         Args:
             commander_id: A ``Commander.commander_id`` from
                 ``client.commanders.get_commanders()``
-            general: The general: one of :meth:`get_generals`, its row from
+            general: The general: one of :meth:`get`, its row from
                 ``GameData.require().general(name)``, or a ``General``
             timeout: Timeout in seconds
 
@@ -88,7 +90,7 @@ class GeneralsMixin(ServiceMixin):
         )
         return self.request(request, AssignGeneralResponse, timeout=timeout).commander_roster
 
-    def set_general_abilities(
+    def set_abilities(
         self,
         general: AnyGeneral,
         abilities: Iterable[tuple[GeneralSlotId, GeneralAbility | None]],
@@ -99,7 +101,7 @@ class GeneralsMixin(ServiceMixin):
         Choose a general's abilities.
 
         Args:
-            general: The general: one of :meth:`get_generals`, its row from
+            general: The general: one of :meth:`get`, its row from
                 ``GameData.require().general(name)``, or a ``General``
             abilities: ``(slot, ability)`` pairs, ``None`` to clear a slot.
                 The client sends every slot it shows. A general's slots are its
@@ -110,7 +112,7 @@ class GeneralsMixin(ServiceMixin):
         slots = [SelectedAbility(slot_id=slot_id, ability_id=ability_id) for slot_id, ability_id in abilities]
         self.execute(SetGeneralAbilitiesRequest(general_id=_general_id(general), abilities=slots), timeout=timeout)
 
-    def unlock_general_skill(self, skill_id: GeneralSkill, *, timeout: float = 5.0) -> None:
+    def unlock_skill(self, skill_id: GeneralSkill, *, timeout: float = 5.0) -> None:
         """
         Unlock a general skill; the skill id names the general.
 
@@ -124,18 +126,18 @@ class GeneralsMixin(ServiceMixin):
         """
         self.execute(UnlockGeneralSkillRequest(skill_id=skill_id), timeout=timeout)
 
-    def reset_general_skills(self, general: AnyGeneral, *, timeout: float = 5.0) -> None:
+    def reset_skills(self, general: AnyGeneral, *, timeout: float = 5.0) -> None:
         """
         Reset a general's skill tree.
 
         Args:
-            general: The general: one of :meth:`get_generals`, its row from
+            general: The general: one of :meth:`get`, its row from
                 ``GameData.require().general(name)``, or a ``General``
             timeout: Timeout in seconds
         """
         self.execute(ResetGeneralSkillsRequest(general_id=_general_id(general)), timeout=timeout)
 
-    def add_general_xp(self, general: AnyGeneral, xp_item: CurrencyId, amount: int, *, timeout: float = 5.0) -> None:
+    def add_xp(self, general: AnyGeneral, xp_item: CurrencyId, amount: int, *, timeout: float = 5.0) -> None:
         """
         Feed a general xp items.
 
@@ -143,7 +145,7 @@ class GeneralsMixin(ServiceMixin):
         currency ``isXPCurrency`` (split.js line 385083) finds among the general xp items
 
         Args:
-            general: The general: one of :meth:`get_generals`, its row from
+            general: The general: one of :meth:`get`, its row from
                 ``GameData.require().general(name)``, or a ``General``
             xp_item: The xp item, a key of ``GameData.general_xp_items``, e.g. ``CurrencyId.GENERALS_XP_250``
             amount: How many of the item to use
@@ -161,7 +163,7 @@ class GeneralsMixin(ServiceMixin):
             timeout=timeout,
         )
 
-    def unlock_general(self, general: General, *, timeout: float = 5.0) -> None:
+    def unlock(self, general: General, *, timeout: float = 5.0) -> None:
         """
         Unlock a general with its shards.
 
@@ -195,7 +197,7 @@ class GeneralsMixin(ServiceMixin):
             raise ValueError(f"unlocking general {general} takes {rarity.unlock_cost} shards; {held} are held")
         self.execute(UnlockGeneralRequest(general_id=general), timeout=timeout)
 
-    def upgrade_general_stars(self, general: OwnedGeneral, currency: Currency, *, timeout: float = 5.0) -> None:
+    def upgrade_stars(self, general: OwnedGeneral, currency: Currency, *, timeout: float = 5.0) -> None:
         """
         Raise a general's star level with one of its shards.
 
@@ -212,7 +214,7 @@ class GeneralsMixin(ServiceMixin):
         lists the held ``upgradeCurrencyIDs``
 
         Args:
-            general: The general, an ``OwnedGeneral`` from :meth:`get_generals`
+            general: The general, an ``OwnedGeneral`` from :meth:`get`
             currency: The shard to spend
             timeout: Timeout in seconds
 
@@ -238,19 +240,19 @@ class GeneralsMixin(ServiceMixin):
         request = UpgradeGeneralStarsRequest(general_id=general.general_id, currency_id=currency.currency_id)
         self.execute(request, timeout=timeout)
 
-    def clear_general_flags(self, general: General, *, timeout: float = 5.0) -> None:
+    def clear_flags(self, general: General, *, timeout: float = 5.0) -> None:
         """
         Clear a general's new and level-up flags; the next ``gie`` lists it without them.
 
         Client: ``GeneralVO.resetFlags`` (bundle line 26789), which also clears them on its own copy
 
         Args:
-            general: The general, an ``OwnedGeneral.general_id`` from :meth:`get_generals`
+            general: The general, an ``OwnedGeneral.general_id`` from :meth:`get`
             timeout: Timeout in seconds
         """
         self.execute(ClearGeneralFlagsRequest(general_id=general), timeout=timeout)
 
-    def get_generals_hub(self, *, timeout: float = 5.0) -> list[GeneralsHubCharacterStatus]:
+    def get_hub(self, *, timeout: float = 5.0) -> list[GeneralsHubCharacterStatus]:
         """
         The generals hub's characters: their free spins, and when the next free spin comes.
 
@@ -267,7 +269,7 @@ class GeneralsMixin(ServiceMixin):
         response = self.request(GetGeneralsHubRequest(), GetGeneralsHubResponse, timeout=timeout)
         return [self._with_cooldown(character) for character in response.characters]
 
-    def spin_generals_hub(
+    def spin_hub(
         self,
         character: GeneralsHubCharacter,
         offering: Currency,
@@ -282,7 +284,7 @@ class GeneralsMixin(ServiceMixin):
         ``offering`` must be one the character takes (``GeneralsHubCharacterDef.offering_currency_ids``).
         A free spin is one spin; a paid one spends ``amount`` offerings, which must be held
         (:attr:`PlayerService.currencies`). Whether a free spin waits is not checked here
-        (:meth:`get_generals_hub` says); the server refuses one that does not. Reward ids in the reply are
+        (:meth:`get_hub` says); the server refuses one that does not. Reward ids in the reply are
         resolved through the game data.
 
         Client: ``GeneralsHubQuestComponent.onFreeQuest`` and ``onPaidQuest`` (bundle lines 75148-75149),

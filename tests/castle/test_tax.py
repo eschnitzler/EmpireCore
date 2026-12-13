@@ -101,13 +101,13 @@ class TestCosts:
 class TestService:
     def test_get_tax_info(self):
         client = make_client({"txi": xt_packet("txi", {"TX": TX})})
-        tax = client.castle.get_tax_info()
+        tax = client.castle.tax.get()
         assert tax.expected_income == 450
         assert conn(client).request_payloads == [("txi", {})]
 
     def test_start_tax(self):
         client = make_client({"txs": xt_packet("txs", {"gcu": GCU, "txi": {"TX": TX}})})
-        reply = client.castle.start_tax(2)
+        reply = client.castle.tax.start(2)
         assert reply.tax_info is not None and reply.tax_info.tax.tax_type == 2
         assert conn(client).request_payloads == [("txs", {"TT": 2, "TX": 3})]
 
@@ -115,22 +115,22 @@ class TestService:
     def test_ruby_types_need_the_flag(self, tax_type: int):
         client = make_client({})
         with pytest.raises(ValueError, match="rubies"):
-            client.castle.start_tax(tax_type)
+            client.castle.tax.start(tax_type)
         assert conn(client).request_payloads == []
 
     def test_ruby_type_with_the_flag(self):
         client = make_client({"txs": xt_packet("txs", {"gcu": GCU, "txi": {"TX": {**TX, "TT": 6}}})})
-        client.castle.start_tax(6, spend_rubies=True)
+        client.castle.tax.start(6, spend_rubies=True)
         assert conn(client).request_payloads == [("txs", {"TT": 6, "TX": 3})]
 
     @pytest.mark.parametrize("tax_type", [-1, 7])
     def test_unknown_type(self, tax_type: int):
         with pytest.raises(ValueError, match="0 to 6"):
-            make_client({}).castle.start_tax(tax_type, spend_rubies=True)
+            make_client({}).castle.tax.start(tax_type, spend_rubies=True)
 
     def test_collect_tax(self):
         client = make_client({"txc": xt_packet("txc", {"gcu": GCU, "txi": {"TX": TX}, "CT": 640})})
-        assert client.castle.collect_tax().collected == 640
+        assert client.castle.tax.collect().collected == 640
         assert conn(client).request_payloads == [("txc", {"TR": 29})]
 
 

@@ -2335,7 +2335,7 @@ class GameData(EmpireModel):
         Raises:
             KeyError: A position names a building the game data does not have, which the client fails on too.
             ValueError: The castle copies the player's main castle, as the Outer Realms castle transport does; the
-                server sends its buildings, which ``client.castle.get_transportation_buildings()`` gets.
+                server sends its buildings, which ``client.castle.buildings.get_transportation()`` gets.
         """
         from .ids import Building
 

@@ -153,4 +153,4 @@ def test_client_castle_construction_list_fronts_the_state():
     client = make_client(state=logged_in_state())
     joined(client.state)
 
-    assert client.castle.construction_list == ConstructionList.model_validate(JOINED)
+    assert client.castle.buildings.queue == ConstructionList.model_validate(JOINED)

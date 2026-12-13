@@ -74,7 +74,7 @@ class TestGeneralCommands:
     def test_assign_general_returns_the_commander_list(self):
         client = make_client({"gla": xt_packet("gla", {"gli": {"C": [{"ID": 7, "GID": 103}], "B": []}})})
 
-        response = client.commanders.assign_general(7, General.ALYSSA)
+        response = client.commanders.generals.assign(7, General.ALYSSA)
 
         assert conn(client).request_payloads == [("gla", {"LID": 7, "GID": 103})]
         assert [(c.commander_id, c.general_id) for c in response.commanders] == [(7, 103)]
@@ -82,7 +82,7 @@ class TestGeneralCommands:
     def test_set_abilities_sends_every_slot(self):
         client = make_client()
 
-        client.commanders.set_general_abilities(
+        client.commanders.generals.set_abilities(
             General.ALYSSA,
             [(GeneralSlotId(101031), GeneralAbility.HORDEBREAKER_L3), (GeneralSlotId(101033), None)],
         )
@@ -94,22 +94,22 @@ class TestGeneralCommands:
         row = GeneralDef.model_validate({"generalID": 103, "generalName": "Alyssa"})
         owned = OwnedGeneral.model_validate({"GID": 103})
 
-        client.commanders.assign_general(7, row)
-        client.commanders.reset_general_skills(owned)
+        client.commanders.generals.assign(7, row)
+        client.commanders.generals.reset_skills(owned)
 
         assert conn(client).request_payloads == [("gla", {"LID": 7, "GID": 103}), ("grs", {"GID": 103})]
 
     @pytest.mark.parametrize(
         ("call", "command", "payload"),
         [
-            (lambda s: s.unlock_general_skill(10317), "guse", {"ID": 10317}),
-            (lambda s: s.reset_general_skills(103), "grs", {"GID": 103}),
+            (lambda generals: generals.unlock_skill(10317), "guse", {"ID": 10317}),
+            (lambda generals: generals.reset_skills(103), "grs", {"GID": 103}),
         ],
     )
     def test_the_no_body_commands(self, call, command, payload):
         client = make_client()
 
-        call(client.commanders)
+        call(client.commanders.generals)
 
         assert conn(client).request_payloads == [(command, payload)]
 
@@ -117,7 +117,7 @@ class TestGeneralCommands:
         client = make_client({"grs": xt_packet("grs", error_code=114)})
 
         with pytest.raises(CommandError):
-            client.commanders.reset_general_skills(General.ALYSSA)
+            client.commanders.generals.reset_skills(General.ALYSSA)
 
 
 # =============================================================================

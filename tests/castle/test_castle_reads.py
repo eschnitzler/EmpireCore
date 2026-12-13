@@ -77,9 +77,9 @@ class TestBrewery:
     def test_service_sends_the_castle_and_the_brewery(self):
         client = make_client({"abpi": [xt_packet("abpi", ABPI), xt_packet("abpi", ABPI)]}, castles=[(7, Kingdom.ICE)])
 
-        client.castle.get_brewery_production(7, BREWERY)
-        client.castle.set_brewery_production(7, BREWERY, 40, stop_at_food=100, stop_at_honey=5)
-        client.castle.set_mead_priority(7, False)
+        client.castle.brewery.get_production(7, BREWERY)
+        client.castle.brewery.set_production(7, BREWERY, 40, stop_at_food=100, stop_at_honey=5)
+        client.castle.brewery.set_mead_priority(7, False)
 
         assert conn(client).request_payloads == [
             ("abpi", {"KID": 2, "AID": 7, "WID": 1959, "OID": 42}),
@@ -90,7 +90,7 @@ class TestBrewery:
     def test_an_unknown_castle_sends_nothing(self):
         client = make_client(castles=[(7, Kingdom.ICE)])
         with pytest.raises(UnknownCastleError):
-            client.castle.get_brewery_production(8, BREWERY)
+            client.castle.brewery.get_production(8, BREWERY)
         assert conn(client).request_payloads == []
 
 
@@ -110,10 +110,10 @@ class TestPrivateVillages:
 
     def test_service(self):
         client = make_client()
-        client.castle.buy_private_village(WOOD_L1)
+        client.castle.villages.buy(WOOD_L1)
         village = PrivateVillage.model_validate({"VID": 90, "XID": 41})
-        client.castle.upgrade_private_village(village)
-        client.castle.remove_private_village(village)
+        client.castle.villages.upgrade(village)
+        client.castle.villages.remove(village)
         assert conn(client).request_payloads == [
             ("bpv", {"XID": 41}),
             ("upv", {"XID": 41, "VID": 90}),
@@ -123,7 +123,7 @@ class TestPrivateVillages:
     def test_a_refused_buy_raises(self):
         client = make_client({"bpv": xt_packet("bpv", error_code=21)})
         with pytest.raises(CommandError):
-            client.castle.buy_private_village(WOOD_L1)
+            client.castle.villages.buy(WOOD_L1)
 
 
 class TestLookups:
@@ -151,9 +151,9 @@ class TestLookups:
             }
         )
 
-        upgradable = client.castle.get_upgradable_buildings(Building.WOODCUTTER_L2, prime_sale_upgrade=False)
-        transported = client.castle.get_transportation_buildings()
-        discount = client.castle.get_feast_cost_reduction()
+        upgradable = client.castle.buildings.get_upgradable(Building.WOODCUTTER_L2, prime_sale_upgrade=False)
+        transported = client.castle.buildings.get_transportation()
+        discount = client.castle.buildings.get_feast_cost_reduction()
 
         assert conn(client).request_payloads == [("sub", {"WOD": 101, "PSU": False}), ("gctb", {}), ("fce", {})]
         assert upgradable.buildings == [] and not upgradable.building_exists
@@ -170,12 +170,12 @@ class TestTaxBribe:
     def test_a_bribe_needs_consent(self):
         client = make_client()
         with pytest.raises(ValueError):
-            client.castle.bribe_tax_collector()
+            client.castle.tax.bribe_collector()
         assert conn(client).request_payloads == []
 
     def test_a_bribe_returns_the_tax(self):
         client = make_client({"btx": xt_packet("btx", self.BTX)})
-        reply = client.castle.bribe_tax_collector(spend_rubies=True)
+        reply = client.castle.tax.bribe_collector(spend_rubies=True)
         assert conn(client).request_payloads == [("btx", {"PO": -1})]
         assert reply.tax_info is not None and reply.tax_info.tax.status is TaxStatus.COLLECTING
 
@@ -191,14 +191,14 @@ class TestMissionRefresh:
     def test_a_refresh_needs_consent(self):
         client = make_client()
         with pytest.raises(ValueError):
-            client.castle.refresh_mission(4)
+            client.castle.missions.refresh(4)
         assert conn(client).request_payloads == []
 
     def test_an_open_mission_is_refreshed_while_one_runs(self):
         missions = {"NM": 600, "M": [mission(4, 0), mission(5, 1, rd=600)]}
         client = make_client({"mpe": xt_packet("mpe", missions)})
 
-        client.castle.refresh_mission(4, spend_rubies=True)
+        client.castle.missions.refresh(4, spend_rubies=True)
 
         assert conn(client).request_payloads == [("mpe", {"MID": -1}), ("rmm", {"MID": 4})]
 
@@ -215,7 +215,7 @@ class TestMissionRefresh:
     def test_refresh_refuses_what_the_client_would_not_send(self, missions: list[dict[str, Any]], mission_id: int):
         client = make_client({"mpe": xt_packet("mpe", {"NM": 600, "M": missions})})
         with pytest.raises(ValueError):
-            client.castle.refresh_mission(mission_id, spend_rubies=True)
+            client.castle.missions.refresh(mission_id, spend_rubies=True)
         assert conn(client).request_payloads == [("mpe", {"MID": -1})]
 
 
@@ -232,16 +232,16 @@ class TestPushReads:
         )
         conn(client).on_packet = client._on_packet
 
-        space = client.castle.get_construction_item_space()
-        expiry = client.castle.get_construction_item_expiry()
-        pool = client.castle.collect_resource_citizen()
-        research = client.castle.get_research()
+        space = client.castle.construction_items.get_space()
+        expiry = client.castle.construction_items.get_expiry()
+        pool = client.castle.collections.collect_citizen()
+        research = client.castle.research.get()
 
         assert conn(client).request_payloads == [("csp", {}), ("nec", {}), ("irc", {}), ("rei", {})]
         assert space.space_left == 12 and expiry.next_expiry_seconds == 600
         assert len(pool.goods) == 1 and research.current_research_id == -1
-        assert client.castle.construction_item_space == space
-        assert client.castle.research.bought_research_ids == research.bought_research_ids
+        assert client.castle.construction_items.space == space
+        assert client.castle.research.info.bought_research_ids == research.bought_research_ids
 
 
 class TestPushes:

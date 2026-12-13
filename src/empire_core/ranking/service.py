@@ -93,7 +93,7 @@ class RankingService(BaseService):
             rank: The first rank on the page
             max_results: Entries per page (M)
             league_type_id: The league (LID): the league of the event whose leaderboard it is, as its
-                sei entry names it (``client.events.league_id(event_id)``), or another of its
+                sei entry names it (``client.events.scores.league_id(event_id)``), or another of its
                 leagues 1 to its league count; -1 only for the donation ranking. The client pairs
                 ``RankingType.GRAND_NOBILITY_PRIZE`` (53) with event 83
                 (``LongtermPointEventGlobalLeaderBoardDialog``, bundle line 100411); the other
@@ -138,7 +138,7 @@ class RankingService(BaseService):
             list_type: The event's highscore list (LT)
             max_results: Entries per page (M)
             league_type_id: The league (LID), as for :meth:`get_ranking_list`: the event's league,
-                ``client.events.league_id(event_id)``
+                ``client.events.scores.league_id(event_id)``
             sub_division_id: The alliance event subdivision (SDI), as for :meth:`get_ranking_list`
             event_id: The alliance Grand Tournament or raid event (EID), as for :meth:`get_ranking_list`
             timeout: Timeout in seconds

@@ -410,7 +410,7 @@ class ArmyService(BaseService):
             timeout: Timeout in seconds
 
         Returns:
-            The joined castle's list and your coins and rubies after; the slots reach ``client.player.boosts``
+            The joined castle's list and your coins and rubies after; the slots reach ``client.player.boosters.current``
 
         Raises:
             ValueError: ``spend_rubies`` is False

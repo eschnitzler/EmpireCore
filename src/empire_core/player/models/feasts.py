@@ -56,7 +56,7 @@ class HoldFeastRequest(BaseRequest):
 
 class HoldFeastResponse(BaseResponse, ActiveFeast):
     """
-    The feast you hold after holding or extending one; it also reaches ``client.player.boosts``.
+    The feast you hold after holding or extending one; it also reaches ``client.player.boosters.current``.
 
     Command: bfs
     Payload: {"T": feast, "RT": seconds_left}

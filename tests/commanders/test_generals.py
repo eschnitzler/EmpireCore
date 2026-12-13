@@ -177,7 +177,7 @@ class TestUnlockGeneral:
     def test_unlock_sends_the_general(self):
         client = generals_client(TORILS_GENERAL_SHARD=150)
 
-        client.commanders.unlock_general(General.TORIL)
+        client.commanders.generals.unlock(General.TORIL)
 
         assert conn(client).request_payloads == [("gue", {"GID": 101})]
 
@@ -185,7 +185,7 @@ class TestUnlockGeneral:
         client = generals_client(TORILS_GENERAL_SHARD=149)
 
         with pytest.raises(ValueError, match="150"):
-            client.commanders.unlock_general(General.TORIL)
+            client.commanders.generals.unlock(General.TORIL)
 
         assert conn(client).request_payloads == []
 
@@ -193,7 +193,7 @@ class TestUnlockGeneral:
         client = generals_client(TORILS_GENERAL_SHARD=500)
 
         with pytest.raises(ValueError, match="preview"):
-            client.commanders.unlock_general(120)
+            client.commanders.generals.unlock(120)
 
         assert conn(client).request_payloads == []
 
@@ -201,7 +201,7 @@ class TestUnlockGeneral:
         client = generals_client({"gue": xt_packet("gue", error_code=114)}, TORILS_GENERAL_SHARD=150)
 
         with pytest.raises(CommandError):
-            client.commanders.unlock_general(General.TORIL)
+            client.commanders.generals.unlock(General.TORIL)
 
 
 def toril(**fields: Any) -> OwnedGeneral:
@@ -214,14 +214,14 @@ class TestUpgradeGeneralStars:
     def test_upgrade_sends_the_general_and_shard(self):
         client = generals_client(UNIVERSAL_GENERAL_SHARD=1)
 
-        client.commanders.upgrade_general_stars(toril(XP=40500, ST=0), Currency.UNIVERSAL_GENERAL_SHARD)
+        client.commanders.generals.upgrade_stars(toril(XP=40500, ST=0), Currency.UNIVERSAL_GENERAL_SHARD)
 
         assert conn(client).request_payloads == [("gsue", {"GID": 101, "CID": 10000})]
 
     def test_a_fixed_level_counts_over_the_xp(self):
         client = generals_client(TORILS_GENERAL_SHARD=5)
 
-        client.commanders.upgrade_general_stars(toril(XP=0, L=20, ST=1), Currency.TORILS_GENERAL_SHARD)
+        client.commanders.generals.upgrade_stars(toril(XP=0, L=20, ST=1), Currency.TORILS_GENERAL_SHARD)
 
         assert conn(client).request_payloads == [("gsue", {"GID": 101, "CID": 10001})]
 
@@ -234,7 +234,7 @@ class TestUpgradeGeneralStars:
         client = generals_client(UNIVERSAL_GENERAL_SHARD=10)
 
         with pytest.raises(ValueError, match="star"):
-            client.commanders.upgrade_general_stars(general, Currency.UNIVERSAL_GENERAL_SHARD)
+            client.commanders.generals.upgrade_stars(general, Currency.UNIVERSAL_GENERAL_SHARD)
 
         assert conn(client).request_payloads == []
 
@@ -242,20 +242,20 @@ class TestUpgradeGeneralStars:
         client = generals_client(OFFERING_TO_LUDWIG=10)
 
         with pytest.raises(ValueError, match="upgrade"):
-            client.commanders.upgrade_general_stars(toril(XP=40500), Currency.OFFERING_TO_LUDWIG)
+            client.commanders.generals.upgrade_stars(toril(XP=40500), Currency.OFFERING_TO_LUDWIG)
 
     def test_a_shard_not_held_sends_nothing(self):
         client = generals_client()
 
         with pytest.raises(ValueError, match="hold"):
-            client.commanders.upgrade_general_stars(toril(XP=40500), Currency.TORILS_GENERAL_SHARD)
+            client.commanders.generals.upgrade_stars(toril(XP=40500), Currency.TORILS_GENERAL_SHARD)
 
 
 class TestClearGeneralFlags:
     def test_clear_flags_sends_the_general(self):
         client = generals_client()
 
-        client.commanders.clear_general_flags(General.TORIL)
+        client.commanders.generals.clear_flags(General.TORIL)
 
         assert conn(client).request_payloads == [("grf", {"GID": 101})]
 
@@ -266,7 +266,7 @@ class TestAddGeneralXp:
     def test_an_xp_item_is_sent(self):
         client = generals_client()
 
-        client.commanders.add_general_xp(General.TORIL, CurrencyId.GENERALS_XP_250, 5)
+        client.commanders.generals.add_xp(General.TORIL, CurrencyId.GENERALS_XP_250, 5)
 
         assert conn(client).request_payloads == [("gaxp", {"GID": 101, "CID": 7001, "AMT": 5})]
 
@@ -274,7 +274,7 @@ class TestAddGeneralXp:
         client = generals_client()
 
         with pytest.raises(ValueError, match="no general xp item"):
-            client.commanders.add_general_xp(General.TORIL, CurrencyId.TORILS_GENERAL_SHARD, 5)
+            client.commanders.generals.add_xp(General.TORIL, CurrencyId.TORILS_GENERAL_SHARD, 5)
         assert conn(client).request_payloads == []
 
 
@@ -284,7 +284,7 @@ class TestGeneralsHub:
             {"gcs": xt_packet("gcs", {"CHR": [{"CID": 1, "FOA": 0, "LFO": 1000}, {"CID": 9, "FOA": 1, "LFO": 5}]})}
         )
 
-        hub = client.commanders.get_generals_hub()
+        hub = client.commanders.generals.get_hub()
 
         assert conn(client).request_payloads == [("gcs", {})]
         assert [(c.character_id, c.cooldown_ends_at) for c in hub] == [
@@ -296,7 +296,7 @@ class TestGeneralsHub:
         reply = {"CH": {"CID": 1, "FOA": 1, "LFO": 2000}, "LTR": [{"R": 1, "RW": [7]}]}
         client = generals_client({"sct": xt_packet("sct", reply)})
 
-        spin = client.commanders.spin_generals_hub(
+        spin = client.commanders.generals.spin_hub(
             GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_LUDWIG, free=True
         )
 
@@ -307,7 +307,7 @@ class TestGeneralsHub:
     def test_a_paid_spin_spends_held_offerings(self):
         client = generals_client({"sct": xt_packet("sct", {"CH": {"CID": 1}, "LTR": []})}, OFFERING_TO_LUDWIG=3)
 
-        client.commanders.spin_generals_hub(GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_LUDWIG, amount=3)
+        client.commanders.generals.spin_hub(GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_LUDWIG, amount=3)
 
         assert conn(client).request_payloads == [("sct", {"CID": 1, "OID": 6001, "IF": 0, "AMT": 3})]
 
@@ -315,7 +315,7 @@ class TestGeneralsHub:
         client = generals_client(OFFERING_TO_LUDWIG=2)
 
         with pytest.raises(ValueError, match="hold"):
-            client.commanders.spin_generals_hub(GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_LUDWIG, amount=3)
+            client.commanders.generals.spin_hub(GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_LUDWIG, amount=3)
 
         assert conn(client).request_payloads == []
 
@@ -323,7 +323,7 @@ class TestGeneralsHub:
         client = generals_client()
 
         with pytest.raises(ValueError, match="one"):
-            client.commanders.spin_generals_hub(
+            client.commanders.generals.spin_hub(
                 GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_LUDWIG, free=True, amount=2
             )
 
@@ -331,6 +331,6 @@ class TestGeneralsHub:
         client = generals_client(OFFERING_TO_ULRICH=5)
 
         with pytest.raises(ValueError, match="offering"):
-            client.commanders.spin_generals_hub(GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_ULRICH)
+            client.commanders.generals.spin_hub(GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_ULRICH)
 
         assert conn(client).request_payloads == []

@@ -29,7 +29,7 @@ from empire_core.commanders.models.roster import (
     RenameCommanderResponse,
 )
 from empire_core.commanders.service.equipment import EquipmentService
-from empire_core.commanders.service.generals import GeneralsMixin
+from empire_core.commanders.service.generals import GeneralsService
 from empire_core.exceptions import PremiumCommanderCostError
 from empire_core.services.base import BaseService
 
@@ -39,11 +39,12 @@ if TYPE_CHECKING:
 _Sent = TypeVar("_Sent")
 
 
-class CommandersService(GeneralsMixin, BaseService):
+class CommandersService(BaseService):
     """
     Your commanders and castellans, renaming them, and their generals.
 
-    Reached as client.commanders.
+    Manage the roster through ``client.commanders`` and assign generals through ``client.commanders.generals``.
+    Equipment stays on ``client.equipment``.
     """
 
     @property
@@ -158,6 +159,7 @@ class CommandersService(GeneralsMixin, BaseService):
 
     def __init__(self, client: EmpireClient) -> None:
         super().__init__(client)
+        self.generals = GeneralsService(client)
         self._premium_send_lock = threading.Lock()
 
     def free_premium_commanders(self, now: float | None = None) -> int | None:
@@ -269,4 +271,4 @@ class CommandersService(GeneralsMixin, BaseService):
         return self.client.state.get_boosts().is_premium_active()
 
 
-__all__ = ["CommandersService", "EquipmentService"]
+__all__ = ["GeneralsService", "CommandersService", "EquipmentService"]

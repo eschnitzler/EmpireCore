@@ -39,7 +39,7 @@ def test_request_sends_name_description_and_language():
 def test_auto_join_lists_alliances_when_none_was_joined():
     state = player_state()
     client = wired({"aas": xt_packet("aas", {"AL": [ROW, None, "bad"]})}, state)
-    result = client.alliance.auto_join("Alliance", timeout=0.2)
+    result = client.alliance.membership.auto_join("Alliance", timeout=0.2)
     assert result.membership is None
     (row,) = result.alliances
     assert (row.alliance_id, row.name, row.distance, row.member_count, row.honor, row.level, row.language) == (
@@ -59,7 +59,7 @@ def test_auto_join_applies_membership_and_movements():
     state = player_state()
     reply = {"gal": {"AID": 301, "R": 9, "AN": "Guild"}, "gam": {"M": [], "O": []}}
     client = wired({"aas": xt_packet("aas", reply)}, state)
-    result = client.alliance.auto_join("Alliance", timeout=0.2)
+    result = client.alliance.membership.auto_join("Alliance", timeout=0.2)
     assert result.membership is not None and result.membership.alliance_id == 301
     assert result.alliances == []
     assert state.get_local_player().alliance_id == 301
@@ -71,7 +71,7 @@ def test_auto_join_stores_the_movements_of_its_gam_but_not_their_owners():
     movement = {"M": {"MID": 41, "T": 0, "TT": 600, "OID": 7, "TID": 9}}
     gam = {"M": [movement, {"M": {"T": 0}}], "O": [{"OID": 9, "N": "Target"}]}
     client = wired({"aas": xt_packet("aas", {"gal": {"AID": 301, "R": 9}, "gam": gam})}, state)
-    client.alliance.auto_join("Alliance", timeout=0.2)
+    client.alliance.membership.auto_join("Alliance", timeout=0.2)
     assert list(state.movements) == [41]
     assert state.movements[41].target_player_name == ""
 
@@ -88,7 +88,7 @@ def test_a_gam_without_a_membership_is_not_applied():
 def test_auto_join_is_not_sent_inside_an_alliance():
     client = make_client(state=player_state(201))
     with pytest.raises(ValueError, match="already"):
-        client.alliance.auto_join("Alliance")
+        client.alliance.membership.auto_join("Alliance")
     assert conn(client).request_payloads == []
 
 
@@ -96,7 +96,7 @@ def test_auto_join_refusal_raises_and_keeps_state():
     state = player_state()
     client = wired({"aas": xt_packet("aas", {"gal": {"AID": 301}}, error_code=1)}, state)
     with pytest.raises(CommandError):
-        client.alliance.auto_join("Alliance", timeout=0.2)
+        client.alliance.membership.auto_join("Alliance", timeout=0.2)
     assert state.get_local_player().alliance_id is None
 
 

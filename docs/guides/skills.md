@@ -4,13 +4,13 @@ description: Generals, their abilities and skills, and the player's Legendary an
 
 # Skills and generals
 
-`client.commanders` covers the generals you own, which you assign to commanders,
-and `client.player` the player's own skill trees.
+`client.commanders.generals` covers the generals you own, which you assign to commanders,
+and `client.player.skills` covers your own skill trees.
 
 ## Generals
 
 ```python
-for general in client.commanders.get_generals():
+for general in client.commanders.generals.get():
     print(general.general_id, general.star_level, general.ability_ids)
 ```
 
@@ -26,20 +26,21 @@ from empire_core.commanders import General
 data = client.load_game_data()
 slot = data.generals[General.TORIL].attack_slots[0]
 ability = data.general_slot_abilities(slot)[0][0]
-client.commanders.assign_general(commander_id=3, general=General.TORIL)
-client.commanders.set_general_abilities(General.TORIL, [(slot, ability.ability_id)])
+client.commanders.generals.assign(commander_id=3, general=General.TORIL)
+client.commanders.generals.set_abilities(General.TORIL, [(slot, ability.ability_id)])
 ```
 
-`unlock_general_skill`, `reset_general_skills` and `add_general_xp` change a general's skill tree the
-same way; `add_general_xp` takes one of `data.general_xp_items`, such as `CurrencyId.GENERALS_XP_250`. General, ability and skill ids differ between client releases, so
-look them up by name. The general calls take the game data row itself, or one of
-`get_generals()`:
+Use `unlock_skill`, `reset_skills` and `add_xp` on `client.commanders.generals` to
+change a general's skill tree. Pass one of `data.general_xp_items`, such as
+`CurrencyId.GENERALS_XP_250`, to `add_xp`. General, ability and skill ids differ
+between client releases, so look them up by name. You can assign a general
+using its game data row or a result from `client.commanders.generals.get()`.
 
 ```python
 data = client.load_game_data()
 toril = data.general("Toril")
 if toril is not None:
-    client.commanders.assign_general(commander_id=3, general=toril)
+    client.commanders.generals.assign(commander_id=3, general=toril)
 ```
 
 See [Lookups by name](game-data.md#lookups-by-name) for the rest.
@@ -53,9 +54,9 @@ offer the action:
 ```python
 from empire_core.gamedata import Currency, General
 
-client.commanders.unlock_general(General.TORIL)
-toril = next(g for g in client.commanders.get_generals() if g.general_id == General.TORIL)
-client.commanders.upgrade_general_stars(toril, Currency.UNIVERSAL_GENERAL_SHARD)
+client.commanders.generals.unlock(General.TORIL)
+toril = next(g for g in client.commanders.generals.get() if g.general_id == General.TORIL)
+client.commanders.generals.upgrade_stars(toril, Currency.UNIVERSAL_GENERAL_SHARD)
 ```
 
 The generals hub's characters spin a tombola for shards, for an offering or for free:
@@ -63,15 +64,15 @@ The generals hub's characters spin a tombola for shards, for an offering or for 
 ```python
 from empire_core.gamedata import GeneralsHubCharacter
 
-for character in client.commanders.get_generals_hub():
+for character in client.commanders.generals.get_hub():
     print(character.character_id, character.free_spins, character.cooldown_ends_at)
-spin = client.commanders.spin_generals_hub(GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_LUDWIG, free=True)
+spin = client.commanders.generals.spin_hub(GeneralsHubCharacter.FAT_KING, Currency.OFFERING_TO_LUDWIG, free=True)
 ```
 
 ## Player skills
 
 ```python
-skills = client.player.get_skills()
+skills = client.player.skills.get()
 print(skills.legendary_skill_ids, skills.total_points, skills.reset_count)
 ```
 
@@ -80,11 +81,11 @@ members, as is the `skill_id` of each sceat skill still being activated
 (`activating`); a general's `skill_ids` are `GeneralSkill` members.
 
 The login data carries the list too, and state keeps the last one the server
-sent, so `client.player.skills` reads it without a request (None before
+sent, so `client.player.skills.current` reads it without a request (None before
 the login data).
 
 The server sends the skill list again after every change. To follow it, register
-a callback; it runs for the reply to `get_skills()` too:
+a callback. It also runs for the reply to `client.player.skills.get()`.
 
 ```python
 client.player.on_skill_list(lambda s: print("skills now", s.sceat_skill_ids))
@@ -97,19 +98,19 @@ Remove it with `client.player.on_skill_list.remove(callback)`.
 ```python
 from empire_core.gamedata import LegendarySkill
 
-client.player.add_legendary_skill_point(LegendarySkill.GATE_REDUCTION_T0_G1_L1)
-print(client.player.available_skill_points)
-print(client.player.spent_skill_points)
+client.player.skills.add_legendary_point(LegendarySkill.GATE_REDUCTION_T0_G1_L1)
+print(client.player.skills.available_points)
+print(client.player.skills.spent_points)
 
-client.player.reset_skills()
+client.player.skills.reset()
 ```
 
-`add_legendary_skill_point` buys one level, the next of a skill you hold or the first
-of one you don't, and swaps it into `client.player.skills`. A refusal (tier
+`client.player.skills.add_legendary_point` buys one level, the next of a skill you hold or the first
+of one you don't, and swaps it into `client.player.skills.current`. A refusal (tier
 locked, a missing skill, too few points) raises `CommandError`.
 
-`reset_skills` is free once its 15-day cooldown has run out. Inside it the
+`client.player.skills.reset` is free once its 15-day cooldown has run out. Inside it the
 reset costs rubies, so it raises `ValueError` with the price unless you pass
 `spend_rubies=True`. Sceat skills, which cost tokens or rubies, are not bought here.
 
-**API:** [`CommandersService`](../reference/commanders.md#empire_core.commanders.service.CommandersService), [`PlayerService`](../reference/player.md#empire_core.player.service.PlayerService)
+**API:** [`GeneralsService`](../reference/commanders.md#commandersgenerals), [`PlayerSkillsService`](../reference/player.md#playerskills)

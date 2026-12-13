@@ -16,9 +16,9 @@ from empire_core.alliance.models.bookmarks import (
     GetBookmarksRequest,
     GetBookmarksResponse,
 )
-from empire_core.alliance.service.own import OwnAllianceMixin
 from empire_core.enums import BookmarkType, Kingdom
 from empire_core.protocol.base import BaseRequest
+from empire_core.services.base import BaseService
 
 _PLAYER_BOOKMARK_TYPES = frozenset({BookmarkType.PLAYER_ENEMY, BookmarkType.PLAYER_FRIEND})
 
@@ -29,12 +29,13 @@ def _check_bookmark_name(name: str) -> None:
         raise ValueError(f"bookmark names are 1 to {BOOKMARK_NAME_MAX_LENGTH} characters, got {name!r}")
 
 
-class BookmarksMixin(OwnAllianceMixin):
-    # =========================================================================
-    # Bookmark Operations
-    # =========================================================================
+class AllianceBookmarksService(BaseService):
+    """Manage personal and alliance map bookmarks.
 
-    def get_bookmarks(self, *, timeout: float = 5.0) -> GetBookmarksResponse:
+    Reached as ``client.alliance.bookmarks``.
+    """
+
+    def get(self, *, timeout: float = 5.0) -> GetBookmarksResponse:
         """
         Get your own and your alliance's map bookmarks.
 
@@ -46,7 +47,7 @@ class BookmarksMixin(OwnAllianceMixin):
         """
         return self.request(GetBookmarksRequest(), GetBookmarksResponse, timeout=timeout)
 
-    def add_bookmark(
+    def add(
         self,
         x: int,
         y: int,
@@ -109,7 +110,7 @@ class BookmarksMixin(OwnAllianceMixin):
                 f"{ATTACK_ORDER_MAX_SECONDS}, got {attack_in_seconds!r}"
             )
         if bookmark_type not in _PLAYER_BOOKMARK_TYPES:
-            self._require_local_alliance_id()
+            self.client.alliance._require_local_alliance_id()
         request = AddBookmarkRequest(
             kingdom=kingdom,
             x=x,
@@ -122,7 +123,7 @@ class BookmarksMixin(OwnAllianceMixin):
         )
         return self.request(request, AddBookmarkResponse, timeout=timeout)
 
-    def change_bookmark(
+    def change(
         self,
         x: int,
         y: int,
@@ -164,12 +165,12 @@ class BookmarksMixin(OwnAllianceMixin):
         request = ChangeBookmarkRequest(kingdom=kingdom, x=x, y=y, friend=friend, name=name)
         return self.request(request, ChangeBookmarkResponse, timeout=timeout)
 
-    def delete_bookmark(self, bookmark: Bookmark, *, notify_attackers: bool = False, timeout: float = 5.0) -> None:
+    def delete(self, bookmark: Bookmark, *, notify_attackers: bool = False, timeout: float = 5.0) -> None:
         """
         Delete a bookmark: one of your own by its position, an alliance one by its id.
 
         Args:
-            bookmark: A ``Bookmark`` from :meth:`get_bookmarks` or :meth:`add_bookmark`
+            bookmark: A ``Bookmark`` from :meth:`get` or :meth:`add`
             notify_attackers: For an alliance bookmark, tell an attack order's attackers, as the
                 delete dialog's notify button does
             timeout: Timeout in seconds
@@ -188,7 +189,7 @@ class BookmarksMixin(OwnAllianceMixin):
         if bookmark_type in _PLAYER_BOOKMARK_TYPES:
             request: BaseRequest = DeleteBookmarkRequest(positions=[[bookmark.kingdom, bookmark.x, bookmark.y]])
         elif bookmark_type is not None:
-            self._require_local_alliance_id()
+            self.client.alliance._require_local_alliance_id()
             request = DeleteAllianceBookmarkRequest(entries=[[bookmark.bookmark_id, 1 if notify_attackers else 0]])
         else:
             raise ValueError(f"bookmark type {bookmark.bookmark_type!r} is neither an own nor an alliance bookmark")

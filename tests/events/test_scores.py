@@ -1,4 +1,4 @@
-"""Tests for client.events.get_scores and the scoreboard lookup."""
+"""Tests for client.events.scores.get and the scoreboard lookup."""
 
 from __future__ import annotations
 
@@ -52,9 +52,9 @@ class TestScoreboards:
     def test_the_accessor(self):
         client = make_client()
 
-        assert client.events.scoreboard(Event.SAMURAI_INVASION).alliance_list is RankingType.SAMURAI_ALLIANCE
+        assert client.events.scores.scoreboard(Event.SAMURAI_INVASION).alliance_list is RankingType.SAMURAI_ALLIANCE
         with pytest.raises(ValueError, match="no scoreboard; these do: Event.BATTLE_FOR_BERIMOND, "):
-            client.events.scoreboard(Event.WHEEL_OF_FORTUNE)
+            client.events.scores.scoreboard(Event.WHEEL_OF_FORTUNE)
 
     def test_the_lookup_loads_only_the_event_ids(self):
         import subprocess
@@ -74,7 +74,7 @@ class TestHighscoreBoards:
         reply = {"LT": 30, "LID": 2, "LR": 640, "L": [[11, 900, _owner(5, "Someone", 3, "Allies")]]}
         client = _running({"hgh": xt_packet("hgh", reply)}, {"EID": 3, "LID": 2})
 
-        scores = client.events.get_scores(Event.BATTLE_FOR_BERIMOND)
+        scores = client.events.scores.get(Event.BATTLE_FOR_BERIMOND)
 
         assert conn(client).request_payloads == [("hgh", {"LT": 30, "LID": 2, "SV": "-1"})]
         assert (scores.event, scores.list_type, scores.league_id, scores.total) == (
@@ -92,8 +92,8 @@ class TestHighscoreBoards:
     def test_the_top_and_a_name(self):
         client = _running({"hgh": [xt_packet("hgh", {"L": []}), xt_packet("hgh", {"L": []})]}, {"EID": 60, "LID": 4})
 
-        client.events.get_scores(Event.NOBILITY_CONTEST, rank=1)
-        client.events.get_scores(Event.NOBILITY_CONTEST, name="Someone")
+        client.events.scores.get(Event.NOBILITY_CONTEST, rank=1)
+        client.events.scores.get(Event.NOBILITY_CONTEST, name="Someone")
 
         assert conn(client).request_payloads == [
             ("hgh", {"LT": 40, "LID": 4, "SV": "1"}),
@@ -104,14 +104,14 @@ class TestHighscoreBoards:
         # AScoreEventVO starts at _leagueID=1
         client = _running({"hgh": xt_packet("hgh", {"L": []})}, {"EID": 62})
 
-        client.events.get_scores(Event.MARAUDERS_CONTEST)
+        client.events.scores.get(Event.MARAUDERS_CONTEST)
 
         assert conn(client).request_payloads == [("hgh", {"LT": 41, "LID": 1, "SV": "-1"})]
 
     def test_another_league(self):
         client = _running({"hgh": xt_packet("hgh", {"L": []})}, {"EID": 3, "LID": 2})
 
-        client.events.get_scores(Event.BATTLE_FOR_BERIMOND, league_id=4, rank=1)
+        client.events.scores.get(Event.BATTLE_FOR_BERIMOND, league_id=4, rank=1)
 
         assert conn(client).request_payloads == [("hgh", {"LT": 30, "LID": 4, "SV": "1"})]
 
@@ -120,8 +120,8 @@ class TestHighscoreBoards:
         entry = {"EID": 71, "LID": 9, "SP": {"LID": 3}, "A": {"LID": 5}}
         client = _running({"hgh": [xt_packet("hgh", {"L": []}), xt_packet("hgh", {"L": []})]}, entry)
 
-        client.events.get_scores(Event.WAR_OF_THE_REALMS)
-        client.events.get_scores(Event.WAR_OF_THE_REALMS, alliance=True)
+        client.events.scores.get(Event.WAR_OF_THE_REALMS)
+        client.events.scores.get(Event.WAR_OF_THE_REALMS, alliance=True)
 
         assert conn(client).request_payloads == [
             ("hgh", {"LT": 44, "LID": 3, "SV": "-1"}),
@@ -132,7 +132,7 @@ class TestHighscoreBoards:
         reply = {"LT": 47, "LID": 1, "LR": 12, "L": [[1, 5000, [77, "Allies", 40, 123]], [2, 10, [78, 12345, 3, 0]]]}
         client = _running({"hgh": xt_packet("hgh", reply)}, {"EID": 72, "A": {"LID": 1}})
 
-        scores = client.events.get_scores(Event.NOMAD_INVASION_72, alliance=True)
+        scores = client.events.scores.get(Event.NOMAD_INVASION_72, alliance=True)
 
         assert scores.scores == [
             EventScore(rank=1, points=5000, name="Allies", alliance_id=77, alliance_name="Allies", member_count=40),
@@ -145,8 +145,8 @@ class TestHighscoreBoards:
         with pytest.raises(
             ValueError, match="BERIMOND_INVASION_PLAYER_URSIDAE or RankingType.BERIMOND_INVASION_PLAYER_GERBRANDT"
         ):
-            client.events.get_scores(Event.BERIMOND_INVASION)
-        client.events.get_scores(Event.BERIMOND_INVASION, list_type=RankingType.BERIMOND_INVASION_PLAYER_GERBRANDT)
+            client.events.scores.get(Event.BERIMOND_INVASION)
+        client.events.scores.get(Event.BERIMOND_INVASION, list_type=RankingType.BERIMOND_INVASION_PLAYER_GERBRANDT)
 
         assert conn(client).request_payloads == [("hgh", {"LT": 55, "LID": 3, "SV": "-1"})]
 
@@ -154,7 +154,7 @@ class TestHighscoreBoards:
         reply = {"L": [None, [3, 20, None], [4]], "LID": 0}
         client = _running({"hgh": xt_packet("hgh", reply)}, {"EID": 60})
 
-        scores = client.events.get_scores(Event.NOBILITY_CONTEST)
+        scores = client.events.scores.get(Event.NOBILITY_CONTEST)
 
         assert scores.league_id is None
         assert [(s.rank, s.points, s.name, s.player_id) for s in scores.scores] == [(3, 20, "", 0), (4, 0, "", 0)]
@@ -165,7 +165,7 @@ class TestLeaderboards:
         reply = {"LT": 53, "LID": 3, "T": 900, "L": [{"R": 41, "S": 1200, "P": "Someone", "A": "Allies", "I": 7}]}
         client = _running({"llsw": xt_packet("llsw", reply)}, {"EID": 83, "LID": 3})
 
-        scores = client.events.get_scores(Event.GRAND_NOBILITY_PRIZE, page_size=8)
+        scores = client.events.scores.get(Event.GRAND_NOBILITY_PRIZE, page_size=8)
 
         assert conn(client).request_payloads == [("llsw", {"LT": 53, "LID": 3, "M": 8, "SI": ""})]
         assert (scores.league_id, scores.total) == (3, 900)
@@ -175,14 +175,14 @@ class TestLeaderboards:
     def test_a_page_from_a_rank(self):
         client = _running({"llsp": xt_packet("llsp", {"LT": 53, "L": [], "T": 0})}, {"EID": 83, "LID": 2})
 
-        client.events.get_scores(Event.GRAND_NOBILITY_PRIZE, rank=1)
+        client.events.scores.get(Event.GRAND_NOBILITY_PRIZE, rank=1)
 
         assert conn(client).request_payloads == [("llsp", {"LT": 53, "LID": 2, "M": 10, "R": 1})]
 
     def test_the_donation_board_has_no_league(self):
         client = _running({"llsw": xt_packet("llsw", {"LT": 79, "L": [], "T": 0})}, {"EID": 123, "LID": 5})
 
-        client.events.get_scores(Event.IMPERIAL_PATRONAGE)
+        client.events.scores.get(Event.IMPERIAL_PATRONAGE)
 
         assert conn(client).request_payloads == [("llsw", {"LT": 79, "LID": -1, "M": 10, "SI": ""})]
 
@@ -193,7 +193,7 @@ class TestLeaderboards:
         }
         client = _running(script, {"EID": 83, "LID": 3})
 
-        scores = client.events.get_scores(Event.GRAND_NOBILITY_PRIZE, name="Someone")
+        scores = client.events.scores.get(Event.GRAND_NOBILITY_PRIZE, name="Someone")
 
         assert conn(client).request_payloads == [
             ("slse", {"LT": 53, "SV": "Someone"}),
@@ -204,7 +204,7 @@ class TestLeaderboards:
     def test_a_name_with_no_hit_is_an_empty_page(self):
         client = _running({"slse": xt_packet("slse", {"LT": 53, "L": []})}, {"EID": 83})
 
-        scores = client.events.get_scores(Event.GRAND_NOBILITY_PRIZE, name="Nobody")
+        scores = client.events.scores.get(Event.GRAND_NOBILITY_PRIZE, name="Nobody")
 
         assert scores == EventScores(
             event=Event.GRAND_NOBILITY_PRIZE, list_type=RankingType.GRAND_NOBILITY_PRIZE, league_id=None
@@ -217,7 +217,7 @@ class TestRefusals:
         client = _running(None, {"EID": 60})
 
         with pytest.raises(EventNotRunningError) as caught:
-            client.events.get_scores(Event.BATTLE_FOR_BERIMOND)
+            client.events.scores.get(Event.BATTLE_FOR_BERIMOND)
 
         assert caught.value.event_id == 3
         assert conn(client).request_payloads == []
@@ -227,38 +227,38 @@ class TestRefusals:
         client._on_packet(xt_packet("see", {"EID": 3}))
 
         with pytest.raises(EventNotRunningError):
-            client.events.get_scores(Event.BATTLE_FOR_BERIMOND)
+            client.events.scores.get(Event.BATTLE_FOR_BERIMOND)
 
     def test_a_board_the_event_does_not_have(self):
         client = _running(None, {"EID": 72}, {"EID": 3})
 
         with pytest.raises(ValueError, match="no player board"):
-            client.events.get_scores(Event.NOMAD_INVASION_72)
+            client.events.scores.get(Event.NOMAD_INVASION_72)
         with pytest.raises(ValueError, match="no alliance board"):
-            client.events.get_scores(Event.BATTLE_FOR_BERIMOND, alliance=True)
+            client.events.scores.get(Event.BATTLE_FOR_BERIMOND, alliance=True)
         with pytest.raises(ValueError, match="no board"):
-            client.events.get_scores(Event.BATTLE_FOR_BERIMOND, list_type=RankingType.NOBILITY_CONTEST)
+            client.events.scores.get(Event.BATTLE_FOR_BERIMOND, list_type=RankingType.NOBILITY_CONTEST)
 
     def test_rank_and_name_together(self):
         client = _running(None, {"EID": 3})
 
         with pytest.raises(ValueError, match="not both"):
-            client.events.get_scores(Event.BATTLE_FOR_BERIMOND, rank=1, name="x")
+            client.events.scores.get(Event.BATTLE_FOR_BERIMOND, rank=1, name="x")
         with pytest.raises(ValueError, match="empty"):
-            client.events.get_scores(Event.BATTLE_FOR_BERIMOND, name="")
+            client.events.scores.get(Event.BATTLE_FOR_BERIMOND, name="")
 
     def test_a_server_refusal_raises(self):
         client = _running({"llsw": xt_packet("llsw", {}, error_code=145)}, {"EID": 83})
 
         with pytest.raises(CommandError):
-            client.events.get_scores(Event.GRAND_NOBILITY_PRIZE)
+            client.events.scores.get(Event.GRAND_NOBILITY_PRIZE)
 
 
 class TestRunningScoreEvents:
     def test_only_events_with_a_board_in_sei_order(self):
         client = _running(None, {"EID": 85}, {"EID": 7}, {"EID": 3})
 
-        assert client.events.running_score_events == [Event.BERIMOND_INVASION, Event.BATTLE_FOR_BERIMOND]
+        assert client.events.scores.running == [Event.BERIMOND_INVASION, Event.BATTLE_FOR_BERIMOND]
 
 
 class TestClientDivergencesFixed:
@@ -267,8 +267,8 @@ class TestClientDivergencesFixed:
         hgh = [xt_packet("hgh", {"L": []}), xt_packet("hgh", {"L": []})]
         client = _running({"hgh": hgh}, {"EID": 60, "LID": 2})
 
-        client.events.get_scores(Event.NOBILITY_CONTEST, league_id=3)
-        client.events.get_scores(Event.NOBILITY_CONTEST, league_id=2)
+        client.events.scores.get(Event.NOBILITY_CONTEST, league_id=3)
+        client.events.scores.get(Event.NOBILITY_CONTEST, league_id=2)
 
         assert conn(client).request_payloads == [
             ("hgh", {"LT": 40, "LID": 3, "SV": "1"}),
@@ -279,7 +279,7 @@ class TestClientDivergencesFixed:
         # FactionRankingComponent.generateProperties: isLocked?1:ownLeagueID, isLocked?1:-1
         client = _running({"hgh": xt_packet("hgh", {"L": []})}, {"EID": 3, "LID": 3, "UL": 0})
 
-        client.events.get_scores(Event.BATTLE_FOR_BERIMOND)
+        client.events.scores.get(Event.BATTLE_FOR_BERIMOND)
 
         assert conn(client).request_payloads == [("hgh", {"LT": 30, "LID": 1, "SV": "1"})]
 
@@ -287,7 +287,7 @@ class TestClientDivergencesFixed:
         reply = {"LT": 45, "LID": 1, "L": [[1, 50, [77, "Allies", 9, 0]]]}
         client = _running({"hgh": xt_packet("hgh", reply)}, {"EID": 71})
 
-        scores = client.events.get_scores(Event.WAR_OF_THE_REALMS)
+        scores = client.events.scores.get(Event.WAR_OF_THE_REALMS)
 
         assert scores.list_type is RankingType.WAR_OF_THE_REALMS_ALLIANCE
         assert (scores.scores[0].alliance_id, scores.scores[0].member_count) == (77, 9)
@@ -298,7 +298,7 @@ class TestClientDivergencesFixed:
         client = _running({"hgh": xt_packet("hgh", reply)}, {"EID": 60})
 
         with pytest.raises(ReplyMismatchError) as caught:
-            client.events.get_scores(Event.NOBILITY_CONTEST)
+            client.events.scores.get(Event.NOBILITY_CONTEST)
 
         assert (caught.value.expected, caught.value.received) == (40, 11)
 
@@ -311,11 +311,11 @@ class TestClientDivergencesFixed:
         now[0] += 61
 
         assert list(client.state.get_events()) == [60]
-        assert client.events.running_score_events == [Event.NOBILITY_CONTEST]
+        assert client.events.scores.running == [Event.NOBILITY_CONTEST]
         with pytest.raises(EventNotRunningError):
-            client.events.league_id(3)
+            client.events.scores.league_id(3)
         with pytest.raises(EventNotRunningError):
-            client.events.get_scores(Event.BATTLE_FOR_BERIMOND)
+            client.events.scores.get(Event.BATTLE_FOR_BERIMOND)
 
     def test_an_event_never_given_an_end_has_ended(self):
         # ASpecialEventVO starts at _endTimestamp=0
@@ -329,7 +329,7 @@ class TestClientDivergencesFixed:
         client._on_packet(xt_packet("sei", {"E": [{"EID": 80, "RS": 60, "SP": {}}, {"EID": 71, "RS": 60, "A": {}}]}))
 
         parts = ((80, "SP"), (80, "A"), (71, "SP"), (71, "A"))
-        leagues = [client.events.league_id(e, part) for e, part in parts]
+        leagues = [client.events.scores.league_id(e, part) for e, part in parts]
 
         # SamuraiInvasionEventVO rebuilds every part; AAlienInvasionEventVO only the parts sent
         assert leagues == [1, 1, 4, 1]
@@ -339,20 +339,20 @@ class TestClientDivergencesFixed:
         client._on_packet(xt_packet("see", {"EID": 71}))
         client._on_packet(xt_packet("sei", {"E": [{"EID": 71, "RS": 60}]}))
 
-        assert (client.events.league_id(71), client.events.league_id(71, "SP")) == (1, 1)
+        assert (client.events.scores.league_id(71), client.events.scores.league_id(71, "SP")) == (1, 1)
         assert client.state.get_event(71).parts == {}
 
     def test_rank_starts_at_one(self):
         client = _running(None, {"EID": 3})
 
         with pytest.raises(ValueError, match="rank starts at 1"):
-            client.events.get_scores(Event.BATTLE_FOR_BERIMOND, rank=0)
+            client.events.scores.get(Event.BATTLE_FOR_BERIMOND, rank=0)
 
     def test_alliance_with_a_player_board_is_refused(self):
         client = _running(None, {"EID": 85})
 
         with pytest.raises(ValueError, match="not BERIMOND_INVASION's alliance board"):
-            client.events.get_scores(
+            client.events.scores.get(
                 Event.BERIMOND_INVASION, alliance=True, list_type=RankingType.BERIMOND_INVASION_PLAYER_URSIDAE
             )
 
@@ -360,4 +360,4 @@ class TestClientDivergencesFixed:
         client = _running(None, {"EID": 15})
 
         with pytest.raises(ValueError, match="no scoreboard"):
-            client.events.get_scores(Event.WHEEL_OF_FORTUNE)
+            client.events.scores.get(Event.WHEEL_OF_FORTUNE)

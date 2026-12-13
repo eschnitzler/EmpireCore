@@ -153,7 +153,18 @@ from .models import (
     VipStatusRequest,
     VipStatusResponse,
 )
-from .service import PlayerDetailsBulkResult, PlayerService
+from .service import (
+    PlayerAccountService,
+    PlayerBoostersService,
+    PlayerDetailsBulkResult,
+    PlayerLootBoxesService,
+    PlayerProtectionService,
+    PlayerService,
+    PlayerSkillsService,
+    PlayerStandingService,
+    PlayerTitlesService,
+    PlayerTrainingService,
+)
 from .titles import held_titles, player_title_ids, titles_in_order
 
 if TYPE_CHECKING:
@@ -173,6 +184,14 @@ if TYPE_CHECKING:
     )
 
 __all__ = [
+    "PlayerAccountService",
+    "PlayerBoostersService",
+    "PlayerLootBoxesService",
+    "PlayerProtectionService",
+    "PlayerSkillsService",
+    "PlayerStandingService",
+    "PlayerTitlesService",
+    "PlayerTrainingService",
     "ActivateGlobalEffectBoostRequest",
     "BuyLevelRequest",
     "BuyLevelResponse",

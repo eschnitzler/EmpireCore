@@ -56,7 +56,7 @@ class TestLegendSkillDef:
 class TestPoints:
     def test_available_points_are_the_total_less_the_held_levels_cost(self):
         client = _client({"SID": [2], "SP": 10, "RS": 0, "RC": 0})
-        skills = client.player.skills
+        skills = client.player.skills.current
         assert skills is not None
 
         assert skills.spent_points(game_data=client.game_data) == 6
@@ -72,20 +72,20 @@ class TestAddSkillPoint:
     def test_the_next_level_replaces_the_one_before_it(self):
         client = _client({"SID": [1], "SP": 10, "RS": 0, "RC": 0}, {"skp": xt_packet("skp", {"IDS": [2]})})
 
-        added = client.player.add_legendary_skill_point(L2)
+        added = client.player.skills.add_legendary_point(L2)
 
         assert conn(client).request_payloads == [("skp", {"ID": 2})]
         assert added.skill_ids == (L2,)
-        skills = client.player.skills
+        skills = client.player.skills.current
         assert skills is not None and skills.legendary_skill_ids == (L2,)
         assert skills.available_points(game_data=client.game_data) == 4
 
     def test_a_first_level_is_added(self):
         client = _client({"SID": [], "SP": 10, "RS": 0, "RC": 0}, {"skp": xt_packet("skp", {"IDS": [1]})})
 
-        client.player.add_legendary_skill_point(L1)
+        client.player.skills.add_legendary_point(L1)
 
-        skills = client.player.skills
+        skills = client.player.skills.current
         assert skills is not None and skills.legendary_skill_ids == (L1,)
 
     def test_a_refusal_raises_and_keeps_the_list(self):
@@ -93,10 +93,10 @@ class TestAddSkillPoint:
         client = _client({"SID": [1], "SP": 3, "RS": 0, "RC": 0}, {"skp": refused})
 
         with pytest.raises(CommandError) as raised:
-            client.player.add_legendary_skill_point(L2)
+            client.player.skills.add_legendary_point(L2)
 
         assert raised.value.error is GGEError.ADD_LEGEND_SKILL_NOT_ENOUGH_SKILL_POINTS
-        skills = client.player.skills
+        skills = client.player.skills.current
         assert skills is not None and skills.legendary_skill_ids == (L1,)
 
 
@@ -109,11 +109,11 @@ class TestResetSkills:
         cleared = xt_packet("skl", {"SID": [], "SP": 10, "RS": 1296000, "RC": 2})
         client = _client({"SID": [2], "SP": 10, "RS": 0, "RC": 1}, {"skl": [held, cleared]})
 
-        skills = client.player.reset_skills()
+        skills = client.player.skills.reset()
 
         assert [command for command, _ in conn(client).request_payloads] == ["skl", "skr", "skl"]
         assert skills.legendary_skill_ids == () and skills.reset_count == 2
-        kept = client.player.skills
+        kept = client.player.skills.current
         assert kept is not None and kept.legendary_skill_ids == ()
 
     def test_a_reset_on_cooldown_needs_consent_for_its_rubies(self):
@@ -122,7 +122,7 @@ class TestResetSkills:
 
         # LegendSkillConst.resetSkipCostC2: 20 * 1**5 + (6 + 50) * 30
         with pytest.raises(ValueError, match="1700 rubies"):
-            client.player.reset_skills()
+            client.player.skills.reset()
 
         assert [command for command, _ in conn(client).request_payloads] == ["skl"]
 
@@ -131,12 +131,12 @@ class TestResetSkills:
         client = _client({"SID": [], "SP": 10, "RS": 600, "RC": 3}, {"skl": held})
 
         with pytest.raises(ValueError, match=f"{20 * 3**5 + 50 * 30} rubies"):
-            client.player.reset_skills()
+            client.player.skills.reset()
 
     def test_consent_skips_the_price_and_resets(self):
         cleared = xt_packet("skl", {"SID": [], "SP": 10, "RS": 1296000, "RC": 2})
         client = _client({"SID": [2], "SP": 10, "RS": 600, "RC": 1}, {"skl": cleared})
 
-        client.player.reset_skills(spend_rubies=True)
+        client.player.skills.reset(spend_rubies=True)
 
         assert [command for command, _ in conn(client).request_payloads] == ["skr", "skl"]

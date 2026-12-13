@@ -50,7 +50,7 @@ class TestAddBookmark:
     def test_an_own_bookmark(self):
         client = make_client({"bad": xt_packet("bad", ENTRY)})
 
-        added = client.alliance.add_bookmark(640, 655, "Farm")
+        added = client.alliance.bookmarks.add(640, 655, "Farm")
 
         assert isinstance(added, Bookmark)
         assert (added.bookmark_id, added.name, added.bookmark_type_enum) == (11, "Farm", BookmarkType.PLAYER_FRIEND)
@@ -61,7 +61,7 @@ class TestAddBookmark:
     def test_an_attack_order_carries_its_time_and_attackers(self):
         client = member_client({"bad": xt_packet("bad", {**ENTRY, "TY": 4, "C": 7, "M": [7], "TI": 3600})})
 
-        client.alliance.add_bookmark(
+        client.alliance.bookmarks.add(
             640,
             655,
             "Hit",
@@ -87,25 +87,25 @@ class TestAddBookmark:
     def test_an_attack_order_the_dialog_would_not_send(self, kwargs):
         client = member_client()
         with pytest.raises(ValueError):
-            client.alliance.add_bookmark(1, 2, "Hit", BookmarkType.ALLIANCE_ATTACK_ORDER, **kwargs)
+            client.alliance.bookmarks.add(1, 2, "Hit", BookmarkType.ALLIANCE_ATTACK_ORDER, **kwargs)
         assert conn(client).request_payloads == []
 
     def test_attack_details_are_only_for_an_attack_order(self):
         client = make_client()
         with pytest.raises(ValueError, match="ALLIANCE_ATTACK_ORDER"):
-            client.alliance.add_bookmark(1, 2, "x", attacker_ids=[7])
+            client.alliance.bookmarks.add(1, 2, "x", attacker_ids=[7])
 
     @pytest.mark.parametrize("name", ["", "x" * 31])
     def test_a_name_the_dialog_refuses(self, name):
         client = make_client()
         with pytest.raises(ValueError, match="1 to 30"):
-            client.alliance.add_bookmark(1, 2, name)
+            client.alliance.bookmarks.add(1, 2, name)
         assert conn(client).request_payloads == []
 
     def test_a_full_list_raises_its_error(self):
         client = make_client({"bad": xt_packet("bad", {}, error_code=int(GGEError.BOOKMARK_MAX_ENTRYS))})
         with pytest.raises(CommandError) as raised:
-            client.alliance.add_bookmark(1, 2, "x")
+            client.alliance.bookmarks.add(1, 2, "x")
         assert raised.value.error is GGEError.BOOKMARK_MAX_ENTRYS
 
     @pytest.mark.parametrize(
@@ -121,12 +121,12 @@ class TestAddBookmark:
             else {}
         )
         with pytest.raises(NotInAllianceError):
-            client.alliance.add_bookmark(1, 2, "x", bookmark_type, **order)
+            client.alliance.bookmarks.add(1, 2, "x", bookmark_type, **order)
         assert conn(client).request_payloads == []
 
     def test_an_own_bookmark_outside_an_alliance_is_sent(self):
         client = member_client({"bad": xt_packet("bad", ENTRY)}, alliance_id=-1)
-        client.alliance.add_bookmark(640, 655, "Farm", BookmarkType.PLAYER_ENEMY)
+        client.alliance.bookmarks.add(640, 655, "Farm", BookmarkType.PLAYER_ENEMY)
         assert [command for command, _ in conn(client).request_payloads] == ["bad"]
 
 
@@ -134,20 +134,20 @@ class TestChangeBookmark:
     def test_rename(self):
         client = make_client({"bch": xt_packet("bch", {**ENTRY, "N": "Barn"})})
 
-        changed = client.alliance.change_bookmark(640, 655, "Barn")
+        changed = client.alliance.bookmarks.change(640, 655, "Barn")
 
         assert changed.name == "Barn"
         assert conn(client).request_payloads == [("bch", {"KID": 0, "X": 640, "Y": 655, "IF": True, "DN": "Barn"})]
 
     def test_an_enemy_bookmark_sends_if_false(self):
         client = make_client({"bch": xt_packet("bch", {**ENTRY, "TY": 0})})
-        client.alliance.change_bookmark(640, 655, "Foe", BookmarkType.PLAYER_ENEMY)
+        client.alliance.bookmarks.change(640, 655, "Foe", BookmarkType.PLAYER_ENEMY)
         assert conn(client).request_payloads[0][1]["IF"] is False
 
     def test_an_alliance_bookmark_does_not_change(self):
         client = make_client()
         with pytest.raises(ValueError, match="own bookmarks"):
-            client.alliance.change_bookmark(1, 2, "x", BookmarkType.ALLIANCE_DEFEND)
+            client.alliance.bookmarks.change(1, 2, "x", BookmarkType.ALLIANCE_DEFEND)
         assert conn(client).request_payloads == []
 
 
@@ -155,34 +155,34 @@ class TestDeleteBookmark:
     def test_an_own_bookmark_by_its_position(self):
         client = make_client({"bde": xt_packet("bde", {"BM": [{"K": 0, "X": 640, "Y": 655}]})})
 
-        client.alliance.delete_bookmark(Bookmark.model_validate(ENTRY))
+        client.alliance.bookmarks.delete(Bookmark.model_validate(ENTRY))
         assert conn(client).request_payloads == [("bde", {"BM": [[0, 640, 655]]})]
 
     def test_an_alliance_bookmark_by_its_id(self):
         client = member_client({"abd": xt_packet("abd", {})})
         bookmark = Bookmark.model_validate({**ENTRY, "TY": 3, "BID": 42})
 
-        client.alliance.delete_bookmark(bookmark, notify_attackers=True)
+        client.alliance.bookmarks.delete(bookmark, notify_attackers=True)
         assert conn(client).request_payloads == [("abd", {"BM": [[42, 1]]})]
 
     def test_an_alliance_bookmark_outside_an_alliance_sends_nothing(self):
         client = member_client(alliance_id=-1)
         bookmark = Bookmark.model_validate({**ENTRY, "TY": 3, "BID": 42})
         with pytest.raises(NotInAllianceError):
-            client.alliance.delete_bookmark(bookmark)
+            client.alliance.bookmarks.delete(bookmark)
         assert conn(client).request_payloads == []
 
     def test_an_own_bookmark_outside_an_alliance_is_deleted(self):
         client = member_client({"bde": xt_packet("bde", {})}, alliance_id=-1)
-        client.alliance.delete_bookmark(Bookmark.model_validate(ENTRY))
+        client.alliance.bookmarks.delete(Bookmark.model_validate(ENTRY))
 
     def test_a_refused_delete_raises(self):
         client = make_client({"bde": xt_packet("bde", {}, error_code=1)})
         with pytest.raises(CommandError):
-            client.alliance.delete_bookmark(Bookmark.model_validate(ENTRY))
+            client.alliance.bookmarks.delete(Bookmark.model_validate(ENTRY))
 
     def test_an_unknown_type_sends_nothing(self):
         client = make_client()
         with pytest.raises(ValueError):
-            client.alliance.delete_bookmark(Bookmark.model_validate({**ENTRY, "TY": 9}))
+            client.alliance.bookmarks.delete(Bookmark.model_validate({**ENTRY, "TY": 9}))
         assert conn(client).request_payloads == []

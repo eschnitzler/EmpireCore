@@ -18,7 +18,7 @@ def test_the_reply_is_returned_and_applied_to_your_player():
         packet.command_id, packet.payload, packet.error_code
     )
 
-    status = client.player.get_vip_status()
+    status = client.player.standing.get_vip_status()
 
     assert conn(client).request_payloads == [("vip", {})]
     assert isinstance(status, VipStatusResponse)
@@ -30,7 +30,7 @@ def test_the_reply_is_returned_and_applied_to_your_player():
 def test_a_refused_request_raises():
     client = make_client({"vip": xt_packet("vip", error_code=1)})
     with pytest.raises(CommandError):
-        client.player.get_vip_status()
+        client.player.standing.get_vip_status()
 
 
 def test_a_refused_reply_leaves_your_player_alone():

@@ -97,11 +97,11 @@ class TestService:
         client = make_client({"sin": xt_packet("sin", [MAIN])}, state=GameState())  # type: ignore[arg-type]
         conn(client).on_packet = client._on_packet
 
-        storages = client.castle.get_decoration_storages()
+        storages = client.castle.decorations.get_storages()
 
         assert conn(client).request_frames[0].endswith("%sin%-1%")
         assert [storage.storage_id for storage in storages] == [DecorationStorageId.GLOBAL]
-        assert set(client.castle.decoration_storages) == {DecorationStorageId.GLOBAL}
+        assert set(client.castle.decorations.storages) == {DecorationStorageId.GLOBAL}
 
     def test_store_sell_and_place(self):
         client = make_client(
@@ -112,10 +112,10 @@ class TestService:
             }
         )
 
-        stored = client.castle.store_decoration(9)
-        sold = client.castle.sell_stored_decoration(Building(300), 2)
-        placed = client.castle.place_stored_decoration(55, 4, 6)
-        client.castle.mark_storage_seen(DecorationStorageId.GLOBAL)
+        stored = client.castle.decorations.store(9)
+        sold = client.castle.decorations.sell_stored(Building(300), 2)
+        placed = client.castle.decorations.place(55, 4, 6)
+        client.castle.decorations.mark_storage_seen(DecorationStorageId.GLOBAL)
 
         assert conn(client).request_payloads == [
             ("sob", {"OID": 9}),
@@ -130,15 +130,15 @@ class TestService:
     def test_selling_nothing_sends_nothing(self):
         client = make_client()
         with pytest.raises(ValueError):
-            client.castle.sell_stored_decoration(Building.DECO_FLAGPOLE_L1, 0)
+            client.castle.decorations.sell_stored(Building.DECO_FLAGPOLE_L1, 0)
         assert conn(client).request_payloads == []
 
     def test_district_moves_return_the_row(self):
         moved: dict[str, Any] = {"MO": ROW}
         client = make_client({"mde": xt_packet("mde", moved), "rde": xt_packet("rde", moved)})
 
-        into = client.castle.move_to_district(9, 3)
-        out = client.castle.remove_from_district(9, 4, 6, 1)
+        into = client.castle.buildings.move_to_district(9, 3)
+        out = client.castle.buildings.remove_from_district(9, 4, 6, 1)
 
         assert conn(client).request_payloads == [
             ("mde", {"OID": 9, "DOID": 3}),
@@ -149,4 +149,4 @@ class TestService:
     def test_a_refused_store_raises(self):
         client = make_client({"sob": xt_packet("sob", error_code=21)})
         with pytest.raises(CommandError):
-            client.castle.store_decoration(9)
+            client.castle.decorations.store(9)

@@ -20,9 +20,9 @@ def test_laboratory_rows_read_map_row_and_units():
 def test_login_brings_laboratories_and_reset_read_through_the_castle_service():
     state = logged_in_state(gll=GLL, lrr={"LRS": 3600})
     client = make_client(state=state)
-    laboratories = client.castle.laboratories
+    laboratories = client.castle.landmarks.laboratories
     assert laboratories is not None and len(laboratories.laboratories) == 2
-    reset = client.castle.laboratory_reset
+    reset = client.castle.landmarks.laboratory_reset
     assert reset is not None and 3590 <= reset.remaining_seconds() <= 3600
     assert state.get_last_packet_time("gll") is not None and state.get_last_packet_time("lrr") is not None
 

@@ -37,7 +37,7 @@ class TestSelectCastle:
         client = with_prebuilt_castles(make_client())
         _running(client, 106)
 
-        client.events.select_special_server_castle(
+        client.events.special_servers.select_castle(
             PrebuiltCastle.OUTER_REALMS_PIONEERS_OUTPOST, ServerType.OUTER_REALMS
         )
 
@@ -47,7 +47,7 @@ class TestSelectCastle:
         client = with_prebuilt_castles(make_client())
         _running(client, 113)
 
-        client.events.select_special_server_castle(
+        client.events.special_servers.select_castle(
             PrebuiltCastle.HORIZON_BATTALIONS_KEEP, ServerType.HORIZON, spend_rubies=True
         )
 
@@ -58,14 +58,14 @@ class TestSelectCastle:
         _running(client, 113)
 
         with pytest.raises(ValueError, match="19999 rubies"):
-            client.events.select_special_server_castle(PrebuiltCastle.HORIZON_BATTALIONS_KEEP, ServerType.HORIZON)
+            client.events.special_servers.select_castle(PrebuiltCastle.HORIZON_BATTALIONS_KEEP, ServerType.HORIZON)
         assert conn(client).request_payloads == []
 
     def test_a_castle_priced_in_passage_tokens_sends_no_ruby_flag(self):
         client = with_prebuilt_castles(make_client())
         _running(client, 106)
 
-        client.events.select_special_server_castle(PrebuiltCastle.CASTLE_TRANSPORTATION, ServerType.OUTER_REALMS)
+        client.events.special_servers.select_castle(PrebuiltCastle.CASTLE_TRANSPORTATION, ServerType.OUTER_REALMS)
 
         assert conn(client).request_payloads == [("tsc", {"ID": 40, "OC2": 0, "PWR": 0, "GST": 2})]
 
@@ -74,7 +74,7 @@ class TestSelectCastle:
         _running(client, 106)
 
         with pytest.raises(ValueError, match="no ruby price"):
-            client.events.select_special_server_castle(
+            client.events.special_servers.select_castle(
                 PrebuiltCastle.OUTER_REALMS_PIONEERS_OUTPOST, ServerType.OUTER_REALMS, ruby_price=True
             )
         assert conn(client).request_payloads == []
@@ -84,7 +84,7 @@ class TestSelectCastle:
         _running(client, 113)
 
         with pytest.raises(ValueError, match="19999 rubies"):
-            client.events.select_special_server_castle(
+            client.events.special_servers.select_castle(
                 PrebuiltCastle.HORIZON_BATTALIONS_KEEP, ServerType.HORIZON, ruby_price=True
             )
         assert conn(client).request_payloads == []
@@ -94,7 +94,7 @@ class TestSelectCastle:
         _running(client, 113)
 
         with pytest.raises(ValueError, match="castle selection"):
-            client.events.select_special_server_castle(PrebuiltCastle.OUTER_REALMS_ROYAL_KEEP_32, ServerType.HORIZON)
+            client.events.special_servers.select_castle(PrebuiltCastle.OUTER_REALMS_ROYAL_KEEP_32, ServerType.HORIZON)
         assert conn(client).request_payloads == []
 
     @pytest.mark.parametrize(
@@ -109,19 +109,19 @@ class TestSelectCastle:
         _running(client, event_id)
 
         with pytest.raises(EventNotRunningError):
-            client.events.select_special_server_castle(castle, server_type, spend_rubies=True)
+            client.events.special_servers.select_castle(castle, server_type, spend_rubies=True)
         assert conn(client).request_payloads == []
 
     def test_the_normal_server_has_no_castle_pick(self):
         client = make_client()
         with pytest.raises(ValueError):
-            client.events.select_special_server_castle(PrebuiltCastle.OUTER_REALMS_PIONEERS_OUTPOST, ServerType.NORMAL)
+            client.events.special_servers.select_castle(PrebuiltCastle.OUTER_REALMS_PIONEERS_OUTPOST, ServerType.NORMAL)
 
     def test_a_refusal_raises(self):
         client = with_prebuilt_castles(make_client({"tsc": xt_packet("tsc", error_code=145)}))
         _running(client, 106)
         with pytest.raises(CommandError):
-            client.events.select_special_server_castle(
+            client.events.special_servers.select_castle(
                 PrebuiltCastle.OUTER_REALMS_PIONEERS_OUTPOST, ServerType.OUTER_REALMS
             )
 
@@ -148,20 +148,20 @@ class TestServerKind:
     def test_the_push_is_kept_for_the_session(self):
         client = make_client()
         client.state = GameState()
-        assert client.events.current_server is None
+        assert client.events.special_servers.current is None
 
         client._on_packet(xt_packet("tse", {"GST": 2, "ICS": 0}))
 
-        assert client.events.current_server is not None
-        assert client.events.current_server.server_type is ServerType.OUTER_REALMS
+        assert client.events.special_servers.current is not None
+        assert client.events.special_servers.current.server_type is ServerType.OUTER_REALMS
         client.state.reset()
-        assert client.events.current_server is None
+        assert client.events.special_servers.current is None
 
     def test_a_refused_push_is_not_applied(self):
         client = make_client()
         client.state = GameState()
         client._on_packet(xt_packet("tse", {"GST": 2}, error_code=1))
-        assert client.events.current_server is None
+        assert client.events.special_servers.current is None
 
 
 class TestSpecialServerCastles:
@@ -181,14 +181,14 @@ class TestSpecialServerCastles:
         event = client.state.get_event(Event.OUTER_REALMS)
         assert isinstance(event, OuterRealmsEvent)
         assert event.castle_bought is bought
-        assert client.events.special_server_castles is not None
-        assert client.events.special_server_castles.outer_realms_castle_id == castle_id
+        assert client.events.special_servers.castles is not None
+        assert client.events.special_servers.castles.outer_realms_castle_id == castle_id
 
     def test_the_push_without_the_event_is_kept(self):
         client = make_client()
         client.state = GameState()
         client._on_packet(xt_packet("tcc", {"TSCI": 0, "BGCI": 9}))
-        assert client.events.special_server_castles == SpecialServerCastles(
+        assert client.events.special_servers.castles == SpecialServerCastles(
             outer_realms_castle_id=0, horizon_castle_id=9
         )
 
@@ -197,7 +197,7 @@ class TestCollectorPoints:
     def test_the_amount_is_returned(self):
         client = make_client({"tpc": xt_packet("tpc", {"PID": 78, "CCA": 1200})})
 
-        assert client.events.get_outer_realms_collector_points(78) == 1200
+        assert client.events.special_servers.get_outer_realms_collector_points(78) == 1200
         assert conn(client).request_payloads == [("tpc", {"PID": 78})]
 
 
@@ -205,7 +205,7 @@ class TestChargeCampEffects:
     def test_both_effects_are_read(self):
         client = make_client({"gce": xt_packet("gce", {"CCOE": [[1, [10]]], "CCNE": [[2, [15, 3]]]})})
 
-        effects = client.events.get_charge_camp_effects(300, 400)
+        effects = client.events.charge_camp.get_effects(300, 400)
 
         assert conn(client).request_payloads == [("gce", {"XPOS": 300, "YPOS": 400})]
         assert (effects.current.effect, effects.current.values) == (Effect(1), (10,))
@@ -226,17 +226,17 @@ class TestChargeCampEffects:
     def test_a_reroll_needs_consent(self):
         client = make_client()
         with pytest.raises(ValueError, match="spend_rubies"):
-            client.events.reroll_charge_camp_effect(300, 400)
+            client.events.charge_camp.reroll_effect(300, 400)
         assert conn(client).request_payloads == []
 
     def test_a_reroll_with_consent(self):
         client = make_client()
-        client.events.reroll_charge_camp_effect(300, 400, spend_rubies=True)
+        client.events.charge_camp.reroll_effect(300, 400, spend_rubies=True)
         assert conn(client).request_payloads == [("ccr", {"XPOS": 300, "YPOS": 400})]
 
     def test_apply(self):
         client = make_client()
-        client.events.apply_charge_camp_effect(300, 400)
+        client.events.charge_camp.apply_effect(300, 400)
         assert conn(client).request_payloads == [("ace", {"XPOS": 300, "YPOS": 400})]
 
     @pytest.mark.parametrize("command", ["ccr", "ace"])
@@ -244,6 +244,6 @@ class TestChargeCampEffects:
         client = make_client({command: xt_packet(command, error_code=1)})
         with pytest.raises(CommandError):
             if command == "ccr":
-                client.events.reroll_charge_camp_effect(1, 2, spend_rubies=True)
+                client.events.charge_camp.reroll_effect(1, 2, spend_rubies=True)
             else:
-                client.events.apply_charge_camp_effect(1, 2)
+                client.events.charge_camp.apply_effect(1, 2)

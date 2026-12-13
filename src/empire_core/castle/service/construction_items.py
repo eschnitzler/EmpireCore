@@ -22,22 +22,17 @@ from empire_core.castle.models.construction_items import (
     GetExpiredConstructionItemsRequest,
     MarkExpiredConstructionItemsSeenRequest,
     MarkExpiredConstructionItemsSeenResponse,
-    MoveConstructionSlotRequest,
-    MoveConstructionSlotResponse,
     RemoveConstructionItemRequest,
     RemoveConstructionItemResponse,
 )
 from empire_core.castle.models.objects import (
     BuildingConstructionItems,
-    ConstructionList,
-    ShowConstructionListRequest,
-    ShowConstructionListResponse,
 )
 from empire_core.castle.models.upkeep import ConstructionItemExpiryResponse, GetConstructionItemExpiryRequest
-from empire_core.castle.service.castles import CastlesMixin
-from empire_core.enums import ConstructionItemMode, CurrencyId, Kingdom
-from empire_core.exceptions import CommandError, EmpireError, PacketError, ReplyMismatchError
+from empire_core.enums import ConstructionItemMode, CurrencyId
+from empire_core.exceptions import CommandError, EmpireError, PacketError
 from empire_core.protocol.base import BaseResponse
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import ConstructionItem
@@ -45,13 +40,15 @@ if TYPE_CHECKING:
 _ConstructionResponse = TypeVar("_ConstructionResponse", bound=BaseResponse)
 
 
-class ConstructionItemsMixin(CastlesMixin):
+class ConstructionItemsService(BaseService):
+    """Construction item inventory, equipment and expiry. Reached as ``client.castle.construction_items``."""
+
     @property
-    def construction_items(self) -> ConstructionItemInventory | None:
+    def inventory(self) -> ConstructionItemInventory | None:
         """The last construction inventory received; None before the first inventory reply."""
         return self.client.state.get_construction_items()
 
-    def get_construction_items(self, *, timeout: float = 5.0) -> ConstructionItemInventory:
+    def get_inventory(self, *, timeout: float = 5.0) -> ConstructionItemInventory:
         """Request all construction items in storage, including an empty inventory.
 
         Client: ``C2SGetContructionItemsInventoryVO`` and ``GIICommand``
@@ -60,14 +57,14 @@ class ConstructionItemsMixin(CastlesMixin):
         return self.request(GetConstructionItemsRequest(), ConstructionItemInventory, timeout=timeout)
 
     @property
-    def placed_construction_items(self) -> tuple[BuildingConstructionItems, ...] | None:
+    def placed(self) -> tuple[BuildingConstructionItems, ...] | None:
         """Items on the joined castle's buildings; None before joining or after the area is lost or relocated."""
         return self.client.state.get_placed_construction_items()
 
     def _refresh_construction_items(self, timeout: float) -> None:
         self.client.state.invalidate_construction_items()
         try:
-            self.get_construction_items(timeout=timeout)
+            self.get_inventory(timeout=timeout)
         except EmpireError as error:
             logging.getLogger(__name__).warning(
                 "Construction inventory refresh failed after accepted action: %s", error
@@ -104,15 +101,7 @@ class ConstructionItemsMixin(CastlesMixin):
             raise PacketError(f"Could not parse '{request.command}' response: {error}") from error
         return result, packet.payload
 
-    def _join_construction_area(self, castle_id: int, kingdom: Kingdom, timeout: float) -> int:
-        self.join(castle_id, timeout=timeout)
-        revision = self.client.state.area_revision
-        area = self.client.state.get_joined_area()
-        if area is None or area.castle_id != castle_id or area.kingdom_id != kingdom:
-            raise ReplyMismatchError(castle_id, area.castle_id if area and area.castle_id is not None else -1)
-        return revision
-
-    def equip_construction_item(
+    def equip(
         self,
         castle_id: int,
         object_id: int,
@@ -126,7 +115,7 @@ class ConstructionItemsMixin(CastlesMixin):
 
         ADD fills an empty slot. REPLACE keeps the old item for its coin removal
         cost; OVERWRITE discards it. A failed inventory refresh is logged and
-        leaves ``construction_items`` unknown after the accepted placement.
+        leaves ``inventory`` unknown after the accepted placement.
 
         Client: ``AConstructionItemsActionDialog.sendReplaceCommand`` (bundle 28680),
         ``CastleConstructionItemsOverwriteDialog`` (bundle 79306-79307).
@@ -144,7 +133,7 @@ class ConstructionItemsMixin(CastlesMixin):
             self.client.connection.command_lock("jaa", timeout=timeout),
             self.client.connection.command_lock("gaa", timeout=timeout),
         ):
-            revision = self._join_construction_area(castle_id, kingdom, timeout)
+            revision = self.client.castle._join_construction_area(castle_id, kingdom, timeout)
             result, payload = self._request_construction_action(
                 request, EquipConstructionItemResponse, timeout, area_revision=revision
             )
@@ -159,7 +148,7 @@ class ConstructionItemsMixin(CastlesMixin):
             self._refresh_construction_items(timeout)
             return result
 
-    def remove_construction_item(
+    def remove(
         self,
         castle_id: int,
         object_id: int,
@@ -171,7 +160,7 @@ class ConstructionItemsMixin(CastlesMixin):
         """Join a castle and return an equipped item to storage for its coin removal cost.
 
         Refusals and transport failures propagate. A failed inventory refresh is
-        logged and leaves ``construction_items`` unknown after the accepted removal.
+        logged and leaves ``inventory`` unknown after the accepted removal.
 
         Client: ``CastleConstructionItemsExtractDialog.onClickAccept`` (bundle 79277),
         ``CRICommand.executeCommand`` (bundle 123255-123256).
@@ -188,7 +177,7 @@ class ConstructionItemsMixin(CastlesMixin):
             self.client.connection.command_lock("jaa", timeout=timeout),
             self.client.connection.command_lock("gaa", timeout=timeout),
         ):
-            revision = self._join_construction_area(castle_id, kingdom, timeout)
+            revision = self.client.castle._join_construction_area(castle_id, kingdom, timeout)
             result, payload = self._request_construction_action(
                 request, RemoveConstructionItemResponse, timeout, area_revision=revision
             )
@@ -203,7 +192,7 @@ class ConstructionItemsMixin(CastlesMixin):
             self._refresh_construction_items(timeout)
             return result
 
-    def disassemble_construction_item(
+    def disassemble(
         self,
         castle_id: int,
         construction_item_id: ConstructionItem | int,
@@ -217,7 +206,7 @@ class ConstructionItemsMixin(CastlesMixin):
         Items are consumed. ``lost_and_found_id=-1`` selects storage. The reply
         exposes the drawn reward ids and their collectables; permanent items'
         recipe materials are not listed by the server. A failed inventory refresh
-        is logged and leaves ``construction_items`` unknown after success.
+        is logged and leaves ``inventory`` unknown after success.
 
         Client: ``C2SDisassembleConstructionItemVO`` (bundle 79223-79227),
         ``onClickAccept`` / ``onDCIArrived`` (bundle 35727-35729),
@@ -236,18 +225,18 @@ class ConstructionItemsMixin(CastlesMixin):
             self.client.connection.command_lock("jaa", timeout=timeout),
             self.client.connection.command_lock("gaa", timeout=timeout),
         ):
-            self._join_construction_area(castle_id, kingdom, timeout)
+            self.client.castle._join_construction_area(castle_id, kingdom, timeout)
             result, _ = self._request_construction_action(request, DisassembleConstructionItemResponse, timeout)
             result = result.model_copy(update={"rewards": game_data.reward_list(result.reward_ids, combine=True)})
             self._refresh_construction_items(timeout)
             return result
 
     @property
-    def construction_item_space(self) -> ConstructionItemSpace | None:
+    def space(self) -> ConstructionItemSpace | None:
         """Free construction storage capacity, from the last inventory or capacity push."""
         return self.client.state.get_construction_item_space()
 
-    def get_construction_item_space(self, *, timeout: float = 5.0) -> ConstructionItemSpace:
+    def get_space(self, *, timeout: float = 5.0) -> ConstructionItemSpace:
         """
         Ask how many more construction items fit in storage; the reply also reaches the state.
 
@@ -256,7 +245,12 @@ class ConstructionItemsMixin(CastlesMixin):
         """
         return self.request(ConstructionItemSpaceRequest(), ConstructionItemSpace, timeout=timeout)
 
-    def get_construction_item_expiry(self, *, timeout: float = 5.0) -> ConstructionItemExpiryResponse:
+    @property
+    def expiry(self) -> ConstructionItemExpiryResponse | None:
+        """When the next construction item expires, from the last ``nec``; None until one arrived."""
+        return self.client.state.get_construction_item_expiry()
+
+    def get_expiry(self, *, timeout: float = 5.0) -> ConstructionItemExpiryResponse:
         """
         Ask when the next of your construction items expires; the reply also reaches the state.
 
@@ -266,20 +260,18 @@ class ConstructionItemsMixin(CastlesMixin):
         return self.request(GetConstructionItemExpiryRequest(), ConstructionItemExpiryResponse, timeout=timeout)
 
     @property
-    def expired_construction_items(self) -> ExpiredConstructionItemsResponse | None:
+    def expired(self) -> ExpiredConstructionItemsResponse | None:
         """The last complete list of expired items; None before a successful read."""
         return self.client.state.get_expired_construction_items()
 
-    def get_expired_construction_items(self, *, timeout: float = 5.0) -> ExpiredConstructionItemsResponse:
+    def get_expired(self, *, timeout: float = 5.0) -> ExpiredConstructionItemsResponse:
         """Request expired items across your castles.
 
         Client: ``C2SGetAllExpiredConstructionItemsVO`` / ``AECCommand`` (bundle 79379 / 123264).
         """
         return self.request(GetExpiredConstructionItemsRequest(), ExpiredConstructionItemsResponse, timeout=timeout)
 
-    def mark_expired_construction_items_seen(
-        self, castle_id: int, *, timeout: float = 5.0
-    ) -> MarkExpiredConstructionItemsSeenResponse:
+    def mark_expired_seen(self, castle_id: int, *, timeout: float = 5.0) -> MarkExpiredConstructionItemsSeenResponse:
         """Mark a castle's expired items as viewed, as closing their list does.
 
         This acknowledgement does not remove expired records from the cached list.
@@ -292,66 +284,7 @@ class ConstructionItemsMixin(CastlesMixin):
             timeout=timeout,
         )
 
-    def move_construction_slot(
-        self, castle_id: int, old_position: int, new_position: int, *, timeout: float = 5.0
-    ) -> ConstructionList:
-        """Move a building in its construction queue and read the resulting queue.
-
-        Both positions must contain a building. The move acknowledgement carries no queue;
-        a failed follow-up read propagates after the accepted move.
-        Client: ``CastleBuildingListComponent`` (bundle 108280-108281), ``MCICommand`` (123383).
-        """
-        if old_position < 0 or new_position < 0:
-            raise ValueError("Queue positions must be nonnegative")
-        kingdom = self._require_own_castle(castle_id).kingdom_id
-        with (
-            self.client.connection.command_lock("jaa", timeout=timeout),
-            self.client.connection.command_lock("gaa", timeout=timeout),
-        ):
-            revision = self._join_construction_area(castle_id, kingdom, timeout)
-            queue = self._construction_queue_for_move(timeout)
-            if any(
-                position >= len(queue.slots) or queue.slots[position].object_id <= 0
-                for position in (old_position, new_position)
-            ):
-                raise ValueError("Both construction queue positions must contain buildings")
-            self._check_construction_area(castle_id, kingdom, revision)
-            if old_position == new_position:
-                return queue
-            self.request(
-                MoveConstructionSlotRequest(object_id=queue.slots[old_position].object_id, new_position=new_position),
-                MoveConstructionSlotResponse,
-                timeout=timeout,
-            )
-            self._check_construction_area(castle_id, kingdom, revision)
-            result = self._construction_queue_for_move(timeout)
-            self._check_construction_area(castle_id, kingdom, revision)
-            return result
-
-    def _construction_queue_for_move(self, timeout: float) -> ConstructionList:
-        packet = self.client.request_packet(ShowConstructionListRequest(), "scl", timeout=timeout)
-        if packet.error_code != 0:
-            raise CommandError("scl", packet.error_code, packet.payload)
-        if not isinstance(packet.payload, dict) or not isinstance(packet.payload.get("OIDL"), list):
-            raise PacketError("The construction queue reply must contain a building list")
-        if any(isinstance(entry, (dict, list)) for entry in packet.payload["OIDL"]):
-            raise PacketError("The construction queue reply must contain scalar building ids")
-        try:
-            return ShowConstructionListResponse.model_validate(packet.payload)
-        except ValidationError as error:
-            raise PacketError(f"Could not parse construction queue: {error}") from error
-
-    def _check_construction_area(self, castle_id: int, kingdom: Kingdom, revision: int) -> None:
-        area = self.client.state.get_joined_area()
-        if (
-            area is None
-            or area.castle_id != castle_id
-            or area.kingdom_id != kingdom
-            or self.client.state.area_revision != revision
-        ):
-            raise ReplyMismatchError(castle_id, area.castle_id if area and area.castle_id is not None else -1)
-
-    def boost_construction_item(
+    def boost(
         self,
         castle_id: int,
         object_id: int,
@@ -393,8 +326,8 @@ class ConstructionItemsMixin(CastlesMixin):
             self.client.connection.command_lock("jaa", timeout=timeout),
             self.client.connection.command_lock("gaa", timeout=timeout),
         ):
-            revision = self._join_construction_area(castle_id, kingdom, timeout)
-            placement = self.placed_construction_items
+            revision = self.client.castle._join_construction_area(castle_id, kingdom, timeout)
+            placement = self.placed
             equipped = next(
                 (
                     entry

@@ -44,23 +44,24 @@ from empire_core.alliance.models.horizon import (
     SendOasisTradeResponse,
     UpgradeCitadelRequest,
 )
-from empire_core.alliance.service.own import OwnAllianceMixin
 from empire_core.commanders.models.roster import PREMIUM_COMMANDER_ID
 from empire_core.enums import Kingdom
 from empire_core.gamedata import OasisTradeId, WodAmount, WodAmountMapping
 from empire_core.map.models.items import MapAreaItem
 from empire_core.movements.models.movement import NO_HORSE
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Horse
 
 
-class HorizonMixin(OwnAllianceMixin):
-    # =========================================================================
-    # Beyond the Horizon
-    # =========================================================================
+class AllianceHorizonService(BaseService):
+    """Enter Beyond the Horizon, track influence and manage towers and citadels.
 
-    def get_horizon_entry(self, *, timeout: float = 5.0) -> HorizonEntryResponse:
+    Reached as ``client.alliance.horizon``.
+    """
+
+    def get_entry(self, *, timeout: float = 5.0) -> HorizonEntryResponse:
         """
         Your alliance as Beyond the Horizon will take it: its name, member count and your rank.
 
@@ -71,13 +72,13 @@ class HorizonMixin(OwnAllianceMixin):
         return self.request(GetHorizonEntryRequest(), HorizonEntryResponse, timeout=timeout)
 
     @property
-    def horizon_performance(self) -> list[HorizonMemberPerformance] | None:
+    def performance(self) -> list[HorizonMemberPerformance] | None:
         """Your alliance members' Beyond the Horizon performance, from the last ``gae``; None until one arrived."""
         return self.client.state.get_horizon_performance()
 
-    def get_horizon_performance(self, *, timeout: float = 5.0) -> list[HorizonMemberPerformance]:
+    def get_performance(self, *, timeout: float = 5.0) -> list[HorizonMemberPerformance]:
         """
-        Your alliance members' Beyond the Horizon performance, kept as :attr:`horizon_performance`.
+        Your alliance members' Beyond the Horizon performance, kept as :attr:`performance`.
 
         Only on the Beyond the Horizon server.
 
@@ -87,12 +88,12 @@ class HorizonMixin(OwnAllianceMixin):
 
         Client: the performance tabs' ``sendPerformanceCommand`` (bundle lines 71664, 71702)
         """
-        alliance_id = self._require_local_alliance_id()
+        alliance_id = self.client.alliance._require_local_alliance_id()
         return self.request(
             GetHorizonPerformanceRequest(alliance_id=alliance_id), HorizonPerformanceResponse, timeout=timeout
         ).members
 
-    def get_horizon_alliance_influence(self, alliance_id: int, *, timeout: float = 5.0) -> int:
+    def get_alliance_influence(self, alliance_id: int, *, timeout: float = 5.0) -> int:
         """
         An alliance's Beyond the Horizon influence.
 
@@ -104,7 +105,7 @@ class HorizonMixin(OwnAllianceMixin):
             GetAllianceInfluenceRequest(alliance_id=alliance_id), AllianceInfluenceResponse, timeout=timeout
         ).influence
 
-    def get_horizon_player_influence(self, player_id: int, *, timeout: float = 5.0) -> int:
+    def get_player_influence(self, player_id: int, *, timeout: float = 5.0) -> int:
         """
         A player's Beyond the Horizon influence.
 
@@ -128,7 +129,7 @@ class HorizonMixin(OwnAllianceMixin):
 
         Client: ``CastleAllianceDialogABG.show`` (bundle line 69043)
         """
-        alliance_id = self._require_local_alliance_id()
+        alliance_id = self.client.alliance._require_local_alliance_id()
         return self.request(GetCentersOfPowerRequest(alliance_id=alliance_id), CentersOfPowerResponse, timeout=timeout)
 
     def get_centers_of_power_detail(self, *, timeout: float = 5.0) -> list[CenterOfPower]:
@@ -143,7 +144,7 @@ class HorizonMixin(OwnAllianceMixin):
 
         Client: ``CastleAllianceCentersOfPowerDialog.showLoaded`` (bundle line 69069)
         """
-        alliance_id = self._require_local_alliance_id()
+        alliance_id = self.client.alliance._require_local_alliance_id()
         return self.request(
             GetCentersOfPowerDetailRequest(alliance_id=alliance_id), CentersOfPowerDetailResponse, timeout=timeout
         ).centers
@@ -244,11 +245,7 @@ class HorizonMixin(OwnAllianceMixin):
             spend_rubies=spend_rubies,
         ).tower_buffs
 
-    # =========================================================================
-    # The Jade Desert
-    # =========================================================================
-
-    def get_horizon_entry_conditions(self, *, timeout: float = 5.0) -> HorizonEntryConditionsResponse:
+    def get_entry_conditions(self, *, timeout: float = 5.0) -> HorizonEntryConditionsResponse:
         """
         The conditions for entering Beyond the Horizon that you do not meet yet; none when you may enter.
 

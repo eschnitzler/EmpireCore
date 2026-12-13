@@ -5,6 +5,68 @@ Castles, buildings, resources, research and the mercenary camp behind `client.ca
 ## `castle.service`
 
 ::: empire_core.castle.service
+    options:
+      members: [CastleService]
+
+## `client.castle.brewery`
+
+::: empire_core.castle.service.economy.BreweryService
+
+## `client.castle.buildings`
+
+::: empire_core.castle.service.buildings.BuildingsService
+
+## `client.castle.collections`
+
+::: empire_core.castle.service.buildings.CollectionsService
+
+## `client.castle.construction_items`
+
+::: empire_core.castle.service.construction_items.ConstructionItemsService
+
+## `client.castle.crafting`
+
+::: empire_core.castle.service.crafting.CraftingService
+
+## `client.castle.decorations`
+
+::: empire_core.castle.service.decorations.DecorationsService
+
+## `client.castle.fusion_forge`
+
+::: empire_core.castle.service.decorations.FusionForgeService
+
+## `client.castle.gates`
+
+::: empire_core.castle.service.gates.GatesService
+
+## `client.castle.kingdoms`
+
+::: empire_core.castle.service.castles.KingdomsService
+
+## `client.castle.landmarks`
+
+::: empire_core.castle.service.castles.LandmarksService
+
+## `client.castle.missions`
+
+::: empire_core.castle.service.mercenaries.MissionsService
+
+## `client.castle.research`
+
+::: empire_core.castle.service.research.ResearchService
+
+## `client.castle.tax`
+
+::: empire_core.castle.service.economy.TaxService
+
+## `client.castle.villages`
+
+::: empire_core.castle.service.economy.VillagesService
+
+## `client.castle.wishing_well`
+
+::: empire_core.castle.service.wishing_well.WishingWellService
 
 ## `castle.models.actions`
 

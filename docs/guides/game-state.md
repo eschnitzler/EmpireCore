@@ -14,8 +14,8 @@ code reads it.
 ## Read it on the service of its game area
 
 Each game area's service reads what the server sent for it. A property, or a
-noun method when it takes an argument, sends nothing; a `get_*` always asks
-the server. Each read takes the
+noun method when it takes an argument, sends nothing. Both `get()` and `get_*` ask the
+server. Each read takes the
 state lock and returns a snapshot, so nothing changes underneath you
 mid-iteration:
 
@@ -30,16 +30,16 @@ currencies = client.player.currencies           # by Currency; a newer key stays
 spies = client.spy.max_spies                    # spies owned, before boosts
 events = client.events.running                  # the running events, by id
 roster = client.commanders.roster               # commanders and castellans
-skills = client.player.skills                   # Legendary and sceat skills
+skills = client.player.skills.current           # Legendary and sceat skills
 alliance = client.alliance.own_alliance         # your alliance's details and members
 chat = client.alliance.chat                     # the alliance chat history, oldest first
-research = client.castle.research               # finished and running research
-boosts = client.player.boosts                   # boosters, premium account, slots, feast
-might = client.player.might
-glory = client.player.glory_points
-berimond = client.player.gallantry_points
-ranks = client.player.title_ranks               # top-X ranks, Storm Islands title, shown systems (select_titles)
-achievements = client.player.achievements
+research = client.castle.research.info          # finished and running research
+boosts = client.player.boosters.current                   # boosters, premium account, slots, feast
+might = client.player.standing.might
+glory = client.player.titles.glory_points
+berimond = client.player.titles.gallantry_points
+ranks = client.player.titles.ranks               # top-X ranks, Storm Islands title, shown systems (select_titles)
+achievements = client.player.standing.achievements
 relocation = client.player.relocation
 doctors = client.spy.plague_doctors
 quests = client.quests.active                   # your active quests, by id
@@ -47,22 +47,22 @@ book = client.quests.book                       # the quest book's main quests
 daily = client.quests.daily                     # daily quest level, today's quests
 reset = client.player.daily_reset               # reset.remaining_seconds()
 counter = client.attack.counter # attacks counted, the threshold
-training = client.player.officer_training       # None when no program runs; .bonus is its effect
-boosted = client.player.boosted_global_effects  # the GlobalEffect members boosted
+training = client.player.training.active        # None when no program runs; .bonus is its effect
+boosted = client.player.boosters.global_effects  # the GlobalEffect members boosted
 gifts = client.player.gifts                     # gift packages to send
-well = client.castle.wishing_well
+well = client.castle.wishing_well.status
 relics = client.equipment.new_relics
 gems = client.equipment.gems                    # gems and relic gems held
-boxes = client.player.loot_boxes               # loot boxes and key progress
+boxes = client.player.loot_boxes.current        # loot boxes and key progress
 space = client.equipment.inventory_space        # equipment and gem inventory space
-kingdoms = client.castle.kingdoms               # unlocks, transfers between kingdoms
-missions = client.castle.mercenary_missions     # each mission's rewards are Collectables
-tax = client.castle.tax                         # a copy; remaining_seconds as of its packet
-expiry = client.castle.construction_item_expiry
-pool = client.castle.resource_pool              # the goods the citizen in your castle carries
+kingdoms = client.castle.kingdoms.info          # unlocks, transfers between kingdoms
+missions = client.castle.missions.list          # each mission's rewards are Collectables
+tax = client.castle.tax.info                    # a copy; remaining_seconds as of its packet
+expiry = client.castle.construction_items.expiry
+pool = client.castle.collections.pool           # the goods the citizen in your castle carries
 area = client.castle.joined_area                # None until a castle is joined
-mines = client.castle.mines                     # the joined castle's mines, by object id
-carts = client.castle.resource_carts            # its wood, stone and food carts
+mines = client.castle.collections.mines         # the joined castle's mines, by object id
+carts = client.castle.collections.carts         # its wood, stone and food carts
 ```
 
 The login data always carries the local player, commanders, research,
@@ -106,7 +106,7 @@ every value is as old as the last packet that carried it:
 | Special currencies | `sce` (pushed) | none |
 | Spies owned, before boosts | `gms` (pushed) | log in again |
 | Commanders and castellans | `gli`, and the replies that carry it (`arl`, `gla`, `seq`, `sdi`, `sti`, the attack and conquer info replies) | `client.commanders.get_all()` |
-| Legendary and sceat skills | `skl`, `ego` (pushed) | `client.player.get_skills()` |
+| Legendary and sceat skills | `skl`, `ego` (pushed) | `client.player.skills.get()` |
 | Your alliance's details and members | `ain`, `acn`, `cal`, `acd`, `ado`, `akm`, `arm`; an `acm` marks its sender online | `client.alliance.get_alliance_info(alliance_id)` |
 | Alliance chat history | `acl`, `acm` (pushed) | none |
 | Research | `rei` (pushed), the `res` and `msr` replies | log in again |
@@ -124,19 +124,19 @@ every value is as old as the last packet that carried it:
 | Officers' school training | `gatp` (any `gatp` without a running program clears it), `gtp` (its running program; none clears it) | log in again |
 | Boosted global effects | `bie` (pushed) | log in again |
 | Gift packages | `pgl` | log in again |
-| Ruby wishing well | `rww` | `client.castle.get_wishing_well()` |
+| Ruby wishing well | `rww` | `client.castle.wishing_well.get()` |
 | Event packages bought | `gbc`, `sbp` | `client.shop.get_package_buy_counts(castle_id)` |
 | New relics flag | `nrf` (pushed) | log in again |
 | Gems and relic gems | `ggm`, `gec` (pushed; adds or takes gems away) | log in again |
 | Loot boxes, key progress | `gls` (pushed, also before the login data); a `gls` updates only the key progress it lists | log in again |
 | Equipment and gem inventory space | `esl` (pushed), the `bgm`, `ceq`, `cge`, `frc` and `seq` replies | log in again |
-| Kingdoms, transfers between them | `kpi`, the `kgt`, `kst`, `kut`, `msk` and `fjf` replies; a `kpi` updates only the kingdoms it lists; an `ikr` (pushed) locks the Storm Islands | `client.castle.get_kingdoms()` |
+| Kingdoms, transfers between them | `kpi`, the `kgt`, `kst`, `kut`, `msk` and `fjf` replies; a `kpi` updates only the kingdoms it lists; an `ikr` (pushed) locks the Storm Islands | `client.castle.kingdoms.get()` |
 | Royal towers, monuments, laboratories | `gkl`, `gml`, `gll` (pushed), the castle list an `mir` brings | log in again |
 | Monument and laboratory resets | `mre`, `lrr` (pushed) | log in again |
-| Villages | `kgv` | `client.castle.get_villages()` |
-| Storm Islands standing, cargo points | `sii`, `gap`; an `ikr` (pushed) zeroes the cargo points | `client.player.get_storm_islands_info()` |
+| Villages | `kgv` | `client.castle.villages.get()` |
+| Storm Islands standing, cargo points | `sii`, `gap`; an `ikr` (pushed) zeroes the cargo points | `client.player.standing.get_storm_islands_info()` |
 | Mercenary missions | `mpe` | log in again |
-| Tax collection | `txi`, the `txs`, `txc` and `btx` replies | `client.castle.get_tax_info()` |
+| Tax collection | `txi`, the `txs`, `txc` and `btx` replies | `client.castle.tax.get()` |
 | Construction item expiry | `nec` (pushed) | log in again |
 | Resource citizen | `irc` (pushed every 30 seconds or so); joining a castle (`jaa`) clears it | none |
 | Running events, their scores and ends | `sei`, `tei` (pushed), `see`, `tee`, `pep`, the `fjf` and `bst` replies, `cqs` for the campaign | `client.events.refresh()` |
@@ -192,15 +192,17 @@ import time
 
 client.castle.join(castle_id)
 sent_at = client.state.get_last_packet_time("gsm")  # None until a gsm arrived
-for object_id, mine in client.castle.mines.items():
+for object_id, mine in client.castle.collections.mines.items():
     if sent_at is not None and 0 <= mine.next_collect_seconds <= time.time() - sent_at:
-        client.castle.collect_mine(object_id)
+        client.castle.collections.collect_mine(object_id)
 ```
 
-The joined castle's buildings are not kept in state. `client.castle.on_building_finished`
+`client.castle.buildings.placed` holds the joined castle's buildings by object
+id. `client.castle.buildings.queue` holds its construction slots.
+`client.castle.on_building_finished`
 (`fbe`), `on_building_xp` (`cbx`) and `on_buildings_changed` (`gdb` damaged
 buildings, `gcb` changed efficiency) call you back on the receive thread
-instead, so a callback must not block; each one's `.remove(callback)` unregisters.
+so a callback must not block. Each event's `.remove(callback)` unregisters it.
 `client.castle.on_joined_area_moved` (`ghw`) calls you back with the joined castle's
 new position.
 

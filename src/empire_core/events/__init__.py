@@ -224,7 +224,19 @@ from .models import (
     WheelOfFortuneEvent,
     WorldCupEvent,
 )
-from .service import EventsService
+from .service import (
+    BerimondService,
+    ChargeCampService,
+    DaimyoService,
+    EventScoresService,
+    EventSeasonsService,
+    EventsService,
+    GrandTournamentService,
+    ImperialPatronageService,
+    RiftRaidService,
+    SpecialServersService,
+    WheelOfFortuneService,
+)
 from .titles import get_event_titles
 
 if TYPE_CHECKING:
@@ -437,6 +449,16 @@ __all__ = [
     "VoteWorldCupRequest",
     "VoteWorldCupResponse",
     "EventsService",
+    "EventScoresService",
+    "WheelOfFortuneService",
+    "ImperialPatronageService",
+    "GrandTournamentService",
+    "RiftRaidService",
+    "EventSeasonsService",
+    "DaimyoService",
+    "SpecialServersService",
+    "ChargeCampService",
+    "BerimondService",
     "get_event_titles",
     "BerimondProtectionStatus",
     "Kingdom",

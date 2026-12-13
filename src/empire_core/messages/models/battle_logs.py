@@ -202,7 +202,7 @@ class ForwardBattleLogRequest(BaseRequest):
         validation_alias="PID",
         description=(
             "Recipients, e.g. your alliance's other members: AllianceMember.player_id from "
-            "client.alliance.get_local_members()"
+            "client.alliance.members.list_local()"
         ),
     )
 

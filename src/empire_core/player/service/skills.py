@@ -1,4 +1,4 @@
-"""Legendary and sceat skills, opening loot boxes and choosing titles."""
+"""Legendary and sceat skills and skill points."""
 
 from __future__ import annotations
 
@@ -12,16 +12,15 @@ from empire_core.commanders.models.skills import (
     GetSkillsRequest,
     GetSkillsResponse,
     ResetSkillsRequest,
+    SkillList,
     SkipSceatSkillActivationRequest,
     SkipSceatSkillActivationResponse,
 )
-from empire_core.enums import MysteryBoxKey, SceatSkillTab, TitleSystem
-from empire_core.player.models.economy import LootBoxKeys, OpenLootBoxRequest, OpenLootBoxResponse
-from empire_core.player.models.progress import SelectTitleRequest, SelectTitleResponse
-from empire_core.player.service.base import PlayerBaseMixin
+from empire_core.enums import SceatSkillTab
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
-    from empire_core.gamedata import LegendarySkill, LootBox, SceatSkill
+    from empire_core.gamedata import LegendarySkill, SceatSkill
 
 # LegendSkillConst.BASE_COST, EXPONENT, BASE_SKILL_POINTS, POINTS_FACTOR (dll line 19477)
 _RESET_BASE_RUBIES = 20
@@ -30,8 +29,27 @@ _RESET_BASE_POINTS = 50
 _RESET_RUBIES_PER_POINT = 30
 
 
-class SkillsMixin(PlayerBaseMixin):
-    def get_skills(self, *, timeout: float = 5.0) -> GetSkillsResponse:
+class PlayerSkillsService(BaseService):
+    """Legendary and sceat skills and skill points."""
+
+    @property
+    def current(self) -> SkillList | None:
+        """Your Legendary and sceat skills as the last ``skl`` listed them; None until one arrived."""
+        return self.client.state.get_skills()
+
+    @property
+    def spent_points(self) -> int | None:
+        """Points spent on your held Legendary skills; None until a skill list arrived."""
+        skills = self.current
+        return skills.spent_points(game_data=self._require_game_data()) if skills is not None else None
+
+    @property
+    def available_points(self) -> int | None:
+        """Legendary skill points left to spend; None until a skill list arrived."""
+        skills = self.current
+        return skills.available_points(game_data=self._require_game_data()) if skills is not None else None
+
+    def get(self, *, timeout: float = 5.0) -> GetSkillsResponse:
         """
         The player's Legendary and sceat skills.
 
@@ -46,14 +64,14 @@ class SkillsMixin(PlayerBaseMixin):
         """
         return self.request(GetSkillsRequest(), GetSkillsResponse, timeout=timeout)
 
-    def add_legendary_skill_point(self, skill: LegendarySkill, *, timeout: float = 5.0) -> AddSkillPointResponse:
+    def add_legendary_point(self, skill: LegendarySkill, *, timeout: float = 5.0) -> AddSkillPointResponse:
         """
         Buy a Legendary skill level with skill points: the next level of a skill you hold, or the first
         of one you don't.
 
         The client offers it when the skill is not at its last level, its tier and node are unlocked,
         enough points are left (``SkillList.available_points``) and no sceat skill is being activated;
-        the server checks the same. Each level bought replaces the one before it in :attr:`skills`.
+        the server checks the same. Each level bought replaces the one before it in :attr:`current`.
 
         Client: ``CastleLegendSkillItem.onClick`` and ``canBuy`` (bundle lines 35643, 35652),
         ``CastleLegendSkillData.parse_SKP`` (bundle line 112073)
@@ -79,14 +97,14 @@ class SkillsMixin(PlayerBaseMixin):
         )
         return response
 
-    def buy_sceat_skill(self, skill: SceatSkill, *, timeout: float = 5.0) -> None:
+    def buy_sceat(self, skill: SceatSkill, *, timeout: float = 5.0) -> None:
         """
         Buy a sceat skill level with sceat tokens or imperial ducats, as its row prices it; no rubies are spent.
 
         The client offers the next level of a skill you hold, or the first of one you don't, when its tier
         and node are unlocked, you can afford it and no sceat skill is being activated in its Hall of Legends
         tab. The reply carries nothing; the client buys nothing more until the next skill list (``skl``)
-        arrives, which :attr:`skills` then holds.
+        arrives, which :attr:`current` then holds.
 
         Args:
             skill: The level to buy, a ``SceatSkill`` member
@@ -103,9 +121,7 @@ class SkillsMixin(PlayerBaseMixin):
         """
         self.request(BuySceatSkillRequest(skill=skill), BuySceatSkillResponse, timeout=timeout)
 
-    def skip_sceat_skill_activation(
-        self, skill: SceatSkill, *, spend_rubies: bool = False, timeout: float = 5.0
-    ) -> None:
+    def skip_sceat_activation(self, skill: SceatSkill, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
         """
         Finish a sceat skill's activation now, for rubies; see "Spending rubies" in the guides.
 
@@ -114,7 +130,7 @@ class SkillsMixin(PlayerBaseMixin):
         your level and is not worked out here, so this always needs ``spend_rubies``.
 
         Args:
-            skill: The sceat skill being activated, as :attr:`skills` lists it in ``activating``
+            skill: The sceat skill being activated, as :attr:`current` lists it in ``activating``
             spend_rubies: Allow the rubies it costs; without it nothing is sent
             timeout: Timeout in seconds, for each request
 
@@ -134,7 +150,7 @@ class SkillsMixin(PlayerBaseMixin):
         if row is None or tree is None or not isinstance(tree.tab_id, SceatSkillTab):
             raise ValueError(f"the game data has no Hall of Legends tab for {skill!r}")
         self._require_spend_rubies(spend_rubies, "finishing a sceat skill's activation costs rubies")
-        activating = self.get_skills(timeout=timeout).activating
+        activating = self.get(timeout=timeout).activating
         if all(entry.skill_id != row.skill_id for entry in activating):
             raise ValueError(f"{skill!r} is not being activated")
         self.request(
@@ -144,7 +160,7 @@ class SkillsMixin(PlayerBaseMixin):
             spend_rubies=spend_rubies,
         )
 
-    def reset_skills(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> GetSkillsResponse:
+    def reset(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> GetSkillsResponse:
         """
         Take back every Legendary skill point, and the sceat skills with them.
 
@@ -163,14 +179,14 @@ class SkillsMixin(PlayerBaseMixin):
             timeout: Timeout in seconds, for each request
 
         Returns:
-            The skill list after the reset, also kept in :attr:`skills`
+            The skill list after the reset, also kept in :attr:`current`
 
         Raises:
             ValueError: The cooldown is running and ``spend_rubies`` is False
             CommandError / EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
         """
         if not spend_rubies:
-            skills = self.get_skills(timeout=timeout)
+            skills = self.get(timeout=timeout)
             if skills.seconds_until_reset > 0:
                 spent = skills.spent_points(game_data=self._require_game_data())
                 rubies = (
@@ -181,85 +197,4 @@ class SkillsMixin(PlayerBaseMixin):
                     spend_rubies, f"resetting the skills inside the cooldown costs {rubies} rubies"
                 )
         self.execute(ResetSkillsRequest(), timeout=timeout, spend_rubies=spend_rubies)
-        return self.get_skills(timeout=timeout)
-
-    def open_loot_box(
-        self,
-        loot_box: LootBox,
-        key: MysteryBoxKey = MysteryBoxKey.COMMON,
-        *,
-        open_all: bool = False,
-        timeout: float = 5.0,
-    ) -> OpenLootBoxResponse:
-        """
-        Open a loot box, or every box of the kind, with a mystery box key.
-
-        The common key never runs out; a rarer one must be held (:attr:`currencies`) and opens one box
-        only. The box type's key progress in :attr:`loot_boxes` is set to the reply's; the box count is
-        not lowered, as in the client, and :meth:`get_loot_boxes` reads the new one. Reward ids in the
-        reply are resolved through the game data.
-
-        Client: ``RewardHubDialogMysteryBoxItem.fillItem`` (bundle line 92191) enables the single open
-        with a held or common key and the open-all with the common key only; ``OLECommand`` (bundle line 124819)
-
-        Args:
-            loot_box: The box to open, as :attr:`loot_boxes` lists it
-            key: The key to open it with
-            open_all: Open every box of the kind; the common key only
-            timeout: Timeout in seconds
-
-        Returns:
-            What the boxes gave, and the keys won
-
-        Raises:
-            ValueError: ``open_all`` with a key other than the common one, or a rarer key not held
-            CommandError / EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
-        """
-        if key is not MysteryBoxKey.COMMON:
-            if open_all:
-                raise ValueError("only the common key opens every box of a kind")
-            held = (
-                amount for currency, amount in self.currencies.items() if getattr(currency, "currency_id", None) == key
-            )
-            if next(held, 0) <= 0:
-                raise ValueError(f"no {key.name} mystery box key is held")
-        response = self.request(
-            OpenLootBoxRequest(loot_box_id=loot_box, key=key, open_all=open_all), OpenLootBoxResponse, timeout=timeout
-        )
-        game_data = self._require_game_data()
-        if response.reward_ids and not response.rewards:
-            response = response.model_copy(update={"rewards": game_data.reward_list(response.reward_ids)})
-        box = game_data.loot_boxes.get(response.loot_box_id)
-        if box is not None:
-            self.client.state.set_loot_box_keys(
-                LootBoxKeys(loot_box_type_id=box.loot_box_type_id, keys=response.key_progress)
-            )
-        return response
-
-    def select_titles(
-        self, prefix: TitleSystem, suffix: TitleSystem | None = None, *, timeout: float = 5.0
-    ) -> SelectTitleResponse:
-        """
-        Choose the title systems shown before and after your name.
-
-        The dialog offers a system once you hold one of its titles (``held_titles``). The reply's
-        systems replace those of :attr:`title_ranks`.
-
-        Client: ``CastleTitleSelectDialog.confirmSelection`` (bundle line 45050)
-
-        Args:
-            prefix: The system shown before your name
-            suffix: The system shown after it; None for none
-            timeout: Timeout in seconds
-
-        Returns:
-            The systems the server set
-
-        Raises:
-            CommandError: The server refused: ``TITLE_NOT_AVAILABLE``, ``TITLE_SYSTEM_NOT_AVAILABLE`` or
-                ``TITLE_ON_COOLDOWN``
-            EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
-        """
-        return self.request(
-            SelectTitleRequest(prefix=prefix, suffix=suffix or ""), SelectTitleResponse, timeout=timeout
-        )
+        return self.get(timeout=timeout)

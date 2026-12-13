@@ -112,14 +112,14 @@ RUBY_REQUESTS = {
 }
 
 SENT_WITHOUT_CONSENT = {
-    "PlayerService.cancel_peace_mode": "mps with -1 ends peace mode; cancelPeaceMode names no price",
-    "CastleService.close_gate": "mos with -1 closes the gate; cancelOpenGateMode names no price",
-    "CastleService.list_missions": "mpe with no mission id only lists the missions",
-    "CastleService.start_mission": "sends mpe only for an open mission while none runs, which costs coins",
-    "CastleService.collect_mission": "sends mpe only for a mission the client would collect for 0 rubies",
-    "CastleService.skip_construction_crafting_time": "sci with a minute skip and PWR 0 spends the skip item",
-    "CastleService.get_wishing_well": "rww UD only reads the wishing well",
-    "CastleService.collect_wishing_well": "rww C collects the rubies a finished wishing well gives",
+    "PlayerProtectionService.cancel_peace_mode": "mps with -1 ends peace mode; cancelPeaceMode names no price",
+    "GatesService.close": "mos with -1 closes the gate; cancelOpenGateMode names no price",
+    "MissionsService.get": "mpe with no mission id only lists the missions",
+    "MissionsService.start": "sends mpe only for an open mission while none runs, which costs coins",
+    "MissionsService.collect": "sends mpe only for a mission the client would collect for 0 rubies",
+    "CraftingService.skip_item": "sci with a minute skip and PWR 0 spends the skip item",
+    "WishingWellService.get": "rww UD only reads the wishing well",
+    "WishingWellService.collect": "rww C collects the rubies a finished wishing well gives",
 }
 
 CONSENT_WITHOUT_REQUEST = {

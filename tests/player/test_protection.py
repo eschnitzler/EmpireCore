@@ -67,52 +67,52 @@ class TestGetProtection:
     def test_asks_for_the_kingdom(self):
         client = make_client({"uap": xt_packet("uap", {"KID": 10, "NS": 0, "PMS": 1, "PMT": 50})})
 
-        reply = client.player.get_protection(Kingdom.BERIMOND)
+        reply = client.player.protection.get(Kingdom.BERIMOND)
 
         assert reply.protection_seconds == 50
         assert conn(client).request_payloads == [("uap", {"KID": 10})]
 
     def test_defaults_to_the_green_kingdom(self):
         client = make_client({"uap": xt_packet("uap", {"KID": 0, "NS": 0, "PMS": -1, "PMT": 0})})
-        client.player.get_protection()
+        client.player.protection.get()
         assert conn(client).request_payloads == [("uap", {"KID": 0})]
 
     def test_a_refusal_raises(self):
         client = make_client({"uap": xt_packet("uap", error_code=1)})
         with pytest.raises(CommandError):
-            client.player.get_protection()
+            client.player.protection.get()
 
 
 class TestPeaceMode:
     def test_sends_the_list_index(self):
         client = make_client()
 
-        client.player.start_peace_mode(PeaceModeDuration.DAYS_21, spend_rubies=True)
+        client.player.protection.start_peace_mode(PeaceModeDuration.DAYS_21, spend_rubies=True)
 
         assert conn(client).request_payloads == [("mps", {"CD": 2})]
 
     def test_needs_ruby_consent(self):
         client = make_client()
         with pytest.raises(ValueError, match="10000 rubies"):
-            client.player.start_peace_mode(PeaceModeDuration.DAYS_21)
+            client.player.protection.start_peace_mode(PeaceModeDuration.DAYS_21)
         assert conn(client).request_payloads == []
 
     def test_cancel_sends_minus_one(self):
         client = make_client()
-        client.player.cancel_peace_mode()
+        client.player.protection.cancel_peace_mode()
         assert conn(client).request_payloads == [("mps", {"CD": -1})]
 
     def test_a_refusal_raises(self):
         client = make_client({"mps": xt_packet("mps", error_code=1)})
         with pytest.raises(CommandError):
-            client.player.cancel_peace_mode()
+            client.player.protection.cancel_peace_mode()
 
 
 class TestFactionProtection:
     def test_sends_the_only_option(self):
         client = make_client({"ffp": xt_packet("ffp", {"gcu": {"C1": 1, "C2": 2}, "FN": {"FID": 1, "PMS": 0}})})
 
-        reply = client.player.start_berimond_protection(spend_rubies=True)
+        reply = client.player.protection.start_berimond(spend_rubies=True)
 
         assert reply.faction is not None and reply.faction.faction_id == 1
         assert conn(client).request_payloads == [("ffp", {"ID": 0})]
@@ -120,13 +120,13 @@ class TestFactionProtection:
     def test_needs_ruby_consent(self):
         client = make_client()
         with pytest.raises(ValueError, match="7500 rubies"):
-            client.player.start_berimond_protection()
+            client.player.protection.start_berimond()
         assert conn(client).request_payloads == []
 
     def test_a_refusal_raises(self):
         client = make_client({"ffp": xt_packet("ffp", error_code=1)})
         with pytest.raises(CommandError):
-            client.player.start_berimond_protection(spend_rubies=True)
+            client.player.protection.start_berimond(spend_rubies=True)
 
 
 class TestProtectionState:
@@ -144,10 +144,10 @@ class TestProtectionState:
         state = logged_in_state(uap={"KID": 0, "NS": 0, "PMS": 0, "PMT": 120})
         client = make_client(state=state)
 
-        protection = client.player.protection()
+        protection = client.player.protection.current()
 
         assert protection is not None and protection.peace_mode_status is PeaceModeStatus.PRETIME
-        assert client.player.protection(Kingdom.FIRE) is None
+        assert client.player.protection.current(Kingdom.FIRE) is None
         state.shutdown()
 
     def test_a_berimond_block_updates_the_berimond_event(self, clock):

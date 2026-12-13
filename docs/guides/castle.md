@@ -4,6 +4,12 @@ description: Castles, resources, buildings, the construction queue, research and
 
 # Castle
 
+`client.castle` lists, selects and joins castles. Its
+[sections](../reference/castle.md) group actions with their cached data.
+For example, `client.castle.crafting.get_queues()` asks the server for the
+crafting queues. Read `client.castle.crafting.queues` to use the last reply.
+The castle callbacks stay on `client.castle`.
+
 ## Your castles
 
 ```python
@@ -31,7 +37,7 @@ raises `UnknownCastleError`.
 That covers `select`, `join`, `get_resources`, `get_details`, `rename`,
 `abandon_castle`, `cancel_abandon`,
 `send_resources`, `transfer_units_to_kingdom`, `transfer_goods_to_kingdom`, the `client.army` methods and
-`client.alliance.donate`.
+`client.alliance.treasury.donate`.
 
 ### Abandoning a castle
 
@@ -43,8 +49,8 @@ client.castle.cancel_abandon(castle_id=12345)           # keeps it while cancel 
 
 The castle list's `CastleInfo.abandon_outpost_seconds`, `cancel_abandon_seconds`
 and `no_abandon_seconds` show a running abandon and how long until a castle has
-been held long enough to abandon. Peace mode is on `client.player`
-(`start_peace_mode`).
+been held long enough to abandon. Start peace mode with
+`client.player.protection.start_peace_mode`.
 
 ### Open Gate
 
@@ -55,16 +61,16 @@ week raises that castle's next price until the Monday reset.
 ```python
 from empire_core.castle import OpenGateDuration
 
-quote = client.castle.open_gate_quote(castle_id=12345)  # sends nothing
+quote = client.castle.gates.quote(castle_id=12345)  # sends nothing
 print(quote.prices[OpenGateDuration.HOURS_6], quote.rubies, quote.open_seconds, quote.refusal)
-reply = client.castle.open_gate(12345, OpenGateDuration.HOURS_6, spend_rubies=True)
-client.castle.close_gate(12345)                          # nothing is refunded
+reply = client.castle.gates.open(12345, OpenGateDuration.HOURS_6, spend_rubies=True)
+client.castle.gates.close(12345)                          # nothing is refunded
 ```
 
 The quote's prices are before ruby discounts, from the opening count state has
 for the castle; the server decides what it charges. `refusal` is set where the
 game offers no Open Gate (a capital, a trading metropolis, below level 5), and
-`open_gate` raises `ValueError` there without sending. Opening an open gate
+`gates.open` raises `ValueError` there without sending. Opening an open gate
 extends it, as the game's extend button does. The server refuses an opening
 while the castle's peace mode is on. A timed-out purchase is not retried: read
 the quote again before trying.
@@ -72,14 +78,14 @@ the quote again before trying.
 ### Kingdoms, relocation and leaving an area
 
 ```python
-client.castle.get_kingdoms()                       # kpi; also updates client.castle.kingdoms
-client.castle.unlock_kingdom(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.NORTH)
+client.castle.kingdoms.get()                       # kpi; also updates client.castle.kingdoms.info
+client.castle.kingdoms.unlock(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.NORTH)
 client.castle.relocate(300, 400)                   # the first relocation is free
 client.castle.relocate(300, 400, spend_rubies=True)  # later ones cost 5000, 20000, then 35000 rubies
 client.castle.leave_area()                         # laa; the game waits for no reply
 ```
 
-`unlock_kingdom` takes one of the kingdom's prebuilt castles, a `PrebuiltCastle`
+`kingdoms.unlock` takes one of the kingdom's prebuilt castles, a `PrebuiltCastle`
 (`GameData.prebuilt_castles` has its row), and the side of the map to place it on;
 only the Storm Islands go without a direction. The castle names its kingdom and
 price: one priced in rubies only is bought with them and needs `spend_rubies=True`;
@@ -94,22 +100,27 @@ kingdom; a relocation that costs rubies, or one whose price is not known yet
 
 ### Royal towers, monuments and villages
 
-`client.castle.royal_towers`, `monuments`, `laboratories` and `villages` are the
+`client.castle.landmarks.royal_towers`, `landmarks.monuments`, `landmarks.laboratories` and `villages.list` are the
 lists the login brought, replaced by each push (`gkl`, `gml`, `gll`) or reply
-(`kgv`, from `client.castle.get_villages()`). Each entry is the map row with the
-units stationed there. `client.castle.monument_reset` and `laboratory_reset`
+(`kgv`, from `client.castle.villages.get()`). Each entry is the map row with the
+units stationed there. `client.castle.landmarks.monument_reset` and `landmarks.laboratory_reset`
 count down to the next reset.
+
+Use `client.castle.villages.buy(village_type_id)` to buy a private resource
+village. Pass the `PrivateVillage` from a fresh village list to
+`client.castle.villages.upgrade(village)` or
+`client.castle.villages.remove(village)`.
 
 ## Construction items
 
-Request the items in storage with `get_construction_items()`. The result contains
+Request the items in storage with `construction_items.get_inventory()`. The result contains
 one `ConstructionItemStack` per inventory row, with `construction_item_id` and
 `amount`. Unknown item ids remain integers. An empty inventory has `items == ()`.
-`client.castle.construction_items` reads the last inventory received and is `None`
+`client.castle.construction_items.inventory` reads the last inventory received and is `None`
 before the first reply.
 
 ```python
-inventory = client.castle.get_construction_items()
+inventory = client.castle.construction_items.get_inventory()
 for stack in inventory.items:
     print(stack.construction_item_id, stack.amount)
 ```
@@ -122,10 +133,10 @@ use synthetic ids:
 ```python
 from empire_core.castle import ConstructionItemMode
 
-placement = client.castle.equip_construction_item(
+placement = client.castle.construction_items.equip(
     12345, 77, 99999999, 0, mode=ConstructionItemMode.ADD
 )
-removed = client.castle.remove_construction_item(12345, 77, 99999999, 0)
+removed = client.castle.construction_items.remove(12345, 77, 99999999, 0)
 ```
 
 `ADD` fills an empty slot. `REPLACE` returns the old item to storage and pays its
@@ -137,7 +148,7 @@ option.
 Both actions return the server's complete placement: `result.items` contains
 `BuildingConstructionItems`, each with an `object_id` and `PlacedConstructionItem`
 entries. These retain temporary items' `remaining_seconds` and unknown item ids.
-`client.castle.placed_construction_items` gives a snapshot of the joined castle's
+`client.castle.construction_items.placed` gives a snapshot of the joined castle's
 placement, updated by joins, successful service actions and expiry pushes. A map
 read clears this snapshot. A reply arriving after the session changes castle or
 leaves and rejoins the same castle raises `ReplyMismatchError` and cannot replace
@@ -150,7 +161,7 @@ Disassembly consumes items in storage, or a lost and found entry when its id is
 supplied:
 
 ```python
-result = client.castle.disassemble_construction_item(12345, 99999999, amount=2)
+result = client.castle.construction_items.disassemble(12345, 99999999, amount=2)
 print(result.amount, result.rewards)
 ```
 
@@ -164,13 +175,13 @@ consumed.
 
 Each successful action refreshes the inventory with `gii`. If that refresh fails,
 the accepted action's result is returned, a warning is logged, and
-`construction_items` stays `None` until a successful refresh. Retry
-`get_construction_items()` to restore the snapshot. Refusals and transport failures
+`construction_items.inventory` stays `None` until a successful refresh. Retry
+`construction_items.get_inventory()` to restore the snapshot. Refusals and transport failures
 of the action itself propagate as typed errors. An accepted action whose body
 cannot be parsed raises `PacketError` and invalidates the inventory too. An unreadable
 equip/remove placement becomes unknown unless a newer expiry or join snapshot
 already replaced it. Request
-`get_construction_items()` explicitly to recover its snapshot.
+`construction_items.get_inventory()` explicitly to recover its snapshot.
 
 ## The joined castle
 
@@ -182,14 +193,14 @@ and production commands then act on it:
 castle = client.castle.join(castle_id=12345)
 
 area = client.castle.get_production()    # production, storage, population
-queue = client.castle.get_build_queue()
+queue = client.castle.buildings.get_queue()
 
 if castle.buildings:
     building = castle.buildings.buildings[0]
-    client.castle.upgrade_building(12345, building.object_id)
+    client.castle.buildings.upgrade(12345, building.object_id)
 ```
 
-`client.castle.construction_list` holds the joined castle's construction slots
+`client.castle.buildings.queue` holds the joined castle's construction slots
 without a request: the join sets it, and the building replies and the server's
 pushes keep it current. It is `None` before a join and after the area is lost or relocated; a map
 scan keeps it.
@@ -204,18 +215,18 @@ position, as the client does for the areas it may visit that are not castles.
     so does joining another one. `client.army` joins its castle itself; for
     anything else castle-scoped, join again first.
 
-The joined-castle commands are `build`, `move_building`, `sell_decoration`,
-`destroy_building`, `skip_construction_time`, `repair_building`, `repair_all`,
-`buy_expansion`, `open_treasure_chest`, `collect_mine` and
-`collect_resource_cart`. `upgrade_building`, `upgrade_defense` and
-`finish_construction` take the castle id and join it themselves, as
+The joined-castle commands are `buildings.build`, `buildings.move`, `decorations.sell`,
+`buildings.destroy`, `buildings.skip`, `buildings.repair`, `buildings.repair_all`,
+`buildings.buy_expansion`, `collections.open_treasure_chest`, `collections.collect_mine` and
+`collections.collect_cart`. `buildings.upgrade`, `buildings.upgrade_defense` and
+`buildings.finish` take the castle id and join it themselves, as
 `client.army` does, pricing the building from the join's reply. Each returns
 `True` when the server accepts it. A building with a ruby price, finishing a
 construction with over 240 seconds left (or a time left that cannot be worked
-out), `repair_all`, a premium expansion and a castle rename spend rubies and
+out), `buildings.repair_all`, a premium expansion and a castle rename spend rubies and
 need `spend_rubies=True`, which also pays missing resources with rubies; see
 [Spending rubies](index.md#spending-rubies).
-`skip_construction_time` raises `ValueError` for a currency that is no minute
+`buildings.skip` raises `ValueError` for a currency that is no minute
 skip and, once the special currencies are known, for one you hold none of.
 
 The join also fills [state](game-state.md#the-joined-castle) with the castle's
@@ -226,10 +237,10 @@ what is ready before you collect it:
 from empire_core.enums import ResourceCartType
 
 client.castle.join(castle_id)
-mines = client.castle.mines        # object id -> MineStatus
-wood = client.castle.resource_cart(ResourceCartType.WOOD)
+mines = client.castle.collections.mines        # object id -> MineStatus
+wood = client.castle.collections.cart(ResourceCartType.WOOD)
 if wood is not None and wood.amount > 0:
-    client.castle.collect_resource_cart(ResourceCartType.WOOD)
+    client.castle.collections.collect_cart(ResourceCartType.WOOD)
 ```
 
 Units that finish arrive as `rue` pushes, which update that castle's `units`
@@ -245,11 +256,11 @@ The tax collector brings coins from your population. Read where it stands,
 start a collection of one tax type, and collect it:
 
 ```python
-tax = client.castle.get_tax_info()
+tax = client.castle.tax.get()
 print(tax.status, tax.remaining_seconds, tax.expected_income)
 
-client.castle.start_tax(0)
-reply = client.castle.collect_tax()
+client.castle.tax.start(0)
+reply = client.castle.tax.collect()
 print(reply.collected)
 ```
 
@@ -268,48 +279,48 @@ income earned so far.
 
 A premium account, a VIP level or the tax research can waive the rubies of
 types 5 and 6; without a premium account, a waived collection costs a tenth
-of its income in coins instead. `start_tax`
+of its income in coins instead. `tax.start`
 refuses types 5 and 6 with `ValueError` unless you pass `spend_rubies=True`;
 it does not check for a waiver, so the flag may spend rubies.
 `TAX_DURATIONS` and `TAX_RUBY_COSTS` hold the numbers by tax type.
 
 ## Research
 
-Research runs on `client.castle`. Start one, or shorten the running one with a
-minute skip from your inventory:
+Use `client.castle.research` to start research or shorten its timer with a
+minute skip from your inventory.
 
 ```python
 from empire_core.gamedata import Currency, Research
 
-client.castle.start_research(Research.MANEUVER_L1)
-client.castle.skip_research(Currency.SKIP_10_MINUTES)
+client.castle.research.start(Research.MANEUVER_L1)
+client.castle.research.skip(Currency.SKIP_10_MINUTES)
 
-research = client.castle.research
+research = client.castle.research.info
 print(research.current_research_id, research.remaining_research_seconds())
 ```
 
-Both raise `CommandError` when the server refuses. `start_research` looks the research
+Both raise `CommandError` when the server refuses. `research.start` looks the research
 up in the game data (loaded on first use): some
 researches cost rubies themselves (`ResearchDef.cost_rubies`, `costs`), and
 it raises `ValueError` for those unless you pass `spend_rubies=True`. Their
 other costs, legendary tokens included, are paid as the game charges them. It
-never pays missing resources with rubies. `skip_research` raises `ValueError` for a currency that is
+never pays missing resources with rubies. `research.skip` raises `ValueError` for a currency that is
 no minute skip, or one you hold none of. Each reply's research reaches
-`client.castle.research`. `finish_research(spend_rubies=True)` finishes the running
+`client.castle.research.info`. `research.finish(spend_rubies=True)` finishes the running
 research at once for rubies; a `NOTHING_TO_SKIP` refusal raises `CommandError` too.
 
 ## Mercenary camp
 
-The mercenary camp's missions are on `client.castle` too. One request, `mpe`,
-lists them, starts one and collects one:
+Use `client.castle.missions` to list, start and collect mercenary missions.
+The last list is available as `client.castle.missions.list`.
 
 ```python
-missions = client.castle.list_missions()
+missions = client.castle.missions.get()
 for mission in missions.missions:
     print(mission.mission_id, mission.quality, mission.current_state(), mission.price, mission.rewards)
 
-client.castle.start_mission(mission_id=3)    # an open mission, paid in coins
-client.castle.collect_mission(mission_id=3)  # once its time has run out
+client.castle.missions.start(mission_id=3)    # an open mission, paid in coins
+client.castle.missions.collect(mission_id=3)  # once its time has run out
 ```
 
 Each mission's `rewards` are `Collectable`s, `quality` a `MercenaryMissionRarity`
@@ -317,15 +328,16 @@ and `state` a `MercenaryMissionState` as of the reply; `current_state()` counts 
 started mission whose time has run out as `COLLECTABLE`, as the game does.
 
 Sending a running mission's id finishes it at once for rubies, so both calls
-list the missions first and decide from that list: `start_mission` raises
+list the missions first and decide from that list: `missions.start` raises
 `ValueError` unless the mission is open and no other mission runs or waits to
-be collected, and `collect_mission` unless the server lists the mission as
+be collected, and `missions.collect` unless the server lists the mission as
 collectable, as started with no remaining time sent (finished for the game),
 or as started with its time run out at least two seconds before (the remaining
 time it sends is rounded); a started mission still counting down is refused. Another session of the same account
 can still change a mission between the list and the send; nothing closes that
-window. Finishing a mission for rubies and swapping one for another (240
-rubies) are left out.
+window. To swap an open mission for a new one, call
+`client.castle.missions.refresh(mission_id, spend_rubies=True)`. This costs
+240 rubies.
 
 **API:** [`CastleService`](../reference/castle.md#empire_core.castle.service.CastleService)
 
@@ -334,17 +346,17 @@ rubies) are left out.
 Your main castle's ruby wishing well takes its level's entry rubies and lucky
 pennies, and gives twice the rubies once its waiting time has passed. Each call
 sends `rww` and returns the well's level and time; the reply reaches
-`client.castle.wishing_well` too.
+`client.castle.wishing_well.status` too.
 
 ```python
-well = client.castle.get_wishing_well()
+well = client.castle.wishing_well.get()
 if well.is_ready_to_start:
-    client.castle.start_wishing_well(spend_rubies=True)
+    client.castle.wishing_well.start(spend_rubies=True)
 elif well.is_ready_to_collect:
-    client.castle.collect_wishing_well()
+    client.castle.wishing_well.collect()
 
-client.castle.finish_wishing_well(spend_rubies=True)  # wishing_well_skip_rubies(seconds left)
-client.castle.upgrade_wishing_well()                   # wood and stone; spend_rubies pays what is missing
+client.castle.wishing_well.finish(spend_rubies=True)  # wishing_well_skip_rubies(seconds left)
+client.castle.wishing_well.upgrade()                   # wood and stone; spend_rubies pays what is missing
 ```
 
 Starting and finishing always need `spend_rubies`; a refusal raises `CommandError`.
@@ -379,17 +391,17 @@ Storm castle 1030 to 1032, and outposts none. Without game data,
 **API:** [`CastleService`](../reference/castle.md#empire_core.castle.service.CastleService)
 
 
-`client.castle.construction_item_space` reports free storage capacity from `csp`
+`client.castle.construction_items.space` reports free storage capacity from `csp`
 updates and inventory reads, including negative capacity when storage is overfull.
 It is `None` before either arrives.
 
-`get_expired_construction_items()` requests expired items grouped by castle;
-`expired_construction_items` reads that snapshot. Each area exposes its castle,
+`construction_items.get_expired()` requests expired items grouped by castle;
+`construction_items.expired` reads that snapshot. Each area exposes its castle,
 kingdom and items, including each expired item's building and object ids.
-`mark_expired_construction_items_seen(castle_id)` marks the list as viewed, as
+`construction_items.mark_expired_seen(castle_id)` marks the list as viewed, as
 closing the client's expired-item list does. It returns the server's acknowledgement.
 
-`boost_construction_item(castle_id, object_id, construction_item_id, slot,
+`construction_items.boost(castle_id, object_id, construction_item_id, slot,
 consumable=CurrencyId(2000))` consumes a selected inventory booster on a temporary
 equipped item. Select 2000 for rare, 2001 for epic or 2002 for legendary. It requires
 stock in inventory, remaining item lifetime and a higher target rarity, and returns
@@ -397,7 +409,7 @@ the complete updated placement. Game-data checks use the client's game data.
 The booster command has no ruby purchase branch. Refusals and transport failures
 propagate; an unreadable accepted placement becomes unknown until the next join.
 
-`move_construction_slot(castle_id, old_position, new_position)` reorders buildings
+`buildings.move_slot(castle_id, old_position, new_position)` reorders buildings
 in the construction queue. Both positions must contain buildings. The method joins
 the castle and reads the queue before and after the move, returning the final
 `ConstructionList`. A failed final read propagates after the move was accepted.

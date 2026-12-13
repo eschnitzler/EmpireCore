@@ -28,20 +28,20 @@ BOI = {"BO": [{"ID": 10, "L": 1, "RT": 86400}], "PA": 0, "SU": [1, -1], "ST": []
 )
 def test_each_hire_sends_its_command(booster, command, payload):
     client = make_client()
-    client.player.hire_booster(booster, spend_rubies=True)
+    client.player.boosters.hire(booster, spend_rubies=True)
     assert conn(client).request_payloads == [(command, payload)]
 
 
 def test_a_hire_sends_the_booster_sale():
     client = make_client()
-    client.player.hire_booster(BoosterId.MARAUDER, spend_rubies=True, private_offer_id=77)
+    client.player.boosters.hire(BoosterId.MARAUDER, spend_rubies=True, private_offer_id=77)
     assert conn(client).request_payloads == [("bms", {"PO": 77})]
 
 
 def test_a_hire_needs_consent():
     client = make_client()
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.player.hire_booster(BoosterId.INSTRUCTOR)
+        client.player.boosters.hire(BoosterId.INSTRUCTOR)
     assert conn(client).request_payloads == []
 
 
@@ -49,19 +49,19 @@ def test_a_hire_needs_consent():
 def test_boosters_not_hired_here_send_nothing(booster):
     client = make_client()
     with pytest.raises(ValueError):
-        client.player.hire_booster(booster, spend_rubies=True)
+        client.player.boosters.hire(booster, spend_rubies=True)
     assert conn(client).request_payloads == []
 
 
 def test_a_refused_hire_raises():
     client = make_client({"ovs": xt_packet("ovs", error_code=1)})
     with pytest.raises(CommandError):
-        client.player.hire_booster(BoosterId.OVERSEER_FOOD, spend_rubies=True)
+        client.player.boosters.hire(BoosterId.OVERSEER_FOOD, spend_rubies=True)
 
 
 def test_the_hire_reply_brings_currencies_and_boosters():
     client = make_client({"ovs": xt_packet("ovs", {"gcu": {"C1": 100, "C2": 400}, "boi": BOI})})
-    reply = client.player.hire_booster(BoosterId.OVERSEER_STONE, spend_rubies=True)
+    reply = client.player.boosters.hire(BoosterId.OVERSEER_STONE, spend_rubies=True)
     assert isinstance(reply, HireOverseerResponse)
     assert reply.currencies is not None and reply.currencies.rubies == 400
     assert reply.boosts is not None and reply.boosts.booster(10) is not None
@@ -87,6 +87,6 @@ def test_a_hire_reaches_the_boosts():
 
 def test_get_boosts_sends_boi():
     client = make_client({"boi": xt_packet("boi", BOI)})
-    reply = client.player.get_boosts()
+    reply = client.player.boosters.get()
     assert conn(client).request_payloads == [("boi", {})]
     assert isinstance(reply, BoosterInfoResponse) and reply.bought_unit_slots == 1

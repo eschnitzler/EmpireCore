@@ -14,18 +14,16 @@ from empire_core.player.models.protection import (
     StartBerimondProtectionResponse,
     StartPeaceModeRequest,
 )
-from empire_core.player.service.base import PlayerBaseMixin
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.map.models.areas import KingdomProtection
 
 
-class ProtectionMixin(PlayerBaseMixin):
-    # =========================================================================
-    # Protection
-    # =========================================================================
+class PlayerProtectionService(BaseService):
+    """Peace mode and Berimond protection."""
 
-    def protection(self, kingdom: Kingdom = Kingdom.GREEN) -> KingdomProtection | None:
+    def current(self, kingdom: Kingdom = Kingdom.GREEN) -> KingdomProtection | None:
         """
         Your protection in ``kingdom`` as last sent (login data, ``uap`` pushes and replies); nothing is sent.
 
@@ -35,11 +33,11 @@ class ProtectionMixin(PlayerBaseMixin):
         Raises:
             StateNotLoadedError: No login has brought the player
         """
-        return self.local_player.protection.get(kingdom)
+        return self.client.state.get_local_player().protection.get(kingdom)
 
-    def get_protection(self, kingdom: Kingdom = Kingdom.GREEN, *, timeout: float = 5.0) -> ProtectionResponse:
+    def get(self, kingdom: Kingdom = Kingdom.GREEN, *, timeout: float = 5.0) -> ProtectionResponse:
         """
-        Ask for your protection in ``kingdom``; the reply also updates :meth:`protection`, and in Berimond the event.
+        Ask for your protection in ``kingdom``; the reply also updates :meth:`current`, and in Berimond the event.
 
         Raises:
             CommandError / EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
@@ -55,7 +53,7 @@ class ProtectionMixin(PlayerBaseMixin):
         """
         Buy peace mode: nobody can attack you, and you attack nobody, for ``duration``.
 
-        It starts after a lead time; the stages arrive as ``uap`` pushes (see :meth:`protection`).
+        It starts after a lead time; the stages arrive as ``uap`` pushes (see :meth:`current`).
 
         Args:
             duration: How long; ``duration.rubies`` is its price before ruby discounts
@@ -83,9 +81,7 @@ class ProtectionMixin(PlayerBaseMixin):
         """
         self.execute(StartPeaceModeRequest(duration=CANCEL_PEACE_MODE), timeout=timeout)
 
-    def start_berimond_protection(
-        self, *, spend_rubies: bool = False, timeout: float = 5.0
-    ) -> StartBerimondProtectionResponse:
+    def start_berimond(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> StartBerimondProtectionResponse:
         """
         Buy Berimond protection; the reply also updates the running Berimond event.
 

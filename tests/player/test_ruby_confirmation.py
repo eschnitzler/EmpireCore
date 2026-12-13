@@ -14,7 +14,7 @@ def challenge(payload):
 
 def test_authorized_purchase_confirms_server_price_once():
     client = make_client({"agb": [challenge({"GEID": 2, "CC2T": 2500}), xt_packet("agb")]}, state=global_effect_state())
-    client.player.activate_global_effect_boost(2, spend_rubies=True)
+    client.player.boosters.activate_global_effect(2, spend_rubies=True)
     assert conn(client).request_payloads == [
         ("agb", {"GEID": 2}),
         ("agb", {"cmdID": "agb", "GEID": 2, "CC2T": 2500}),
@@ -45,7 +45,7 @@ def test_low_level_requests_do_not_confirm_without_consent():
 def test_bad_confirmation_payload_never_spends(payload):
     client = make_client({"agb": challenge(payload)}, state=global_effect_state())
     with pytest.raises(PacketError):
-        client.player.activate_global_effect_boost(2, spend_rubies=True)
+        client.player.boosters.activate_global_effect(2, spend_rubies=True)
     assert len(conn(client).request_payloads) == 1
 
 
@@ -61,7 +61,7 @@ def test_bad_confirmation_payload_never_spends(payload):
 def test_confirmation_failures_never_repeat(reply, error):
     client = make_client({"agb": [challenge({"GEID": 2, "CC2T": 2500}), reply]}, state=global_effect_state())
     with pytest.raises(error):
-        client.player.activate_global_effect_boost(2, spend_rubies=True)
+        client.player.boosters.activate_global_effect(2, spend_rubies=True)
     assert len(conn(client).request_payloads) == 2
 
 
@@ -77,7 +77,7 @@ def test_other_purchase_services_use_shared_confirmation():
         },
         state=global_effect_state(),
     )
-    client.player.start_peace_mode(PeaceModeDuration.DAYS_7, spend_rubies=True)
+    client.player.protection.start_peace_mode(PeaceModeDuration.DAYS_7, spend_rubies=True)
     assert conn(client).request_payloads[-1] == ("mps", {"CD": 0, "CC2T": 5000, "cmdID": "mps"})
 
 
@@ -111,7 +111,7 @@ def test_initial_request_and_confirmation_share_timeout_budget(monkeypatch):
     times = iter([100.0, 101.0, 106.0])
     monkeypatch.setattr(client_module, "time", SimpleNamespace(monotonic=lambda: next(times)))
     with pytest.raises(EmpireTimeoutError):
-        client.player.activate_global_effect_boost(2, spend_rubies=True, timeout=5)
+        client.player.boosters.activate_global_effect(2, spend_rubies=True, timeout=5)
     assert conn(client).request_payloads == [("agb", {"GEID": 2})]
 
 
@@ -127,7 +127,7 @@ def test_confirmation_is_never_sent_on_a_new_session(monkeypatch):
 
     monkeypatch.setattr(connection, "_resolve", reconnect)
     with pytest.raises(ConnectionClosedError):
-        client.player.activate_global_effect_boost(2, spend_rubies=True)
+        client.player.boosters.activate_global_effect(2, spend_rubies=True)
     assert connection.request_payloads == [("agb", {"GEID": 2})]
 
 
@@ -141,7 +141,7 @@ def test_server_null_fields_are_preserved_in_confirmation():
         },
         state=global_effect_state(),
     )
-    client.player.activate_global_effect_boost(2, spend_rubies=True)
+    client.player.boosters.activate_global_effect(2, spend_rubies=True)
     assert "optional" in conn(client).request_payloads[-1][1]
     assert conn(client).request_payloads[-1][1]["optional"] is None
 

@@ -272,9 +272,9 @@ class TestResets:
 
 def test_client_castle_buildings_fronts_the_state():
     client = make_client(state=logged_in_state())
-    assert client.castle.buildings is None
+    assert client.castle.buildings.placed is None
 
     client.state.update_from_packet("jaa", {"KID": 0, "T": 1, "gca": castle()})
 
-    buildings = client.castle.buildings
+    buildings = client.castle.buildings.placed
     assert buildings is not None and set(buildings) == {5, 20, 21, 22, 30}

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
+from empire_core.castle.models.buildings import SellBuildingRequest
 from empire_core.castle.models.fusion_forge import (
     ConvertCatalystRequest,
     ConvertCatalystResponse,
@@ -37,25 +38,23 @@ from empire_core.castle.models.storage import (
 )
 from empire_core.enums import CatalystConversion, CurrencyId
 from empire_core.gamedata import FusionForgeId
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Building
 
 
-class DecorationsMixin(ServiceMixin):
-    # =========================================================================
-    # Decoration storage
-    # =========================================================================
+class DecorationsService(BaseService):
+    """Decoration storage and placement. Reached as ``client.castle.decorations``."""
 
     @property
-    def decoration_storages(self) -> dict[int, DecorationStorage]:
+    def storages(self) -> dict[int, DecorationStorage]:
         """The decoration storages by storage id, from the last ``sin`` that named each; empty until one arrived."""
         return self.client.state.get_decoration_storages()
 
-    def get_decoration_storages(self, *, timeout: float = 5.0) -> list[DecorationStorage]:
+    def get_storages(self, *, timeout: float = 5.0) -> list[DecorationStorage]:
         """
-        Read the decoration storages; they also reach :attr:`decoration_storages`.
+        Read the decoration storages; they also reach :attr:`storages`.
 
         Client: ``CastleDecoShopPanel.show`` (bundle line 9302) sends ``C2SShowInventoryVO`` with no
         parameter; ``SINCommand.exec`` (bundle line 124638)
@@ -74,19 +73,23 @@ class DecorationsMixin(ServiceMixin):
         """
         self.execute(MarkStorageSeenRequest(storage_id=storage_id), timeout=timeout)
 
-    def store_decoration(self, object_id: int, *, timeout: float = 5.0) -> StoreBuildingResponse:
+    def store(self, object_id: int, *, timeout: float = 5.0) -> StoreBuildingResponse:
         """
         Put a decoration of the joined castle into the storage.
 
         Returns:
-            The stored object's id and the storages after, which also reach :attr:`decoration_storages`
+            The stored object's id and the storages after, which also reach :attr:`storages`
 
         Client: ``IsoServerCommands.storeBuildingToLocalInventory`` (bundle line 63795) sends
         ``C2SIsoStoreObjectVO``; ``SOBCommand.executeCommand`` (bundle line 124651)
         """
         return self.request(StoreBuildingRequest(object_id=object_id), StoreBuildingResponse, timeout=timeout)
 
-    def sell_stored_decoration(
+    def sell(self, object_id: int, *, timeout: float = 5.0) -> None:
+        """Sell a decoration placed in the joined castle."""
+        self.execute(SellBuildingRequest(object_id=object_id), timeout=timeout)
+
+    def sell_stored(
         self, wod_id: Building, amount: int = 1, *, unique_id: int = -1, timeout: float = 5.0
     ) -> SellStoredDecorationResponse:
         """
@@ -98,7 +101,7 @@ class DecorationsMixin(ServiceMixin):
             unique_id: A unique decoration's ``unique_id``, -1 for regular ones
 
         Returns:
-            Coins and rubies, and the storages after, which also reach :attr:`decoration_storages`
+            Coins and rubies, and the storages after, which also reach :attr:`storages`
 
         Raises:
             ValueError: ``amount`` is below 1
@@ -111,19 +114,19 @@ class DecorationsMixin(ServiceMixin):
         request = SellStoredDecorationRequest(wod_id=wod_id, amount=amount, unique_id=unique_id)
         return self.request(request, SellStoredDecorationResponse, timeout=timeout)
 
-    def place_stored_decoration(
+    def place(
         self, decoration_id: int, x: int, y: int, rotation: int = 0, *, timeout: float = 5.0
     ) -> PlaceStoredDecorationResponse:
         """
         Place a custom or unique decoration from the storage in the joined castle.
 
-        A regular stored decoration is placed with :meth:`build` of its type, as the client does.
+        A regular stored decoration is placed with :meth:`BuildingsService.build` of its type, as the client does.
 
         Args:
             decoration_id: A stored ``custom_id`` or ``unique_id``
 
         Returns:
-            The placed decoration and the storages after, which also reach :attr:`decoration_storages`
+            The placed decoration and the storages after, which also reach :attr:`storages`
 
         Client: ``IsoServerCommands.placeCustomInventoryObject`` (bundle line 63790), sent for a decoration
         with a ``uniqueBuildingId`` (bundle line 64041); ``PIOCommand.executeCommand`` (bundle line 123181)
@@ -131,20 +134,20 @@ class DecorationsMixin(ServiceMixin):
         request = PlaceStoredDecorationRequest(decoration_id=decoration_id, x=x, y=y, rotation=rotation)
         return self.request(request, PlaceStoredDecorationResponse, timeout=timeout)
 
-    # =========================================================================
-    # Fusion forge
-    # =========================================================================
+
+class FusionForgeService(BaseService):
+    """Decoration fusion, forges and catalysts. Reached as ``client.castle.fusion_forge``."""
 
     @property
-    def fusion_forges(self) -> dict[FusionForgeId | int, FusionForge] | None:
+    def forges(self) -> dict[FusionForgeId | int, FusionForge] | None:
         """The fusion forges by id, as the last ``ffi`` left them; None until one arrived."""
         return self.client.state.get_fusion_forges()
 
-    def get_fusion_forges(
+    def get_forges(
         self, forge_ids: Sequence[FusionForgeId] = (FusionForgeId.DECORATIONS,), *, timeout: float = 5.0
     ) -> tuple[FusionForge, ...]:
         """
-        Fusion forges' level and energy; the reply also reaches :attr:`fusion_forges`.
+        Fusion forges' level and energy; the reply also reaches :attr:`forges`.
 
         Client: ``FusionForgeData.onGbdArrived`` (bundle line 142012), ``FusionForgeVO.requestDataFromServer``
         (bundle line 142199)
@@ -152,9 +155,7 @@ class DecorationsMixin(ServiceMixin):
         request = GetFusionForgesRequest(forge_ids=tuple(forge_ids))
         return self.request(request, FusionForgesResponse, timeout=timeout).forges
 
-    def level_up_fusion_forge(
-        self, forge_id: FusionForgeId = FusionForgeId.DECORATIONS, *, timeout: float = 5.0
-    ) -> int:
+    def level_up(self, forge_id: FusionForgeId = FusionForgeId.DECORATIONS, *, timeout: float = 5.0) -> int:
         """
         Level a fusion forge up for decoration dust, and return its new level.
 
@@ -164,7 +165,7 @@ class DecorationsMixin(ServiceMixin):
         request = LevelUpFusionForgeRequest(forge_id=forge_id)
         return self.request(request, LevelUpFusionForgeResponse, timeout=timeout).level
 
-    def refill_fusion_forge(
+    def refill(
         self,
         forge_id: FusionForgeId = FusionForgeId.DECORATIONS,
         *,
@@ -204,7 +205,7 @@ class DecorationsMixin(ServiceMixin):
         request = ConvertCatalystRequest(forge_id=forge_id, direction=direction, catalyst_id=catalyst_id, amount=amount)
         return self.request(request, ConvertCatalystResponse, timeout=timeout)
 
-    def get_fusion_targets(self, *, timeout: float = 5.0) -> tuple[FusionTargetArea, ...]:
+    def get_targets(self, *, timeout: float = 5.0) -> tuple[FusionTargetArea, ...]:
         """
         Your areas with the placed decorations a fusion can target.
 
@@ -212,7 +213,7 @@ class DecorationsMixin(ServiceMixin):
         """
         return self.request(GetFusionTargetsRequest(), FusionTargetsResponse, timeout=timeout).areas
 
-    def fuse_decoration(
+    def fuse(
         self,
         source_wod_id: Building,
         source_unique_id: int,
@@ -233,7 +234,7 @@ class DecorationsMixin(ServiceMixin):
         Args:
             source_wod_id: The stored decoration's building type
             source_unique_id: The stored decoration's unique id
-            target_area: The area of :meth:`get_fusion_targets` the target stands in
+            target_area: The area of :meth:`get_targets` the target stands in
             target: One of ``target_area.decorations``
             catalyst_id: The catalyst used, a currency
             pay_with_rubies: The premium fusion

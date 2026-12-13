@@ -22,7 +22,7 @@ class ReportsMixin(ServiceMixin):
                 ``MessageInfo.message_id`` of a spy log
             player_ids: The recipients. The client offers the members of your alliance
                 other than you, ``AllianceMember.player_id`` from
-                ``client.alliance.get_local_members()``
+                ``client.alliance.members.list_local()``
 
         Raises:
             ValueError: ``player_ids`` is empty; the client's forward button stays

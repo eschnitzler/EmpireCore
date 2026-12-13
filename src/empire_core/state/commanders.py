@@ -52,7 +52,7 @@ class CommanderState(StateBase):
     def add_legendary_skills(self, bought: Mapping[LegendarySkill | int, LegendarySkill | int | None]) -> None:
         """Apply the Legendary skill levels a ``skp`` reply bought, each with the level it replaces.
 
-        ``client.player.add_legendary_skill_point`` calls it with the replaced levels from the game data.
+        ``client.player.skills.add_legendary_point`` calls it with the replaced levels from the game data.
         Nothing is applied before a skill list arrived.
 
         Client: ``CastleLegendSkillData.parse_SKP`` (bundle line 112073)

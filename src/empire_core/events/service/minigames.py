@@ -42,90 +42,15 @@ from empire_core.events.minigame_models import (
 )
 from empire_core.events.models import GachaEvent, GetEventPointsResponse, TravelingKnightsEvent, WorldCupEvent
 from empire_core.events.service.base import EventsBaseMixin
-from empire_core.events.service.scores import ScoresMixin
 from empire_core.exceptions import EventNotRunningError
 from empire_core.gamedata import DonationItemId
 from empire_core.gamedata.ids.events import Event
+from empire_core.services.base import BaseService
 
 _WOOD_COLOSSI = (Event.COLOSSUS_44, Event.COLOSSUS_57)
 
 
-class MinigamesMixin(ScoresMixin, EventsBaseMixin):
-    # Event minigames
-
-    def spin_wheel_of_fortune(
-        self, wheel: WheelOfFortuneType = WheelOfFortuneType.WHEEL_OF_FORTUNE, *, timeout: float = 5.0
-    ) -> WheelOfFortuneSpinResponse:
-        """
-        Spin a Wheel of Fortune, paid with Wheel of Fortune tickets or a free spin; the wheel's event is updated.
-
-        Raises:
-            EventNotRunningError: The wheel's event is not running
-            CommandError: The server refused, e.g. without tickets
-
-        Client: ``C2SLuckyWheelSpinVO`` (bundle line 59783), ``LWSCommand.executeCommand`` (bundle line 128141)
-        """
-        self._require_running(
-            Event.WHEEL_OF_UNIMAGINABLE_AFFLUENCE
-            if wheel == WheelOfFortuneType.WHEEL_OF_UNIMAGINABLE_AFFLUENCE
-            else Event.WHEEL_OF_FORTUNE
-        )
-        return self.request(WheelOfFortuneSpinRequest(wheel=wheel), WheelOfFortuneSpinResponse, timeout=timeout)
-
-    def change_wheel_of_fortune_mode(self, *, timeout: float = 5.0) -> WheelOfFortuneChangeModeResponse:
-        """
-        Switch the Wheel of Fortune between normal and pro mode; the client offers it to paying players only.
-
-        Client: ``CastleLuckyWheelDialog.changeMode`` (bundle line 116666), ``LWMCommand.executeCommand`` (bundle
-        line 128122)
-        """
-        self._require_running(Event.WHEEL_OF_FORTUNE)
-        return self.request(WheelOfFortuneChangeModeRequest(), WheelOfFortuneChangeModeResponse, timeout=timeout)
-
-    def buy_wheel_of_fortune_jackpot(
-        self, *, spend_rubies: bool = False, timeout: float = 5.0
-    ) -> WheelOfFortuneBuyJackpotResponse:
-        """
-        Spin the Wheel of Fortune for a guaranteed jackpot, paid in rubies and tickets by the wheel's mode.
-
-        Raises:
-            ValueError: Without ``spend_rubies``
-            EventNotRunningError: The Wheel of Fortune is not running
-
-        Client: ``CastleLuckyWheelDialog.clickedBuyJackpot`` (bundle line 116659), ``LuckyWheelData.jackpotC2Price``
-        (bundle line 17639), ``LWJCommand.executeCommand`` (bundle line 128105)
-        """
-        self._require_running(Event.WHEEL_OF_FORTUNE)
-        self._require_spend_rubies(spend_rubies, "the jackpot costs rubies")
-        return self.request(
-            WheelOfFortuneBuyJackpotRequest(),
-            WheelOfFortuneBuyJackpotResponse,
-            timeout=timeout,
-            spend_rubies=spend_rubies,
-        )
-
-    def increase_wheel_of_fortune_win_class(
-        self, *, spend_rubies: bool = False, timeout: float = 5.0
-    ) -> WheelOfFortuneIncreaseWinClassResponse:
-        """
-        Raise the Wheel of Fortune's win class at once, paid in rubies for the spins it skips.
-
-        Raises:
-            ValueError: Without ``spend_rubies``
-            EventNotRunningError: The Wheel of Fortune is not running
-
-        Client: ``CastleLuckyWheelIncreaseWinClassDialog.clickedAccept`` (bundle line 117107),
-        ``LuckyWheelData.increaseWinClassC2`` (bundle line 17628), ``LWCCommand.executeCommand`` (bundle line 128090)
-        """
-        self._require_running(Event.WHEEL_OF_FORTUNE)
-        self._require_spend_rubies(spend_rubies, "raising the win class costs rubies")
-        return self.request(
-            WheelOfFortuneIncreaseWinClassRequest(),
-            WheelOfFortuneIncreaseWinClassResponse,
-            timeout=timeout,
-            spend_rubies=spend_rubies,
-        )
-
+class MinigamesMixin(EventsBaseMixin):
     def pull_gacha(
         self, event: Event | int, pulls: int = 1, *, spend_rubies: bool = False, timeout: float = 5.0
     ) -> GachaSpinResponse:
@@ -185,51 +110,6 @@ class MinigamesMixin(ScoresMixin, EventsBaseMixin):
         self._require_running(Event.GOLD_COLOSSUS)
         return self.request(ColossusCoinDepositRequest(coins=coins), ColossusCoinDepositResponse, timeout=timeout)
 
-    @property
-    def donated_points(self) -> tuple[DonationItemPoints, ...] | None:
-        """The points each imperial patronage item has earned you, from the last ``gdti`` or ``ddi``; None before
-        one or while the event is not running."""
-        event = self.client.state.get_event(Event.IMPERIAL_PATRONAGE)
-        return event.donated_points if event is not None else None
-
-    def get_imperial_patronage_progress(self, *, timeout: float = 5.0) -> tuple[DonationItemPoints, ...]:
-        """
-        Ask for the points each imperial patronage item has earned you; kept as :attr:`donated_points`.
-
-        Client: ``DonationEventDialog`` (bundle line 39780), ``GDTICommand.executeCommand`` (bundle line 123604)
-        """
-        self._require_running(Event.IMPERIAL_PATRONAGE)
-        return self.request(
-            GetImperialPatronageProgressRequest(), ImperialPatronageProgressResponse, timeout=timeout
-        ).items
-
-    def donate_items(
-        self, items: Mapping[DonationItemId, int], *, spend_rubies: bool = False, timeout: float = 5.0
-    ) -> tuple[DonationItemPoints, ...]:
-        """
-        Give imperial patronage items, by donation item id and amount; returns the points each has earned.
-
-        A donation item is a resource or a currency (``GameData.donation_items``), which may be rubies: the call
-        needs ``spend_rubies``.
-
-        Raises:
-            ValueError: No amount is above 0, or ``spend_rubies`` is False
-
-        Client: ``DonationEventDialogDonate.onDonate`` (bundle line 115642), ``DDICommand.executeCommand`` (bundle
-        line 123589); ``DonationEventDialogDonateItem.unfilteredAmountInInventory`` (bundle line 115730) gives
-        rubies for an item whose resource is ``C2``
-        """
-        self._require_running(Event.IMPERIAL_PATRONAGE)
-        given = tuple(
-            DonationItemAmount(donation_item_id=item, amount=amount) for item, amount in items.items() if amount > 0
-        )
-        if not given:
-            raise ValueError("a donation needs an amount above 0")
-        self._require_spend_rubies(spend_rubies, "a donation item can be rubies")
-        return self.request(
-            DonateItemsRequest(items=given), DonateItemsResponse, timeout=timeout, spend_rubies=spend_rubies
-        ).items
-
     def give_marauder_packages(
         self,
         castle_id: int,
@@ -263,7 +143,7 @@ class MinigamesMixin(ScoresMixin, EventsBaseMixin):
             food_packages=food_packages,
         )
         self.execute(request, timeout=timeout)
-        return self.get_own_points(Event.MARAUDERS_CONTEST, timeout=timeout)
+        return self.client.events.scores.get_own_points(Event.MARAUDERS_CONTEST, timeout=timeout)
 
     def buy_artifact_pieces(
         self, event: Event | int, pieces: int = 1, *, spend_rubies: bool = False, timeout: float = 5.0
@@ -367,3 +247,133 @@ class MinigamesMixin(ScoresMixin, EventsBaseMixin):
         """
         request = GetCollectorCurrencyRequest(player_id=player_id)
         return self.request(request, CollectorCurrencyResponse, timeout=timeout).amount
+
+
+class WheelOfFortuneService(BaseService):
+    """Spin the Wheel of Fortune and manage its mode, jackpot and win class.
+
+    Reached as ``client.events.wheel``.
+    """
+
+    def spin(
+        self, wheel: WheelOfFortuneType = WheelOfFortuneType.WHEEL_OF_FORTUNE, *, timeout: float = 5.0
+    ) -> WheelOfFortuneSpinResponse:
+        """
+        Spin a Wheel of Fortune, paid with Wheel of Fortune tickets or a free spin; the wheel's event is updated.
+
+        Raises:
+            EventNotRunningError: The wheel's event is not running
+            CommandError: The server refused, e.g. without tickets
+
+        Client: ``C2SLuckyWheelSpinVO`` (bundle line 59783), ``LWSCommand.executeCommand`` (bundle line 128141)
+        """
+        self.client.events._require_running(
+            Event.WHEEL_OF_UNIMAGINABLE_AFFLUENCE
+            if wheel == WheelOfFortuneType.WHEEL_OF_UNIMAGINABLE_AFFLUENCE
+            else Event.WHEEL_OF_FORTUNE
+        )
+        return self.request(WheelOfFortuneSpinRequest(wheel=wheel), WheelOfFortuneSpinResponse, timeout=timeout)
+
+    def change_mode(self, *, timeout: float = 5.0) -> WheelOfFortuneChangeModeResponse:
+        """
+        Switch the Wheel of Fortune between normal and pro mode; the client offers it to paying players only.
+
+        Client: ``CastleLuckyWheelDialog.changeMode`` (bundle line 116666), ``LWMCommand.executeCommand`` (bundle
+        line 128122)
+        """
+        self.client.events._require_running(Event.WHEEL_OF_FORTUNE)
+        return self.request(WheelOfFortuneChangeModeRequest(), WheelOfFortuneChangeModeResponse, timeout=timeout)
+
+    def buy_jackpot(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> WheelOfFortuneBuyJackpotResponse:
+        """
+        Spin the Wheel of Fortune for a guaranteed jackpot, paid in rubies and tickets by the wheel's mode.
+
+        Raises:
+            ValueError: Without ``spend_rubies``
+            EventNotRunningError: The Wheel of Fortune is not running
+
+        Client: ``CastleLuckyWheelDialog.clickedBuyJackpot`` (bundle line 116659), ``LuckyWheelData.jackpotC2Price``
+        (bundle line 17639), ``LWJCommand.executeCommand`` (bundle line 128105)
+        """
+        self.client.events._require_running(Event.WHEEL_OF_FORTUNE)
+        self._require_spend_rubies(spend_rubies, "the jackpot costs rubies")
+        return self.request(
+            WheelOfFortuneBuyJackpotRequest(),
+            WheelOfFortuneBuyJackpotResponse,
+            timeout=timeout,
+            spend_rubies=spend_rubies,
+        )
+
+    def increase_win_class(
+        self, *, spend_rubies: bool = False, timeout: float = 5.0
+    ) -> WheelOfFortuneIncreaseWinClassResponse:
+        """
+        Raise the Wheel of Fortune's win class at once, paid in rubies for the spins it skips.
+
+        Raises:
+            ValueError: Without ``spend_rubies``
+            EventNotRunningError: The Wheel of Fortune is not running
+
+        Client: ``CastleLuckyWheelIncreaseWinClassDialog.clickedAccept`` (bundle line 117107),
+        ``LuckyWheelData.increaseWinClassC2`` (bundle line 17628), ``LWCCommand.executeCommand`` (bundle line 128090)
+        """
+        self.client.events._require_running(Event.WHEEL_OF_FORTUNE)
+        self._require_spend_rubies(spend_rubies, "raising the win class costs rubies")
+        return self.request(
+            WheelOfFortuneIncreaseWinClassRequest(),
+            WheelOfFortuneIncreaseWinClassResponse,
+            timeout=timeout,
+            spend_rubies=spend_rubies,
+        )
+
+
+class ImperialPatronageService(BaseService):
+    """Track Imperial Patronage points and donate items.
+
+    Reached as ``client.events.imperial_patronage``.
+    """
+
+    @property
+    def donated_points(self) -> tuple[DonationItemPoints, ...] | None:
+        """The points each imperial patronage item has earned you, from the last ``gdti`` or ``ddi``; None before
+        one or while the event is not running."""
+        event = self.client.state.get_event(Event.IMPERIAL_PATRONAGE)
+        return event.donated_points if event is not None else None
+
+    def get_progress(self, *, timeout: float = 5.0) -> tuple[DonationItemPoints, ...]:
+        """
+        Ask for the points each imperial patronage item has earned you; kept as :attr:`donated_points`.
+
+        Client: ``DonationEventDialog`` (bundle line 39780), ``GDTICommand.executeCommand`` (bundle line 123604)
+        """
+        self.client.events._require_running(Event.IMPERIAL_PATRONAGE)
+        return self.request(
+            GetImperialPatronageProgressRequest(), ImperialPatronageProgressResponse, timeout=timeout
+        ).items
+
+    def donate(
+        self, items: Mapping[DonationItemId, int], *, spend_rubies: bool = False, timeout: float = 5.0
+    ) -> tuple[DonationItemPoints, ...]:
+        """
+        Give imperial patronage items, by donation item id and amount; returns the points each has earned.
+
+        A donation item is a resource or a currency (``GameData.donation_items``), which may be rubies: the call
+        needs ``spend_rubies``.
+
+        Raises:
+            ValueError: No amount is above 0, or ``spend_rubies`` is False
+
+        Client: ``DonationEventDialogDonate.onDonate`` (bundle line 115642), ``DDICommand.executeCommand`` (bundle
+        line 123589); ``DonationEventDialogDonateItem.unfilteredAmountInInventory`` (bundle line 115730) gives
+        rubies for an item whose resource is ``C2``
+        """
+        self.client.events._require_running(Event.IMPERIAL_PATRONAGE)
+        given = tuple(
+            DonationItemAmount(donation_item_id=item, amount=amount) for item, amount in items.items() if amount > 0
+        )
+        if not given:
+            raise ValueError("a donation needs an amount above 0")
+        self._require_spend_rubies(spend_rubies, "a donation item can be rubies")
+        return self.request(
+            DonateItemsRequest(items=given), DonateItemsResponse, timeout=timeout, spend_rubies=spend_rubies
+        ).items

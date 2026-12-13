@@ -24,18 +24,18 @@ def test_the_standing_reads_ranks_points_and_flags():
 def test_get_storm_islands_info_sends_sii_and_keeps_the_standing_and_aqua_points():
     client = make_client({"sii": xt_packet("sii", SII)}, state=GameState())
     conn(client).on_packet = client._on_packet
-    info = client.player.get_storm_islands_info()
+    info = client.player.standing.get_storm_islands_info()
     assert conn(client).request_payloads == [("sii", {})]
-    assert client.player.storm_islands == info
-    assert client.player.cargo_points == 1200
+    assert client.player.standing.storm_islands == info
+    assert client.player.standing.cargo_points == 1200
 
 
 def test_a_refused_standing_raises_and_keeps_nothing():
     client = make_client({"sii": xt_packet("sii", error_code=1)}, state=GameState())
     conn(client).on_packet = client._on_packet
     with pytest.raises(CommandError):
-        client.player.get_storm_islands_info()
-    assert client.player.storm_islands is None
+        client.player.standing.get_storm_islands_info()
+    assert client.player.standing.storm_islands is None
 
 
 def test_the_reset_locks_the_islands_zeroes_aqua_points_and_drops_movements_there():

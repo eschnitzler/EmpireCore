@@ -26,7 +26,7 @@ class LegTracker:
         if level != self._level:
             self._outbound.clear()
             self._level = level
-        pairs = []
+        pairs: list[tuple[int, int]] = []
         if level is None:
             return pairs
         for movement in movements:
@@ -48,7 +48,7 @@ async def check(registry: AccountRegistry, samples: int) -> None:
             if not castles or not client.is_logged_in:
                 raise RuntimeError("No castle list")
             print("Login and castle list OK")
-            await client.run(lambda c: c.player.get_boosts(timeout=10))
+            await client.run(lambda c: c.player.boosters.get(timeout=10))
             for index in range(samples):
                 if index:
                     await asyncio.sleep(15)

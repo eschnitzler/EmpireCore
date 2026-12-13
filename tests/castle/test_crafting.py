@@ -144,50 +144,50 @@ class TestCraftingQueue:
     def test_get_crafting_queues_sends_crin_and_keeps_the_queues(self):
         client = state_client({"crin": xt_packet("crin", {"CAI": [{"CBI": [QUEUE]}]})})
 
-        (got,) = client.castle.get_crafting_queues()
+        (got,) = client.castle.crafting.get_queues()
 
         assert conn(client).request_payloads == [("crin", {})]
         assert got.queue_id == 2
-        assert client.castle.crafting_queues == (got,)
+        assert client.castle.crafting.queues == (got,)
 
     def test_start_sends_the_queue_s_building_and_replaces_its_queue(self):
         after = {**QUEUE, "QS": {"CRID": [13, 14], "RCT": [600, 900]}}
         client = state_client({"crin": xt_packet("crin", QUEUE), "crst": xt_packet("crst", after)})
-        (known,) = client.castle.get_crafting_queues()
+        (known,) = client.castle.crafting.get_queues()
 
-        started = client.castle.start_crafting(known, CraftingRecipeId(14))
+        started = client.castle.crafting.start(known, CraftingRecipeId(14))
 
         assert conn(client).request_payloads[-1] == ("crst", {"KID": 0, "AID": 5001, "OID": 77, "PWR": 0, "CRID": 14})
         assert [slot.recipe_id for slot in started.queue] == [13, 14, None, None]
-        kept = client.castle.crafting_queues
+        kept = client.castle.crafting.queues
         assert kept is not None and kept[0].queue == started.queue
 
     def test_a_full_queue_raises(self):
         client = crafting_client({"crst": xt_packet("crst", error_code=63)})
         with pytest.raises(CommandError):
-            client.castle.start_crafting(queue(), CraftingRecipeId(14))
+            client.castle.crafting.start(queue(), CraftingRecipeId(14))
 
     def test_a_building_not_working_sends_nothing(self):
         client = crafting_client()
         with pytest.raises(ValueError, match="not working"):
-            client.castle.cancel_crafting(queue(S=2), queue().production[0])
+            client.castle.crafting.cancel(queue(S=2), queue().production[0])
         assert conn(client).request_payloads == []
 
     def test_cancel_sends_the_slot_type_as_text(self):
         client = crafting_client({"crca": xt_packet("crca", QUEUE)})
-        client.castle.cancel_crafting(queue(), queue(QS={"CRID": [13, 14]}).queue[1])
+        client.castle.crafting.cancel(queue(), queue(QS={"CRID": [13, 14]}).queue[1])
         assert conn(client).request_payloads == [("crca", {"KID": 0, "AID": 5001, "OID": 77, "S": 1, "ST": "queue"})]
 
     def test_move_sends_old_and_new_place(self):
         client = crafting_client({"crqm": xt_packet("crqm", QUEUE)})
-        client.castle.move_crafting_slot(queue(), queue(QS={"CRID": [13, 14, 15]}).queue[2], 0)
+        client.castle.crafting.move_slot(queue(), queue(QS={"CRID": [13, 14, 15]}).queue[2], 0)
         assert conn(client).request_payloads == [("crqm", {"KID": 0, "AID": 5001, "OID": 77, "OS": 2, "NS": 0})]
 
     def test_skip_needs_consent_and_sends_its_price(self):
         client = crafting_client({"crsk": xt_packet("crsk", QUEUE)})
         with pytest.raises(ValueError, match="spend_rubies"):
-            client.castle.skip_crafting(queue(), queue().production[0], 35)
-        client.castle.skip_crafting(queue(), queue().production[0], 35, spend_rubies=True)
+            client.castle.crafting.skip(queue(), queue().production[0], 35)
+        client.castle.crafting.skip(queue(), queue().production[0], 35, spend_rubies=True)
         assert conn(client).request_payloads == [
             ("crsk", {"KID": 0, "AID": 5001, "OID": 77, "S": 0, "ST": "production", "PC2": 35})
         ]
@@ -196,17 +196,17 @@ class TestCraftingQueue:
         # buySlot walks previousSlot while it is locked
         locked = queue(QS={"CRID": [13], "RUT": [60]}).with_definition(DEFINITION)
         client = crafting_client({"crun": xt_packet("crun", QUEUE)})
-        client.castle.unlock_crafting_slot(locked, locked.queue[3])
+        client.castle.crafting.unlock_slot(locked, locked.queue[3])
         assert conn(client).request_payloads == [
             ("crun", {"KID": 0, "AID": 5001, "OID": 77, "S": [2, 3], "ST": "queue"})
         ]
 
     def test_a_refused_action_leaves_the_queues(self):
         client = state_client({"crin": xt_packet("crin", QUEUE), "crca": xt_packet("crca", error_code=1)})
-        (known,) = client.castle.get_crafting_queues()
+        (known,) = client.castle.crafting.get_queues()
         with pytest.raises(CommandError):
-            client.castle.cancel_crafting(known, known.production[0])
-        assert client.castle.crafting_queues == (known,)
+            client.castle.crafting.cancel(known, known.production[0])
+        assert client.castle.crafting.queues == (known,)
 
     def test_a_castle_join_brings_its_crafting_queues(self):
         # JAACommand parses crai with parseAllQueueData (bundle line 130249)
@@ -278,15 +278,15 @@ class TestSlotLayout:
 
     def test_the_service_hands_out_laid_out_queues_and_state_keeps_them_as_sent(self):
         client = state_client({"crin": xt_packet("crin", {**QUEUE, "PS": {}, "QS": {}})})
-        (got,) = client.castle.get_crafting_queues()
+        (got,) = client.castle.crafting.get_queues()
         assert len(got.production) == 2 and len(got.queue) == 4
-        assert client.castle.crafting_queues == (got,)
+        assert client.castle.crafting.queues == (got,)
         stored = client.state.get_crafting_queues()
         assert stored is not None and stored[0].production == () and stored[0].queue == ()
 
     def test_a_queue_missing_from_the_game_data_is_as_sent(self, caplog):
         client = state_client({"crin": xt_packet("crin", {**QUEUE, "CQID": 99})})
-        (got,) = client.castle.get_crafting_queues()
+        (got,) = client.castle.crafting.get_queues()
         assert len(got.production) == 2 and len(got.queue) == 1
         assert "crafting queue 99 is not in the game data" in caplog.text
 
@@ -294,7 +294,7 @@ class TestSlotLayout:
 class TestConstructionCrafting:
     def test_gcc_reads_the_running_craft(self):
         client = make_client({"gcc": xt_packet("gcc", {"CID": "12", "RS": 40})})
-        crafting = client.castle.get_construction_crafting()
+        crafting = client.castle.crafting.get_construction_queue()
         assert conn(client).request_payloads == [("gcc", {})]
         assert crafting.construction_item_id is ConstructionItem.BARRACKS_STACKS_G2_L2
         assert crafting.remaining_seconds == 40
@@ -305,23 +305,23 @@ class TestConstructionCrafting:
 
     def test_cic_sends_the_recipe_and_the_castle(self):
         client = make_client(castles=[(5001, Kingdom.FIRE)])
-        client.castle.craft_construction_item(5001, ConstructionItemRecipeId(301))
+        client.castle.crafting.craft_item(5001, ConstructionItemRecipeId(301))
         assert conn(client).request_payloads == [("cic", {"RID": 301, "KID": 3, "AID": 5001})]
 
     def test_cic_for_a_castle_not_yours_sends_nothing(self):
         client = make_client(castles=[(5001, Kingdom.GREEN)])
         with pytest.raises(UnknownCastleError):
-            client.castle.craft_construction_item(9, ConstructionItemRecipeId(301))
+            client.castle.crafting.craft_item(9, ConstructionItemRecipeId(301))
         assert conn(client).request_payloads == []
 
     def test_sci_sends_a_minute_skip_key_without_rubies(self):
         client = make_client(castles=[(5001, Kingdom.GREEN)])
-        client.castle.skip_construction_crafting_time(5001, Currency.SKIP_5_MINUTES)
+        client.castle.crafting.skip_item(5001, Currency.SKIP_5_MINUTES)
         assert conn(client).request_payloads == [("sci", {"KID": 0, "AID": 5001, "PWR": 0, "MST": "MS2"})]
 
     def test_sci_finishes_for_rubies_with_a_dash(self):
         client = make_client(castles=[(5001, Kingdom.GREEN)])
         with pytest.raises(ValueError, match="spend_rubies"):
-            client.castle.finish_construction_crafting(5001)
-        client.castle.finish_construction_crafting(5001, spend_rubies=True)
+            client.castle.crafting.finish_item(5001)
+        client.castle.crafting.finish_item(5001, spend_rubies=True)
         assert conn(client).request_payloads == [("sci", {"KID": 0, "AID": 5001, "PWR": 1, "MST": "-"})]
