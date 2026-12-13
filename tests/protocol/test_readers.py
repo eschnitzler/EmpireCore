@@ -28,6 +28,10 @@ class Row(BasePayload):
     row_id: int = Field(validation_alias="ID")
 
 
+class RowBlock(BasePayload):
+    row: OptionalBlock[Row]
+
+
 class TestReadableList:
     @pytest.mark.parametrize("value", [None, {}, "rows", 3])
     def test_anything_but_an_array_is_no_rows(self, value):
@@ -113,7 +117,7 @@ class TestSharedAnnotations:
 
     @pytest.mark.parametrize(("value", "expected"), [({"ID": 4}, Row(row_id=4)), ([], None), (None, None), ("x", None)])
     def test_optional_block(self, value, expected):
-        assert TypeAdapter(OptionalBlock[Row]).validate_python(value) == expected
+        assert RowBlock.model_validate({"row": value}).row == expected
 
     @pytest.mark.parametrize(
         ("value", "expected"),
