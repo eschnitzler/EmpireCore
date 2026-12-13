@@ -356,8 +356,6 @@ class TestRelicInfo:
     ]  # fmt: skip
 
     def test_a_relic_carries_its_type_might_and_gem(self):
-        from empire_core.commanders.models.roster import Equipment
-
         item = Equipment.model_validate(self.RELIC)
         assert item.is_relic and len(item.relic_bonuses) == 3
         info = item.relic_info
@@ -369,8 +367,6 @@ class TestRelicInfo:
         assert [b.relic_effect_id for b in info.gem.bonuses] == [302, 305, 307]
 
     def test_no_gem_and_ordinary_items(self):
-        from empire_core.commanders.models.roster import Equipment
-
         assert Equipment.model_validate([*self.RELIC[:12], [1, 6, 2980, []]]).relic_info.gem is None  # type: ignore[union-attr]
         assert Equipment.model_validate([*self.RELIC[:12], "junk"]).relic_info is None
         ordinary = [*self.RELIC[:11], 0, [1, 6, 2980, []]]

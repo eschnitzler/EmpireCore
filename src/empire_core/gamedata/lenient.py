@@ -27,13 +27,14 @@ from empire_core.protocol.js import js_parse_int
 
 logger = logging.getLogger(__name__)
 
+_Value = TypeVar("_Value")
 _E = TypeVar("_E", bound=Enum)
 _F = TypeVar("_F", bound=Enum, default=Never)
 
 _warned: set[tuple[str, object]] = set()
 
 
-def known(enums: type[_E] | Iterable[type[_E]], value: Any, *, warn: bool = True) -> _E | Any:
+def known(enums: type[_E] | Iterable[type[_E]], value: _Value, *, warn: bool = True) -> _E | _Value:
     """
     The member of the first of ``enums`` that has ``value``, else ``value`` itself.
 
@@ -42,7 +43,7 @@ def known(enums: type[_E] | Iterable[type[_E]], value: Any, *, warn: bool = True
     candidates = [enums] if isinstance(enums, type) else list(enums)
     for enum in candidates:
         member = enum._value2member_map_.get(value)
-        if member is not None:
+        if isinstance(member, enum):
             return member
     if not warn:
         return value

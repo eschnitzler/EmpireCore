@@ -825,7 +825,8 @@ class Collectable(EmpireModel):
 
     @classmethod
     def _from_xml(cls, kind: CollectableKind, text: str) -> Collectable:
-        read = _XML_READERS.get(kind, lambda part: {"amount": js_int(part)})(text)
+        reader = _XML_READERS.get(kind)
+        read = reader(text) if reader is not None else {"amount": js_int(text)}
         if kind is CollectableKind.EQUIPMENT_RARENESS and read.get("item") in _HERO_RARENESSES:
             kind = CollectableKind.HERO_RANDOM
         return cls._read(kind, kind.server_key, None, read)

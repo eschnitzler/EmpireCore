@@ -12,7 +12,7 @@ from empire_core.army import SpyArmy
 from empire_core.castle.models.actions import RelocateCastleRequest
 from empire_core.castle.models.castles import CastleInfo, GetCastlesResponse, PlayerCastle
 from empire_core.castle.models.details import GetDetailedCastleResponse
-from empire_core.commanders.models.roster import Equipment
+from empire_core.commanders.models.equipment import Equipment
 from empire_core.defense.models import GetSupportDefenseResponse
 from empire_core.enums import DiplomacyStatus, Kingdom, MapItemType, OnlineState, Rareness
 from empire_core.map.models.areas import GetMapAreaResponse

@@ -12,6 +12,7 @@ by default); ``BonusVO.parseFromValueArray`` and ``parseFromValueString`` (split
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, Generic, TypeAlias
 
 from pydantic import Field
@@ -105,7 +106,7 @@ def _wod_pairs_from_text(text: str) -> list[tuple[float, EffectValueScalar]]:
     return pairs
 
 
-def _ids(pairs: list[tuple[float, EffectValueScalar]]) -> dict[int, EffectValueScalar]:
+def _ids(pairs: Iterable[tuple[float, EffectValueScalar]]) -> dict[int, EffectValueScalar]:
     """The pairs keyed by whole-number ids; a key that is no whole number names no row and is left out."""
     found: dict[int, EffectValueScalar] = {}
     for key, value in pairs:
@@ -133,11 +134,11 @@ class EffectWodValues(EmpireModel):
             pairs = [(_number(array[t]), _number(array[t + 1])) for t in range(0, len(array) - 1, 2)]
         else:
             pairs = [(_number(_at(item, 0)), _number(_at(item, 1))) for item in array]
-        return cls(values=_ids(pairs))  # type: ignore[arg-type]
+        return cls.model_validate({"values": _ids(pairs)})
 
     @classmethod
     def from_text(cls, text: str) -> EffectWodValues:
-        return cls(values=_ids(_wod_pairs_from_text(text)))  # type: ignore[arg-type]
+        return cls.model_validate({"values": _ids(_wod_pairs_from_text(text))})
 
 
 def _at(item: EffectValueItem, index: int) -> EffectValueItem:
@@ -163,11 +164,11 @@ class EffectCurrencyValues(EmpireModel):
         first = _undefined(array, 0)
         pair = first if isinstance(first, tuple) else array
         key, value = _parse_int(_undefined(pair, 0)), _parse_int(_undefined(pair, 1))
-        return cls(values=_ids([(key, value)]))  # type: ignore[arg-type]
+        return cls.model_validate({"values": _ids([(key, value)])})
 
     @classmethod
     def from_text(cls, text: str) -> EffectCurrencyValues:
-        return cls(values=_ids(_wod_pairs_from_text(text)))  # type: ignore[arg-type]
+        return cls.model_validate({"values": _ids(_wod_pairs_from_text(text))})
 
 
 class EffectMap(EmpireModel, Generic[_Key]):
@@ -188,7 +189,7 @@ class EffectMap(EmpireModel, Generic[_Key]):
         for t in range(0, len(array), 2):
             if (key := js_whole_number(array[t])) is not None:
                 found[key] = array[t + 1] if t + 1 < len(array) else 0.0
-        return cls(values=found)  # type: ignore[arg-type]
+        return cls.model_validate({"values": found})
 
     @classmethod
     def from_text(cls, text: str) -> Self:
@@ -218,7 +219,7 @@ class EffectIdList(EmpireModel, Generic[_Key]):
     @classmethod
     def from_array(cls, array: tuple[EffectValueItem, ...]) -> Self:
         ids = (js_whole_number(item) for item in array)
-        return cls(ids=tuple(found for found in ids if found is not None))  # type: ignore[arg-type, misc]
+        return cls.model_validate({"ids": tuple(found for found in ids if found is not None)})
 
     @classmethod
     def from_text(cls, text: str) -> Self:

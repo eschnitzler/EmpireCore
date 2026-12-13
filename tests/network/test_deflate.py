@@ -160,7 +160,7 @@ def test_connect_offers_the_extension(monkeypatch):
         def close(self):
             self.connected = False
 
-    monkeypatch.setattr(connection_module.websocket, "WebSocket", RecordingWS)
+    monkeypatch.setattr(websocket, "WebSocket", RecordingWS)
     conn = connection_module.Connection("wss://example.invalid/")
     conn.connect()
     conn.disconnect()

@@ -165,7 +165,7 @@ class CommunicationMixin(OwnAllianceMixin):
     registered, so reconnect re-wiring can detach unconditionally.
     """
 
-    def _handle_chat_message(self, response) -> None:
+    def _handle_chat_message(self, response: BaseResponse) -> None:
         """Internal handler for chat message responses."""
         if isinstance(response, AllianceChatMessageResponse):
             self._fire(self.on_chat_message, response)

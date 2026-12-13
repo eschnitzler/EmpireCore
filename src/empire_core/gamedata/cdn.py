@@ -43,7 +43,10 @@ def fetch_items_data(version: str) -> dict[str, Any]:
     """The full ``items_v{version}.json`` payload."""
     response = requests.get(f"{ITEMS_BASE_URL}/items_v{version}.json", timeout=30)
     response.raise_for_status()
-    return response.json()
+    data = response.json()
+    if not isinstance(data, dict):
+        raise ValueError("Expected an object for the items data")
+    return data
 
 
 __all__ = ["ITEMS_BASE_URL", "RETRY_AFTER_FAILURE", "fetch_items_data", "get_items_version"]

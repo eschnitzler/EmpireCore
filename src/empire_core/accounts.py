@@ -144,7 +144,7 @@ class AccountRegistry:
         loaded registry. Explicit calls to :meth:`load` are not synchronized.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._accounts: list[Account] = []
         self._loaded = False
         self._load_lock = threading.Lock()
@@ -207,7 +207,7 @@ class AccountRegistry:
             return
         self._accounts.append(account)
 
-    def _load_from_file(self, path_str: str, required: bool):
+    def _load_from_file(self, path_str: str, required: bool) -> None:
         """Internal: Load from JSON file (as given, or relative to cwd).
 
         Security: this file stores passwords in plain text. Keep it out of version
@@ -245,7 +245,7 @@ class AccountRegistry:
             if account.active:
                 self._add_account(account)
 
-    def _load_from_env(self):
+    def _load_from_env(self) -> None:
         """
         Internal: Load from environment variables.
 

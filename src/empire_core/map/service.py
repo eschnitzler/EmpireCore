@@ -46,6 +46,7 @@ from empire_core.protocol.base import BaseRequest
 from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
+    from empire_core.client.client import EmpireClient
     from empire_core.gamedata import TreasureMapId
 
 _F = TypeVar("_F", bound=FindNextMapObjectResponse)
@@ -58,7 +59,7 @@ class MapService(BaseService):
     Reached as client.map.
     """
 
-    def __init__(self, client) -> None:
+    def __init__(self, client: EmpireClient) -> None:
         super().__init__(client)
         self.pacer = MapAreaPacer(lambda: client.config.map_tiles_per_second)
 

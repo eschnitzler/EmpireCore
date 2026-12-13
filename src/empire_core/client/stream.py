@@ -68,9 +68,6 @@ def callback_sources(client: EmpireClient) -> dict[str, CallbackSource]:
     }
 
 
-_END = object()
-
-
 class EventStream(Generic[Unpack[Args]]):
     """The calls of some callback registrations, delivered on an event loop in packet order.
 
@@ -100,7 +97,7 @@ class EventStream(Generic[Unpack[Args]]):
         self._entered = False
         self._loop = loop
         self._maxsize = maxsize
-        self._queue: asyncio.Queue[Any] = asyncio.Queue(maxsize)
+        self._queue: asyncio.Queue[ClientEvent[Unpack[Args]] | None] = asyncio.Queue(maxsize)
         self._ending = False
         self._overflowed = False
         self._subscribed: list[tuple[Callable[[Callable[..., Any]], None], Callable[..., Any]]] = []
@@ -112,7 +109,7 @@ class EventStream(Generic[Unpack[Args]]):
         except RuntimeError:
             self._unsubscribe()
 
-    def _put(self, event: Any) -> None:
+    def _put(self, event: ClientEvent[Unpack[Args]]) -> None:
         if self._ending:
             return
         try:
@@ -126,7 +123,7 @@ class EventStream(Generic[Unpack[Args]]):
         if not self._ending:
             self._ending = True
             if not self._queue.full():
-                self._queue.put_nowait(_END)
+                self._queue.put_nowait(None)
 
     def _unsubscribe(self) -> None:
         with self._subscription_lock:
@@ -169,7 +166,7 @@ class EventStream(Generic[Unpack[Args]]):
         if self._ending and self._queue.empty():
             raise self._ended()
         event = await self._queue.get()
-        if event is _END:
+        if event is None:
             raise self._ended()
         return event
 

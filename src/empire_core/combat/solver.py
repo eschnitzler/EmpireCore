@@ -37,7 +37,7 @@ from .effects import AttackerFlankEffects, DefenderFlankEffects
 from .tools import TargetContext, ToolStrategy, check_flank, default_tool_strategies, fill_flank_with_tools
 
 if TYPE_CHECKING:
-    from empire_core.gamedata import RaidBoss
+    from empire_core.gamedata import RaidBoss, UnitStats
 
 
 logger = logging.getLogger(__name__)
@@ -156,7 +156,7 @@ class Inventory:
         return f"Inventory({len(self.counts)} kinds, {sum(self.counts.values())} units)"
 
 
-def _is_eligible(unit, options: FillOptions) -> bool:
+def _is_eligible(unit: UnitStats, options: FillOptions) -> bool:
     """The client's per-unit filter chain."""
     if not (unit.is_offensive or unit.is_allround):
         return False

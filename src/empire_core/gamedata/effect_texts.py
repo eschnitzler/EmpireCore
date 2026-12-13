@@ -36,7 +36,7 @@ def _round(value: Number, digits: int) -> float:
     """``MathBase.round`` (dll line 7294): ``Math.round(value * 10^digits) / 10^digits``; NaN for no number."""
     if value is None:
         return math.nan
-    scale = 10**digits
+    scale: float = 10**digits
     return math.floor(value * scale + 0.5) / scale
 
 

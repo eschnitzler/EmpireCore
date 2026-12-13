@@ -9,6 +9,7 @@ Client: ``BasicSmartfoxClient.executeConnection`` (ggs.dll line 6952) opens the 
 """
 
 import zlib
+from typing import Protocol
 
 import websocket
 from websocket._abnf import frame_buffer
@@ -72,7 +73,16 @@ class InflatingFrameBuffer(frame_buffer):
         return inflated
 
 
-def accept_permessage_deflate(ws: websocket.WebSocket) -> bool:
+class Handshake(Protocol):
+    """The two unannotated websocket-client methods used to negotiate compression."""
+
+    frame_buffer: frame_buffer
+
+    def connect(self, url: str, *, header: list[str]) -> None: ...
+    def getheaders(self) -> dict[str, str] | None: ...
+
+
+def accept_permessage_deflate(ws: Handshake) -> bool:
     """
     Inflate the messages of a connected ``ws`` if its handshake negotiated permessage-deflate.
 

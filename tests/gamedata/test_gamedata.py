@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import get_args, get_origin
 
 import pytest
+import requests
 from pydantic import BaseModel
 
 from empire_core.army import SpyArmy
@@ -515,13 +516,25 @@ class TestOneLoader:
             def raise_for_status(self) -> None:
                 pass
 
-        monkeypatch.setattr(cdn.requests, "get", lambda url, timeout: Response())
+        monkeypatch.setattr(requests, "get", lambda url, timeout: Response())
 
         with pytest.raises(ValueError):
             cdn.get_items_version()
         with pytest.raises(NetworkError):
             GameData.load(cache_dir=tmp_path / "cache")
         assert not (tmp_path / "cache").exists()
+
+    def test_the_items_payload_must_be_an_object(self, monkeypatch):
+        class Response:
+            def raise_for_status(self) -> None:
+                pass
+
+            def json(self) -> list[object]:
+                return []
+
+        monkeypatch.setattr(requests, "get", lambda url, timeout: Response())
+        with pytest.raises(ValueError, match="Expected an object"):
+            cdn.fetch_items_data("786.03")
 
     def test_the_version_is_the_text_after_the_first_equals(self, monkeypatch):
         class Response:
@@ -530,7 +543,7 @@ class TestOneLoader:
             def raise_for_status(self) -> None:
                 pass
 
-        monkeypatch.setattr(cdn.requests, "get", lambda url, timeout: Response())
+        monkeypatch.setattr(requests, "get", lambda url, timeout: Response())
 
         assert cdn.get_items_version() == "786.03"
 
@@ -606,7 +619,7 @@ class TestWriteAtomic:
         def broken_replace(src, dst):
             raise OSError("disk full")
 
-        monkeypatch.setattr(cache.os, "replace", broken_replace)
+        monkeypatch.setattr(os, "replace", broken_replace)
         with pytest.raises(OSError):
             cache.write_atomic(target, "new")
 

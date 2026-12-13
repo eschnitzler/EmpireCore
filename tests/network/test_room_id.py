@@ -46,7 +46,7 @@ def test_a_new_connection_has_joined_no_room(monkeypatch):
         def close(self):
             self.connected = False
 
-    monkeypatch.setattr(connection_module.websocket, "WebSocket", FakeWebSocket)
+    monkeypatch.setattr(websocket, "WebSocket", FakeWebSocket)
     conn = Connection("wss://example.invalid/")
     assert conn.room_id == -1
     conn.room_id = 9

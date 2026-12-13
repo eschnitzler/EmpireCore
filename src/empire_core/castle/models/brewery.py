@@ -41,7 +41,7 @@ class MeadPriority(BasePayload):
 
     @field_validator("enabled", mode="before")
     @classmethod
-    def _enabled(cls, value: Any) -> bool:
+    def _enabled(cls, value: object) -> bool:
         return value == 1
 
 

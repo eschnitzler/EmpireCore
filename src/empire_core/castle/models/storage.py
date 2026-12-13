@@ -90,7 +90,7 @@ class StoredCustomDecoration(BasePayload):
 
     @field_validator("is_new", mode="before")
     @classmethod
-    def _new(cls, value: Any) -> bool:
+    def _new(cls, value: object) -> bool:
         return value == 1
 
 
@@ -110,7 +110,7 @@ class StoredUniqueDecoration(BasePayload):
 
     @field_validator("is_new", mode="before")
     @classmethod
-    def _new(cls, value: Any) -> bool:
+    def _new(cls, value: object) -> bool:
         return value == 1
 
 
