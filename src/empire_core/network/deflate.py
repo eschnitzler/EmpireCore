@@ -25,12 +25,34 @@ _MESSAGE_OPCODES = frozenset({websocket.ABNF.OPCODE_TEXT, websocket.ABNF.OPCODE_
 _DATA_OPCODES = _MESSAGE_OPCODES | {websocket.ABNF.OPCODE_CONT}
 
 
+_FrameHeader = tuple[int, int, int, int, int, int, int]
+
+
+class _FrameState(Protocol):
+    """The saved chunks and decoded RFC 6455 header exposed by websocket-client."""
+
+    @property
+    def recv_buffer(self) -> list[bytes]: ...
+
+    @property
+    def header(self) -> _FrameHeader | None: ...
+
+
+def _saved_chunks(source: _FrameState) -> list[bytes]:
+    return source.recv_buffer
+
+
+def _received_header(source: _FrameState) -> _FrameHeader:
+    assert source.header is not None
+    return source.header
+
+
 class InflatingFrameBuffer(frame_buffer):
     """A frame buffer that inflates the messages the server sent compressed (RSV1 on their first frame)."""
 
     def __init__(self, source: frame_buffer, context_takeover: bool) -> None:
         super().__init__(source.recv, source.skip_utf8_validation)
-        self.recv_buffer = source.recv_buffer
+        self.recv_buffer = _saved_chunks(source)
         self._context_takeover = context_takeover
         self._inflater = zlib.decompressobj(-zlib.MAX_WBITS)
         self._compressed_frame = False
@@ -39,8 +61,7 @@ class InflatingFrameBuffer(frame_buffer):
 
     def recv_header(self) -> None:
         super().recv_header()
-        assert self.header is not None
-        fin, rsv1, rsv2, rsv3, opcode, *rest = self.header
+        fin, rsv1, rsv2, rsv3, opcode, *rest = _received_header(self)
         self._compressed_frame = bool(rsv1) and opcode in _DATA_OPCODES
         if self._compressed_frame:
             self.header = (fin, 0, rsv2, rsv3, opcode, *rest)
@@ -80,6 +101,12 @@ class Handshake(Protocol):
 
     def connect(self, url: str, *, header: list[str]) -> None: ...
     def getheaders(self) -> dict[str, str] | None: ...
+
+
+def connect_with_deflate(ws: Handshake, url: str) -> None:
+    """Offer compression and install the inflater if the server accepted."""
+    ws.connect(url, header=[PERMESSAGE_DEFLATE_OFFER])
+    accept_permessage_deflate(ws)
 
 
 def accept_permessage_deflate(ws: Handshake) -> bool:

@@ -17,6 +17,7 @@ from pydantic import Field, field_serializer, field_validator
 from empire_core.gamedata import EnumOrInt, TrainingProgramId
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, readable_list
 from empire_core.protocol.js import ClientInt, ClientIntOf, ClientNumber, js_truthy
+from empire_core.protocol.shapes import is_array
 
 from .account import OfficerBonus
 
@@ -47,7 +48,7 @@ class TrainingProgram(BasePayload):
     @field_validator("bonus", mode="before")
     @classmethod
     def _bonus(cls, value: Any) -> Any:
-        return value if isinstance(value, OfficerBonus) or (isinstance(value, list) and value) else None
+        return value if isinstance(value, OfficerBonus) or (is_array(value) and value) else None
 
 
 def _program_or_none(value: Any) -> Any:

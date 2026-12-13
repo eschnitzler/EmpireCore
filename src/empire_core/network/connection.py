@@ -10,16 +10,17 @@ import re
 import ssl
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import Protocol
 
 import websocket
 
 from empire_core.enums import GGEError
 from empire_core.exceptions import ConnectionClosedError, EmpireTimeoutError, NetworkError, ReceiveThreadError
-from empire_core.network.deflate import PERMESSAGE_DEFLATE_OFFER, Handshake, accept_permessage_deflate
+from empire_core.network.deflate import connect_with_deflate
 from empire_core.network.framing import FrameBuffer
 from empire_core.protocol.base import NO_ROOM, build_command
 from empire_core.protocol.packet import DegradedFrameCounts, Packet, degraded_frame_counts
@@ -148,6 +149,12 @@ class ResponseWaiter:
     accepts: Callable[[Packet], bool] | None = None
     # Set once nobody waits for the reply any more: until then the waiter only keeps it from later requests.
     owed_until: float | None = None
+
+
+class _Receiver(Protocol):
+    """The data returned by websocket-client's loosely typed recv_data."""
+
+    def recv_data(self) -> tuple[int, str | bytes]: ...
 
 
 class Connection:
@@ -289,9 +296,7 @@ class Connection:
             ws.settimeout(timeout)
 
             try:
-                handshake: Handshake = ws
-                handshake.connect(self.url, header=[PERMESSAGE_DEFLATE_OFFER])
-                accept_permessage_deflate(ws)
+                connect_with_deflate(ws, self.url)
                 # After the handshake, drop to the poll timeout used by the
                 # recv loop (and, unavoidably, by sends on the shared socket).
                 ws.settimeout(SOCKET_POLL_TIMEOUT)
@@ -545,7 +550,7 @@ class Connection:
         return time.monotonic() - started
 
     @contextmanager
-    def command_lock(self, cmd_id: str, timeout: float = 5.0) -> Iterator[None]:
+    def command_lock(self, cmd_id: str, timeout: float = 5.0) -> Generator[None, None, None]:
         """Hold ``cmd_id``: no :meth:`request` for it runs on another thread until the block ends.
 
         For work that sends ``cmd_id`` itself, several requests at once for
@@ -791,7 +796,7 @@ class Connection:
         finally:
             self._end_receive_loop(generation)
 
-    def _receive(self, ws: websocket.WebSocket, generation: int) -> None:
+    def _receive(self, ws: _Receiver, generation: int) -> None:
         """Read messages until the socket fails or the session ends.
 
         Each message is decoded as UTF-8 with bad bytes replaced and a leading

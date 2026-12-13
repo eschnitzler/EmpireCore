@@ -26,6 +26,7 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 from empire_core.gamedata import EnumOrInt, PackageId
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, TimedPayload, TimedResponse, readable_list
 from empire_core.protocol.js import ClientInt, ClientIntOf, ClientNumber, js_loose_equals, js_number
+from empire_core.protocol.shapes import is_array, is_array_or_tuple
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Effect, GlobalEffect
@@ -69,9 +70,9 @@ class OfficerBonus(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, list):
-            values = data[1] if len(data) > 1 else []
-            return {"effect": data[0] if data else None, "values": values if isinstance(values, list) else [values]}
+        if is_array(data):
+            values: object = data[1] if len(data) > 1 else []
+            return {"effect": data[0] if data else None, "values": values if is_array(values) else [values]}
         return data
 
 
@@ -102,7 +103,7 @@ class OfficerTraining(TimedPayload):
     @classmethod
     def _bonus(cls, value: Any) -> Any:
         # setBonusVOByValueArray reads the bonus only from a non-empty list
-        return value if isinstance(value, OfficerBonus) or (isinstance(value, list) and value) else None
+        return value if isinstance(value, OfficerBonus) or (is_array(value) and value) else None
 
     @property
     def is_set(self) -> bool:
@@ -256,7 +257,7 @@ class BoostedGlobalEffectsResponse(BaseResponse):
     @classmethod
     def _listed(cls, value: Any) -> Any:
         # isEffectBoosted looks ids up in the list; anything but a list holds none
-        return value if isinstance(value, list | tuple) else ()
+        return value if is_array_or_tuple(value) else ()
 
 
 class PlayerGift(BasePayload):
@@ -276,7 +277,7 @@ class PlayerGift(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, list):
+        if is_array(data):
             return dict(zip(("package_id", "amount"), data, strict=False))
         return data
 
@@ -305,7 +306,7 @@ class PlayerGiftsResponse(BaseResponse):
     @field_validator("gifts", mode="before")
     @classmethod
     def _gifts(cls, value: Any) -> Any:
-        return tuple(readable_list(PlayerGift, value, accept=lambda entry: isinstance(entry, list)))
+        return tuple(readable_list(PlayerGift, value, accept=lambda entry: is_array(entry)))
 
     @property
     def can_send(self) -> bool:

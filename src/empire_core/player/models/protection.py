@@ -22,6 +22,7 @@ from empire_core.protocol.base import (
     object_or_none,
 )
 from empire_core.protocol.js import js_same_number
+from empire_core.protocol.shapes import is_record
 
 # =============================================================================
 # UAP - Protection
@@ -47,7 +48,7 @@ class GetProtectionRequest(BaseRequest):
     kingdom: Kingdom = Field(validation_alias="KID", default=Kingdom.GREEN, description="The kingdom to ask about")
 
     def accepts_reply(self, payload: Any) -> bool:
-        return not isinstance(payload, dict) or js_same_number(payload.get("KID"), int(self.kingdom))
+        return not is_record(payload) or js_same_number(payload.get("KID"), int(self.kingdom))
 
 
 class ProtectionResponse(BaseResponse, KingdomProtection):
