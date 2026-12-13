@@ -1113,3 +1113,12 @@ def test_scan_positions_discovers_only_when_chunks_omitted():
     stop = threading.Event()
     stop.set()
     assert scanner.scan_positions(chunks=result.content_chunks, cancel=stop).failed_chunks == result.content_chunks
+
+
+@pytest.mark.parametrize("bad", [{"AI": None}, {"OI": 1}, {"AI": "rows"}, {"OI": {"OID": 42}}])
+def test_broken_chunk_sections_do_not_lose_remaining_chunks(bad):
+    client = _FakeClient({(1, 0)}, payloads={(0, 0): bad})
+    result = _make_scanner(client).scan_positions(chunks=[(0, 0), (1, 0)])
+    assert result.failed_chunks == ((0, 0),)
+    assert result.content_chunks == ((1, 0),)
+    assert len(result.positions) == 1

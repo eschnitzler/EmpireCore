@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable, Iterator, Sequence
 from contextlib import suppress
-from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, overload
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, cast, overload
 
 from pydantic import (
     ConfigDict,
@@ -29,6 +29,7 @@ from empire_core.gamedata import CoatOfArmsSymbolId, EnumOrInt
 from empire_core.gamedata.lenient import known
 from empire_core.protocol.base import BasePayload, list_or_empty, object_or_none
 from empire_core.protocol.js import ClientInt, ClientIntOf, ParseInt, js_int, js_parse_int, js_truthy
+from empire_core.protocol.shapes import is_array, is_array_or_tuple, is_record, is_tuple
 
 if TYPE_CHECKING:
     from empire_core.gamedata import AllianceCrestColor, AllianceCrestLayout, Title
@@ -167,17 +168,17 @@ class OwnerPositions(Sequence[OwnerCastlePosition]):
         if isinstance(value, OwnerPositions):
             return value
         positions = cls()
-        if not isinstance(value, (list, tuple)):
+        if not is_array_or_tuple(value):
             return positions
         packed: list[int | None] = []
         for entry in value:
-            if isinstance(entry, (list, tuple)) and len(entry) == 1 and isinstance(entry[0], (list, tuple)):
+            if is_array_or_tuple(entry) and len(entry) == 1 and is_array_or_tuple(entry[0]):
                 entry = entry[0]
-            if not isinstance(entry, (list, tuple)) or len(entry) < 4:
+            if not is_array_or_tuple(entry) or len(entry) < 4:
                 continue
             fields = entry[:_STRIDE]
             if isinstance(entry, OwnerCastlePosition) or set(map(type, fields)) == {int}:
-                packed.extend(fields)
+                packed.extend(cast(Sequence[int | None], fields))
                 packed.extend([None] * (_STRIDE - len(fields)))
             else:
                 with suppress(ValidationError):
@@ -206,7 +207,7 @@ class OwnerPositions(Sequence[OwnerCastlePosition]):
     def __eq__(self, other: object) -> bool:
         if isinstance(other, OwnerPositions):
             return self._packed == other._packed
-        if isinstance(other, (list, tuple)):
+        if is_array_or_tuple(other):
             return list(self) == list(other)
         return NotImplemented
 
@@ -256,7 +257,7 @@ class AllianceCrest(BasePayload):
     @classmethod
     def _stored_raw(cls, value: Any) -> Any:
         # The client stores ACCS as it arrives, so a missing list is no colours; a tuple is the colours by field name
-        return value if isinstance(value, tuple) else list_or_empty(value)
+        return value if is_tuple(value) else list_or_empty(value)
 
 
 class AllianceEmblem(BasePayload):
@@ -333,9 +334,9 @@ def _has_extras(block: BasePayload) -> bool:
 
 def _json_only(value: Any) -> bool:
     """Whether ``value`` holds only JSON values its text tells apart: no floats, tuples or keys that are not text."""
-    if type(value) is dict:
+    if type(value) is dict and is_record(value):
         return all(type(key) is str and _json_only(item) for key, item in value.items())
-    if type(value) is list:
+    if type(value) is list and is_array(value):
         return all(map(_json_only, value))
     return value is None or type(value) in (int, str, bool)
 

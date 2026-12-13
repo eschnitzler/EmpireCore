@@ -14,6 +14,7 @@ from empire_core.enums import Kingdom, MapItemType
 from empire_core.gamedata import AllianceInvasionCampId, EnumOrInt, IsleId, ScalingCampId
 from empire_core.protocol.base import BasePayload, enum_or_none, readable_list
 from empire_core.protocol.js import ClientInt, js_int, js_loose_equals, js_truthy
+from empire_core.protocol.shapes import is_array
 
 from .owners import AllianceCrest
 
@@ -41,7 +42,7 @@ class HorizonCastleConnection(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         row = dict(zip(("x", "y", "is_attackable", "tower_points"), data, strict=False))
         if "is_attackable" in row:
@@ -68,7 +69,7 @@ class HorizonTowerConnection(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         row = dict(zip(("x", "y", "player_name", "is_defeated"), data, strict=False))
         if "is_defeated" in row:
@@ -423,7 +424,7 @@ def _abg_tower(row: _Row) -> dict[str, Any]:
         "victory_count": row.as_int(6),
         "alliance_id": row.as_int(7),
         "alliance_name": row.raw(8),
-        "alliance_crest": {"ACLI": crest[0], "ACCS": crest[1]} if isinstance(crest, list) and len(crest) > 1 else None,
+        "alliance_crest": {"ACLI": crest[0], "ACCS": crest[1]} if is_array(crest) and len(crest) > 1 else None,
         "horizon_connections": tuple(
             readable_list(HorizonTowerConnection, row.raw(10), accept=lambda e: isinstance(e, list))
         ),
@@ -632,7 +633,7 @@ class MapAreaItem(BasePayload):
             ValueError: The row is not a list, is empty, or has an area type
                 the client reads no row of
         """
-        if not isinstance(data, list) or not data:
+        if not is_array(data) or not data:
             raise ValueError(f"Not a map row: {data!r}")
         area_type = enum_or_none(MapItemType, js_int(data[0]))
         parser = ROW_PARSERS.get(area_type) if area_type is not None else None
@@ -722,7 +723,7 @@ def parse_area_rows(value: Any, kingdom: Kingdom = Kingdom.GREEN) -> tuple[list[
     Client: ``CastleWorldmapData.parseAreaInfos`` (bundle line 18993) hands
     each row to ``WorldmapObjectFactory.parseWorldMapArea`` (bundle line 5343).
     """
-    if not isinstance(value, list):
+    if not is_array(value):
         return [], 0
     items: list[MapAreaItem] = []
     skipped = 0
@@ -740,7 +741,7 @@ def parse_area_rows(value: Any, kingdom: Kingdom = Kingdom.GREEN) -> tuple[list[
 def _target_row(value: Any) -> MapAreaItem | None:
     if isinstance(value, MapAreaItem):
         return value
-    if not isinstance(value, list):
+    if not is_array(value):
         return None
     try:
         return MapAreaItem.from_list(value)

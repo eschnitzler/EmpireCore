@@ -33,6 +33,7 @@ from empire_core.protocol.js import (
     js_same_number,
     js_truthy,
 )
+from empire_core.protocol.shapes import is_array, is_record
 
 from .items import MapAreaItem, parse_area_rows
 from .owners import AllianceEmblem, Interned, OwnerCrest, OwnerFaction, OwnerPositions
@@ -93,19 +94,19 @@ class GetMapAreaRequest(BaseRequest):
         has no rows, whose shape was not seen live. Two requests for one kingdom are
         told apart only by their rows, so a reply with none matches either.
         """
-        if not isinstance(payload, dict):
+        if not is_record(payload):
             return False
         rows = payload.get("AI")
         if "KID" not in payload:
             return not rows
         if not js_same_number(payload["KID"], self.kingdom):
             return False
-        if not isinstance(rows, list):
+        if not is_array(rows):
             return True
         low_x, high_x = sorted((self.x1, self.x2))
         low_y, high_y = sorted((self.y1, self.y2))
         for row in rows:
-            if not isinstance(row, list) or len(row) < 3:
+            if not is_array(row) or len(row) < 3:
                 continue
             x, y = row[1], row[2]
             if type(x) is not int or type(y) is not int:
@@ -143,7 +144,7 @@ class MapObject(BasePayload):
     def _dummy_keeps_only_its_id(cls, data: Any) -> Any:
         # CastleOtherPlayerData.parseOwnerInfo (bundle line 139000): a record with a truthy DUM becomes a
         # dummy player with just its id, and fillFromParamObject never reads the rest
-        if isinstance(data, dict) and js_truthy(data.get("DUM")):
+        if is_record(data) and js_truthy(data.get("DUM")):
             return {"OID": data.get("OID"), "N": "", "DUM": 1}
         return data
 
@@ -477,7 +478,7 @@ class FindNextMapObjectResponse(BaseResponse):
     @field_validator("area", mode="before")
     @classmethod
     def _area_needs_an_object(cls, value: Any) -> Any:
-        return value if isinstance(value, (dict, MapArea)) else {}
+        return value if is_record(value) or isinstance(value, MapArea) else {}
 
     def found(self) -> MapAreaItem | None:
         """The row at ``(x, y)``, when the reply includes it."""

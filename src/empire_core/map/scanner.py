@@ -17,6 +17,7 @@ from empire_core.map.models.world import MapSize
 from empire_core.map.pacing import MapAreaPacer
 from empire_core.protocol.js import js_int, js_truthy
 from empire_core.protocol.packet import Packet
+from empire_core.protocol.shapes import is_array, is_record
 from empire_core.utils.cancel import sleep_unless_cancelled
 
 logger = logging.getLogger(__name__)
@@ -237,12 +238,15 @@ class MapScanner:
             logger.warning(f"Chunk ({cx}, {cy}) failed with server error {error_name} ({response.error_code})")
             return _FAILED
 
-        if not isinstance(response.payload, dict):
+        if not is_record(response.payload):
             return _FAILED
 
         ai_array = response.payload.get("AI", [])
         oi_array = response.payload.get("OI", [])
-        has_content = len(ai_array) > 0
+        if not is_array(ai_array) or not is_array(oi_array):
+            logger.warning("Chunk (%s, %s): malformed map or owner array", cx, cy)
+            return _FAILED
+        has_content = bool(ai_array)
         collected_items: list[MapAreaItem] = []
         collected_owners: dict[int, MapObject] = {}
 
@@ -258,7 +262,7 @@ class MapScanner:
         sample: object = None
 
         for raw_obj in oi_array:
-            if not isinstance(raw_obj, dict):
+            if not is_record(raw_obj):
                 skipped_owners += 1
                 sample = raw_obj if sample is None else sample
                 logger.debug("Chunk (%s, %s): skipping malformed owner record %r", cx, cy, raw_obj)
@@ -282,12 +286,12 @@ class MapScanner:
             # entries like [31, 0, 996] carrying no owner field, and they have
             # always been skipped here. Counting them as suspected drift buried
             # the real signal under a thousand warnings per chunk.
-            if isinstance(raw_item, list) and len(raw_item) < 4:
-                continue
-            if not isinstance(raw_item, list):
+            if not is_array(raw_item):
                 skipped_items += 1
                 sample = raw_item if sample is None else sample
                 logger.debug("Chunk (%s, %s): skipping malformed map item %r", cx, cy, raw_item)
+                continue
+            if len(raw_item) < 4:
                 continue
             # filter_types is None only when the caller disabled filtering; rows of
             # other types are not read at all
@@ -316,7 +320,7 @@ class MapScanner:
             collected_items.append(item)
 
         if skipped_items or skipped_owners:
-            parts = []
+            parts: list[str] = []
             if skipped_items:
                 parts.append(f"{skipped_items}/{len(ai_array)} map items")
             if skipped_owners:
