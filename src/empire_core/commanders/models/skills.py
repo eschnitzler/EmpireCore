@@ -17,6 +17,7 @@ from empire_core.enums import SceatSkillTab
 from empire_core.gamedata import EnumOrInt, GameData
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, object_or_none, readable_list
 from empire_core.protocol.js import ClientInt, js_loose_equals
+from empire_core.protocol.shapes import is_array, is_record
 
 from .roster import CommanderRoster, SelectedAbility
 
@@ -33,7 +34,7 @@ def _id_list(value: Any) -> list[Any]:
 
     The client skips only undefined entries; a null one is dropped here too, since it is no id.
     """
-    return [entry for entry in value if entry is not None] if isinstance(value, list) else []
+    return [entry for entry in value if entry is not None] if is_array(value) else []
 
 
 class GetGeneralsRequest(BaseRequest):
@@ -400,9 +401,9 @@ class SkillList(BasePayload):
     @field_validator("activating", mode="before")
     @classmethod
     def _readable_entries(cls, value: Any) -> Any:
-        if not isinstance(value, list):
+        if not is_array(value):
             return []
-        return [entry for entry in value if isinstance(entry, dict)]
+        return [entry for entry in value if is_record(entry)]
 
     def spent_points(self, *, game_data: GameData | None = None) -> int:
         """

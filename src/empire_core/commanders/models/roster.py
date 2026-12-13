@@ -40,6 +40,7 @@ from empire_core.protocol.base import (
     readable_list,
 )
 from empire_core.protocol.js import ClientInt, ClientIntOf, js_loose_equals, js_parse_int, js_truthy
+from empire_core.protocol.shapes import is_array, is_array_or_tuple, is_record
 
 from .equipment import Equipment
 
@@ -70,7 +71,7 @@ class CommanderEffect(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, (list, tuple)) and data:
+        if is_array_or_tuple(data) and data:
             row = {"effect_id": data[0]}
             if len(data) > 1:
                 row["values"] = data[1]
@@ -148,7 +149,7 @@ class SelectedAbility(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, list) and len(data) >= 2:
+        if is_array(data) and len(data) >= 2:
             return {"slot_id": data[0], "ability_id": data[1]}
         return data
 
@@ -182,7 +183,7 @@ class AlienBonus(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, (list, tuple)) and data:
+        if is_array_or_tuple(data) and data:
             return {"effect_id": data[0], "values": data[1] if len(data) > 1 else None}
         return data
 
@@ -226,9 +227,9 @@ class AlienEquipment(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _split(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
-        if len(data) == 2 and all(isinstance(part, list) and (not part or isinstance(part[0], list)) for part in data):
+        if len(data) == 2 and all(is_array(part) and (not part or is_array(part[0])) for part in data):
             return {"hero_bonuses": data[0], "bonuses": data[1]}
         return {"bonuses": data}
 
@@ -403,7 +404,7 @@ class LeaderBase(BasePayload):
     @classmethod
     def _id_as_the_client_reads_it(cls, data: Any) -> Any:
         # Client: LordFactory.createLord reads int(e.DLID||e.ID); LordVO.parseLord takes N as it comes
-        if isinstance(data, dict):
+        if is_record(data):
             # A null under a field name is a dump's unsent field; a null wire key reads as the client reads it
             data = {key: value for key, value in data.items() if value is not None or key not in cls.model_fields}
             if data.get("DLID"):
@@ -415,7 +416,7 @@ class LeaderBase(BasePayload):
     @field_validator("alien_equipment", "temporary_equipment", mode="before")
     @classmethod
     def _alien_block(cls, value: Any) -> Any:
-        return value if isinstance(value, (list, dict)) else None
+        return value if (is_array(value) or is_record(value)) else None
 
     @field_validator("alien_gem_ids", mode="before")
     @classmethod
@@ -430,9 +431,9 @@ class LeaderBase(BasePayload):
     def _note_raw_equipment(cls, data: Any, handler: ModelWrapValidatorHandler[LeaderBase]) -> LeaderBase:
         # parseLord takes AIE/TAE only when !(e.EQ && e.EQ.length > 0), counting rows that do not parse
         model = handler(data)
-        if isinstance(data, dict):
+        if is_record(data):
             sent = data.get("EQ", data.get("equipment"))
-            model._equipment_sent = isinstance(sent, list) and len(sent) > 0
+            model._equipment_sent = is_array(sent) and len(sent) > 0
         else:
             model._equipment_sent = bool(model.equipment)
         return model

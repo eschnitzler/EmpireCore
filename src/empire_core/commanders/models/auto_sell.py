@@ -17,6 +17,7 @@ from empire_core.enums import EquipmentSlot, Rareness
 from empire_core.gamedata import EnumOrInt
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse
 from empire_core.protocol.js import js_int, js_parse_int
+from empire_core.protocol.shapes import is_array, is_record, is_tuple
 
 if TYPE_CHECKING:
     from empire_core.gamedata import GemColor
@@ -56,7 +57,7 @@ class AutoSellEquipment(BasePayload):
     @classmethod
     def from_wire(cls, row: Any) -> AutoSellEquipment | None:
         """An ``ECS`` row ``[slot, rarity]``; None for one the dialog has no box for, which the client ignores."""
-        if not isinstance(row, list) or len(row) < 2:
+        if not is_array(row) or len(row) < 2:
             return None
         slot, rareness = js_int(row[0]), js_int(row[1])
         if slot == EquipmentSlot.HERO:
@@ -91,19 +92,20 @@ class AutoSellRules(BasePayload):
     @field_validator("equipment", mode="before")
     @classmethod
     def _equipment(cls, value: Any) -> Any:
-        if not isinstance(value, list):
-            return value if isinstance(value, tuple) else ()
-        return tuple(rule for row in value if (rule := AutoSellEquipment.from_wire(row)) is not None)
+        if not is_array(value):
+            return value if is_tuple(value) else ()
+        rules = (AutoSellEquipment.from_wire(row) for row in value)
+        return tuple(rule for rule in rules if rule is not None)
 
     @field_validator("gems", mode="before")
     @classmethod
     def _gems(cls, value: Any) -> Any:
         # parseASG sets each [level, colour] row as colour -> level (bundle line 120149)
-        if isinstance(value, dict):
+        if is_record(value):
             return value
-        if not isinstance(value, list):
+        if not is_array(value):
             return {}
-        rows = (row for row in value if isinstance(row, list) and len(row) >= 2)
+        rows = (row for row in value if is_array(row) and len(row) >= 2)
         return {color: js_int(row[0]) for row in rows if (color := js_parse_int(row[1])) is not None}
 
 

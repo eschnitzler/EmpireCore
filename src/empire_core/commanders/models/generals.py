@@ -18,6 +18,7 @@ from pydantic import Field, field_serializer, field_validator, model_validator
 from empire_core.gamedata import Collectable, EnumOrInt, RewardId
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, readable_list
 from empire_core.protocol.js import ClientInt, ClientNumber
+from empire_core.protocol.shapes import is_array, is_record
 
 if TYPE_CHECKING:
     from empire_core.gamedata import CurrencyId, General, GeneralsHubCharacter
@@ -159,7 +160,7 @@ class SpinGeneralsHubRequest(BaseRequest):
 
 
 def _reward_ids(value: Any) -> tuple[RewardId, ...]:
-    if not isinstance(value, list):
+    if not is_array(value):
         return ()
     return tuple(RewardId(entry) for entry in value if isinstance(entry, int) and not isinstance(entry, bool))
 
@@ -197,7 +198,7 @@ class GeneralsHubReward(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _rows_over_ids(cls, data: Any) -> Any:
-        if isinstance(data, dict) and data.get("RR"):
+        if is_record(data) and data.get("RR"):
             return {key: value for key, value in data.items() if key != "RW"}
         return data
 

@@ -22,6 +22,7 @@ from empire_core.gamedata import Collectable, EnumOrInt, PackageId, RelicBluepri
 from empire_core.gamedata.ids.events import Event
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, read_or_none, readable_list
 from empire_core.protocol.js import js_int, js_loose_equals, js_parse_int, js_parse_int_or_zero, js_truthy
+from empire_core.protocol.shapes import is_array, is_record
 
 from .equipment import Equipment, RelicGem
 from .inventory import InventorySpace
@@ -169,7 +170,7 @@ class EnchantRelicResponse(BaseResponse):
     @model_validator(mode="before")
     @classmethod
     def _row(cls, value: Any) -> Any:
-        if not isinstance(value, dict) or not isinstance(row := value.get("E"), list):
+        if not is_record(value) or not is_array(row := value.get("E")):
             return value
         return {**value, ("relic_gem" if len(row) <= _RELIC_GEM_ROW else "equipment"): row}
 
@@ -301,7 +302,7 @@ class NewRelicItemsResponse(BaseResponse):
     @field_validator("equipment_ids", "relic_gem_ids", mode="before")
     @classmethod
     def _ids(cls, value: Any) -> Any:
-        return tuple(js_int(entry) for entry in value) if isinstance(value, list) else ()
+        return tuple(js_int(entry) for entry in value) if is_array(value) else ()
 
 
 class _MerchantPurchase(BaseResponse):
@@ -367,9 +368,9 @@ class BoughtRelic(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _relic(cls, value: Any) -> Any:
-        relic = value[1] if isinstance(value, list) and len(value) > 1 else value
+        relic = value[1] if is_array(value) and len(value) > 1 else value
         # The client reads a GEM before an EQ
-        return {"GEM": relic["GEM"]} if isinstance(relic, dict) and js_truthy(relic.get("GEM")) else relic
+        return {"GEM": relic["GEM"]} if is_record(relic) and js_truthy(relic.get("GEM")) else relic
 
 
 class RelicBlueprintReward(BasePayload):
@@ -463,7 +464,7 @@ class BoughtRelicsResponse(_MerchantPurchase):
         return readable_list(
             BoughtRelic,
             value,
-            accept=lambda row: isinstance(row, list) and len(row) > 1 and isinstance(row[1], dict),
+            accept=lambda row: is_array(row) and len(row) > 1 and is_record(row[1]),
             warn=logger,
             what="relics",
         )
@@ -489,7 +490,7 @@ class BoughtGemsResponse(_MerchantPurchase):
     @field_validator("gem_ids", mode="before")
     @classmethod
     def _gems(cls, value: Any) -> Any:
-        return tuple(js_parse_int_or_zero(entry) for entry in value) if isinstance(value, list) else ()
+        return tuple(js_parse_int_or_zero(entry) for entry in value) if is_array(value) else ()
 
     @field_validator("inventory_space", mode="before")
     @classmethod
