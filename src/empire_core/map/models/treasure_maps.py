@@ -27,6 +27,7 @@ from empire_core.protocol.base import (
     readable_list,
 )
 from empire_core.protocol.js import ClientInt, ClientIntOf, ClientNumber, js_int, js_loose_equals, js_truthy
+from empire_core.protocol.shapes import is_record
 
 if TYPE_CHECKING:
     from empire_core.gamedata import TreasureMapId
@@ -195,7 +196,7 @@ class TreasureMap(TimedPayload):
     @field_validator("nodes", mode="before")
     @classmethod
     def _nodes(cls, value: Any) -> Any:
-        return tuple(readable_list(TreasureMapNode, value, accept=lambda entry: isinstance(entry, dict)))
+        return tuple(readable_list(TreasureMapNode, value, accept=is_record))
 
     @field_validator("progress", mode="before")
     @classmethod
@@ -210,7 +211,7 @@ class TreasureMap(TimedPayload):
     @field_validator("storage", mode="before")
     @classmethod
     def _storage(cls, value: Any) -> Any:
-        return value if js_truthy(value) and isinstance(value, dict | TreasureMapStorage) else {}
+        return value if js_truthy(value) and (is_record(value) or isinstance(value, TreasureMapStorage)) else {}
 
     def node(self, node_id: TreasureMapNodeId) -> TreasureMapNode | None:
         """One node, None when the server sent none for it."""
@@ -281,7 +282,7 @@ class TreasureMapsResponse(BaseResponse):
     def _maps(cls, value: Any) -> Any:
         if not js_truthy(value):
             return ()
-        return tuple(readable_list(TreasureMap, value, accept=lambda entry: isinstance(entry, dict)))
+        return tuple(readable_list(TreasureMap, value, accept=is_record))
 
 
 TreasureMapsBlock = OptionalBlock[TreasureMapsResponse]
