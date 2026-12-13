@@ -2,7 +2,8 @@ name: CI
 
 on:
   pull_request:
-    branches: [master]
+    # Also test the combined release candidate before the final merge.
+    branches: [master, 'v*/release-candidate']
   push:
     branches: [master]
 
@@ -75,6 +76,20 @@ jobs:
 
       - name: Install dependencies
         run: uv sync --extra dev --locked
+
+      - name: Check the minimum Pydantic version against the installed package
+        if: matrix.python-version == '3.12'
+        run: |
+          uv venv /tmp/minimum
+          uv pip install --python /tmp/minimum/bin/python . "pydantic==2.11.0"
+          /tmp/minimum/bin/python - <<'PY'
+          import importlib.resources
+          import empire_core
+
+          assert importlib.resources.files(empire_core).joinpath("py.typed").is_file()
+          for name in empire_core.__all__:
+              getattr(empire_core, name)
+          PY
 
       - name: Run tests
         if: matrix.python-version != '3.13'

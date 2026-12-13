@@ -28,7 +28,7 @@ authors = [
     { name = "E Joseph", email = "east1499@gmail.com" }
 ]
 dependencies = [
-    "pydantic>=2.5",
+    "pydantic>=2.11",
     "python-dotenv>=1.0",
     "requests>=2.31",
     "typing-extensions>=4.6",

@@ -5,7 +5,8 @@ name: Docs
 
 on:
   pull_request:
-    branches: [master]
+    # Also test the combined release candidate before the final merge.
+    branches: [master, 'v*/release-candidate']
   push:
     branches: [master]
   workflow_dispatch:
