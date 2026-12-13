@@ -13,7 +13,7 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from empire_core.gamedata import WodAmounts
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, readable_list
-from empire_core.protocol.js import js_int, js_number, js_number_or_none, js_truthy
+from empire_core.protocol.js import ClientInt, js_number, js_number_or_none, js_truthy
 
 from .castles import _kingdom_entries
 
@@ -40,22 +40,6 @@ class GetDetailedCastleRequest(BaseRequest):
     command = "dcl"
 
     cd: int = Field(validation_alias="CD", default=1, description="The client's CD flag, 1 by default")
-
-
-# Server keys of ClientConstCollectable.GROUP_LIST_RESOURCES, by field name.
-_RESOURCE_KEYS = {
-    "wood": "W",
-    "stone": "S",
-    "food": "F",
-    "coal": "C",
-    "oil": "O",
-    "glass": "G",
-    "iron": "I",
-    "aquamarine": "A",
-    "honey": "HONEY",
-    "mead": "MEAD",
-    "beef": "BEEF",
-}
 
 
 class _ProductionAreaSection(BasePayload):
@@ -156,31 +140,13 @@ class SafeAmount(_ProductionAreaSection):
 
 _PRODUCTION_AREA_SECTIONS = ("production", "storage_capacity", "production_bonus_percent", "safe_amount")
 
-_INT_AREA_KEYS = (
-    "population",
-    "neutral_deco_points",
-    "sickness",
-    "riot",
-    "guards",
-    "build_speed_percent",
-    "unit_capacity",
-    "auxiliary_capacity",
-    "morale",
-    "food_consumption_reduction_percent",
-    "mead_consumption_reduction_percent",
-    "beef_consumption_reduction_percent",
-)
-
 
 class CastleProductionArea(BasePayload):
     """
     A castle's production area, the ``gpa`` block.
 
-    The per-resource sections are aliased key by key and validated from the
-    same block, so each wire key appears once in this module. The whole-number
-    fields are read through ``int()``, as the client reads them; the other
-    numbers read anything that is not a number as 0, as the client's
-    arithmetic does (``MP`` is 0 unless it is truthy).
+    Each resource section reads the same block. Non-numeric values default
+    to zero. The client also treats a falsy ``MP`` as zero.
 
     Client: ``AreaDataUpdater.parseGPA`` (bundle line 131506),
     ``AreaDataCommonInfo.parseGPA`` (bundle line 130993),
@@ -189,22 +155,24 @@ class CastleProductionArea(BasePayload):
     ``DetailedCastleVO.parseGpaData`` (bundle line 140979)
     """
 
-    population: int = Field(validation_alias="P", default=0, description="Population")
-    neutral_deco_points: int = Field(validation_alias="NDP", default=0, description="Decoration points")
-    sickness: int = Field(validation_alias="S", default=0, description="Sickness")
-    riot: int = Field(validation_alias="R", default=0, description="Riot")
-    guards: int = Field(validation_alias="GRD", default=0, description="Guards, before research boosts")
-    build_speed_percent: int = Field(validation_alias="BDB", default=100, description="Construction speed in percent")
+    population: ClientInt = Field(validation_alias="P", default=0, description="Population")
+    neutral_deco_points: ClientInt = Field(validation_alias="NDP", default=0, description="Decoration points")
+    sickness: ClientInt = Field(validation_alias="S", default=0, description="Sickness")
+    riot: ClientInt = Field(validation_alias="R", default=0, description="Riot")
+    guards: ClientInt = Field(validation_alias="GRD", default=0, description="Guards, before research boosts")
+    build_speed_percent: ClientInt = Field(
+        validation_alias="BDB", default=100, description="Construction speed in percent"
+    )
     metropolis_food_bonus: float = Field(
         validation_alias="MP", default=0.0, description="A metropolis's food production bonus"
     )
-    unit_capacity: int = Field(validation_alias="US", default=0, description="How many units the castle holds")
-    auxiliary_capacity: int = Field(
+    unit_capacity: ClientInt = Field(validation_alias="US", default=0, description="How many units the castle holds")
+    auxiliary_capacity: ClientInt = Field(
         validation_alias="AUS",
         default=0,
         description="How many auxiliaries the castle holds",
     )
-    morale: int = Field(validation_alias="M", default=0, description="Morale")
+    morale: ClientInt = Field(validation_alias="M", default=0, description="Morale")
     faction_buff: float = Field(
         validation_alias="RFPPA",
         default=0.0,
@@ -215,7 +183,7 @@ class CastleProductionArea(BasePayload):
         default=0.0,
         description="Food consumption per hour, times 10",
     )
-    food_consumption_reduction_percent: int = Field(
+    food_consumption_reduction_percent: ClientInt = Field(
         validation_alias="FCR",
         default=100,
         description="Food consumption in percent of the base",
@@ -225,7 +193,7 @@ class CastleProductionArea(BasePayload):
         default=0.0,
         description="Mead consumption per hour, times 10",
     )
-    mead_consumption_reduction_percent: int = Field(
+    mead_consumption_reduction_percent: ClientInt = Field(
         validation_alias="MEADCR",
         default=100,
         description="Mead consumption in percent of the base",
@@ -235,7 +203,7 @@ class CastleProductionArea(BasePayload):
         default=0.0,
         description="Beef consumption per hour, times 10",
     )
-    beef_consumption_reduction_percent: int = Field(
+    beef_consumption_reduction_percent: ClientInt = Field(
         validation_alias="BEEFCR",
         default=100,
         description="Beef consumption in percent of the base",
@@ -252,8 +220,6 @@ class CastleProductionArea(BasePayload):
         default_factory=ProductionBonus, description="Production bonus in percent, 100 for none"
     )
     safe_amount: SafeAmount = Field(default_factory=SafeAmount, description="The block's SAFE_<key> amounts")
-
-    _whole_numbers = field_validator(*_INT_AREA_KEYS, mode="before")(js_int)
 
     @field_validator(
         "faction_buff",
@@ -310,20 +276,20 @@ class DetailedCastleInfo(BasePayload):
     ``DetailedCastleVO.parseData`` (bundle line 140973)
     """
 
-    castle_id: int = Field(validation_alias="AID", description="The castle's object id")
-    kingdom_id: int = Field(validation_alias="KID", default=0, description="The castle's kingdom")
-    wood: int = Field(validation_alias="W", default=0, description="Wood in stock")
-    stone: int = Field(validation_alias="S", default=0, description="Stone in stock")
-    food: int = Field(validation_alias="F", default=0, description="Food in stock")
-    coal: int = Field(validation_alias="C", default=0, description="Coal in stock")
-    oil: int = Field(validation_alias="O", default=0, description="Oil in stock")
-    glass: int = Field(validation_alias="G", default=0, description="Glass in stock")
-    iron: int = Field(validation_alias="I", default=0, description="Iron in stock")
-    aquamarine: int = Field(validation_alias="A", default=0, description="Aquamarine in stock")
-    honey: int = Field(validation_alias="HONEY", default=0, description="Honey in stock")
-    mead: int = Field(validation_alias="MEAD", default=0, description="Mead in stock")
-    beef: int = Field(validation_alias="BEEF", default=0, description="Beef in stock")
-    defense_value: int = Field(validation_alias="D", default=0, description="Defense value")
+    castle_id: ClientInt = Field(validation_alias="AID", description="The castle's object id")
+    kingdom_id: ClientInt = Field(validation_alias="KID", default=0, description="The castle's kingdom")
+    wood: ClientInt = Field(validation_alias="W", default=0, description="Wood in stock")
+    stone: ClientInt = Field(validation_alias="S", default=0, description="Stone in stock")
+    food: ClientInt = Field(validation_alias="F", default=0, description="Food in stock")
+    coal: ClientInt = Field(validation_alias="C", default=0, description="Coal in stock")
+    oil: ClientInt = Field(validation_alias="O", default=0, description="Oil in stock")
+    glass: ClientInt = Field(validation_alias="G", default=0, description="Glass in stock")
+    iron: ClientInt = Field(validation_alias="I", default=0, description="Iron in stock")
+    aquamarine: ClientInt = Field(validation_alias="A", default=0, description="Aquamarine in stock")
+    honey: ClientInt = Field(validation_alias="HONEY", default=0, description="Honey in stock")
+    mead: ClientInt = Field(validation_alias="MEAD", default=0, description="Mead in stock")
+    beef: ClientInt = Field(validation_alias="BEEF", default=0, description="Beef in stock")
+    defense_value: ClientInt = Field(validation_alias="D", default=0, description="Defense value")
     has_barracks: bool = Field(validation_alias="B", default=False, description="Whether the castle has barracks")
     has_siege_workshop: bool = Field(
         validation_alias="WS", default=False, description="Whether it has a siege workshop"
@@ -332,7 +298,7 @@ class DetailedCastleInfo(BasePayload):
         validation_alias="DW", default=False, description="Whether it has a defense workshop"
     )
     has_hospital: bool = Field(validation_alias="H", default=False, description="Whether it has a hospital")
-    market_carriages: int = Field(validation_alias="MC", default=0, description="The castle's market carriages")
+    market_carriages: ClientInt = Field(validation_alias="MC", default=0, description="The castle's market carriages")
     open_gate_seconds: int = Field(validation_alias="OGT", default=0, description="Seconds the gate stays open")
     abandon_outpost_seconds: int = Field(
         validation_alias="AOT",
@@ -364,10 +330,6 @@ class DetailedCastleInfo(BasePayload):
         default=None,
         description="The castle's production area; None when the entry has none",
     )
-
-    _whole_numbers = field_validator(
-        "castle_id", "kingdom_id", "defense_value", "market_carriages", *_RESOURCE_KEYS, mode="before"
-    )(js_int)
 
     @field_validator("production_area", mode="before")
     @classmethod
