@@ -399,10 +399,10 @@ class RelicBlueprintReward(BasePayload):
             if len(ratings) < 2:
                 raise ValueError("incomplete relic rating range")
             value = [parts[0], *ratings[:2], parts[2].split(",") if len(parts) > 2 else []]
-        if not isinstance(value, list) or len(value) < 3:
+        if not is_array(value) or len(value) < 3:
             return value
         blueprint = js_parse_int(value[0])
-        effects = value[3] if len(value) > 3 and isinstance(value[3], list) else []
+        effects: list[object] = value[3] if len(value) > 3 and is_array(value[3]) else []
         return {
             "blueprint_id": blueprint,
             "minimum_rating": js_parse_int(value[1]),
@@ -435,7 +435,7 @@ def read_equipment_reward(reward: Collectable) -> Equipment | RelicGem | RelicBl
         # A custom private offer omits the instance id and packs the bonuses into one string.
         if not isinstance(value[4], str):
             return None
-        bonuses = []
+        bonuses: list[list[int | None]] = []
         for pair in value[4].split(","):
             effect, _, amount = pair.partition("&")
             if (effect_id := js_parse_int(effect)) is not None:
