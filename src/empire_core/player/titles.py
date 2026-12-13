@@ -82,8 +82,8 @@ def storm_islands_title_chain(storm_islands_title_id: int, *, game_data: GameDat
     """
     game_data = game_data if game_data is not None else GameData.require()
     chain: list[Title | int] = []
-    title_id: Title | int | None = storm_islands_title_id
-    while title_id is not None and title_id in game_data.titles and title_id not in chain:
+    title_id: Title | int = storm_islands_title_id
+    while title_id in game_data.titles and title_id not in chain:
         chain.insert(0, title_id)
         title_id = game_data.titles[title_id].previous_title_id
     return chain

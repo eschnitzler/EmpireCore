@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from pydantic import ConfigDict, Field, field_serializer, field_validator, model_validator
+from pydantic import ConfigDict, Field, TypeAdapter, field_serializer, field_validator, model_validator
 
 from empire_core.enums import MysteryBoxKey
 from empire_core.gamedata import Collectable, EnumOrInt, EnumOrStr, GameData, RewardId
@@ -25,13 +25,13 @@ from empire_core.protocol.base import (
     readable_list,
 )
 from empire_core.protocol.js import ClientNumber, js_int, js_truthy
+from empire_core.protocol.shapes import is_array, is_record
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Currency, LootBox, LootBoxDraw, LootBoxType
 
 
-def _is_object(entry: Any) -> bool:
-    return isinstance(entry, dict)
+_KEY_AMOUNT: TypeAdapter[int | float] = TypeAdapter(int | float)
 
 
 class LootBoxAmount(BasePayload):
@@ -128,12 +128,12 @@ class LootBoxesResponse(BaseResponse):
     @field_validator("loot_boxes", mode="before")
     @classmethod
     def _amounts(cls, value: Any) -> Any:
-        return tuple(readable_list(LootBoxAmount, value, accept=_is_object))
+        return tuple(readable_list(LootBoxAmount, value, accept=is_record))
 
     @field_validator("key_progress", mode="before")
     @classmethod
     def _keys(cls, value: Any) -> Any:
-        return tuple(readable_list(LootBoxKeys, value, accept=_is_object))
+        return tuple(readable_list(LootBoxKeys, value, accept=is_record))
 
     def amount(self, loot_box_id: LootBox | int) -> int | float:
         """How many of a loot box you hold."""
@@ -174,7 +174,7 @@ class OpenLootBoxRequest(BaseRequest):
 
 
 def _reward_rows(value: Any) -> bool:
-    return isinstance(value, list) and bool(value) and all(isinstance(row, list) for row in value)
+    return is_array(value) and bool(value) and all(is_array(row) for row in value)
 
 
 class OpenLootBoxResponse(BaseResponse):
@@ -216,13 +216,13 @@ class OpenLootBoxResponse(BaseResponse):
     @model_validator(mode="before")
     @classmethod
     def _read_rewards(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
+        if not is_record(data):
             return data
         rows = data.get("LTRR") if js_truthy(data.get("LTRR")) else data.get("LTR")
         listed = data.get("LTR")
         ids = (
             [RewardId(entry) for entry in listed if isinstance(entry, int) and not isinstance(entry, bool)]
-            if isinstance(listed, list) and not _reward_rows(listed)
+            if is_array(listed) and not _reward_rows(listed)
             else []
         )
         return {**data, "rewards": Collectable.from_rows(rows) if _reward_rows(rows) else (), "reward_ids": ids}
@@ -230,12 +230,12 @@ class OpenLootBoxResponse(BaseResponse):
     @field_validator("keys_won", mode="before")
     @classmethod
     def _keys(cls, value: Any) -> Any:
-        if not isinstance(value, list):
+        if not is_array(value):
             return ()
         return tuple(
-            Collectable.of_currency(entry["ID"], entry.get("AMT", 0))
+            Collectable.of_currency(currency_id, _KEY_AMOUNT.validate_python(entry.get("AMT", 0)))
             for entry in value
-            if isinstance(entry, dict) and isinstance(entry.get("ID"), int)
+            if is_record(entry) and isinstance(currency_id := entry.get("ID"), int)
         )
 
 
@@ -282,12 +282,12 @@ class SpecialCurrenciesResponse(BaseResponse):
     @model_validator(mode="before")
     @classmethod
     def _pairs(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         from empire_core.gamedata import Currency
 
         amounts: dict[Any, int] = {}
         for entry in data:
-            if isinstance(entry, list) and entry:
+            if is_array(entry) and entry:
                 amounts[known(Currency, str(entry[0]))] = js_int(entry[1] if len(entry) > 1 else None)
         return {"amounts": amounts}

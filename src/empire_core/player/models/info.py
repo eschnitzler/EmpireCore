@@ -18,6 +18,7 @@ from empire_core.enums import Kingdom, MapItemType
 from empire_core.map.models.areas import MapArea, MapObject
 from empire_core.protocol.base import BasePayload, BaseRequest, BaseResponse, object_or_none
 from empire_core.protocol.js import js_int
+from empire_core.protocol.shapes import is_array, is_record
 from empire_core.protocol.text import encode_json_text
 
 from .profile import PlayerProfileBase
@@ -102,8 +103,8 @@ class GetPlayerInfoRequest(BaseRequest):
         ``O.OID``; ``CastleSendGoodsDialog.handleCastlesList`` (line 27122) keeps only the reply
         about the player it asked for.
         """
-        owner = payload.get("O") if isinstance(payload, dict) else None
-        return isinstance(owner, dict) and js_int(owner.get("OID")) == self.player_id
+        owner = payload.get("O") if is_record(payload) else None
+        return is_record(owner) and js_int(owner.get("OID")) == self.player_id
 
 
 class GetPlayerInfoResponse(BaseResponse):
@@ -141,22 +142,22 @@ class GetPlayerInfoResponse(BaseResponse):
         row of ``gkl``, ``gml`` and ``gll``, sent wrapped in one list, into
         the first kingdom of ``gcl`` before parsing it.
         """
-        if not isinstance(data, dict):
+        if not is_record(data):
             return data
         rows = [
             {"AI": entry[0]}
             for key in ("gkl", "gml", "gll")
-            if isinstance(data.get(key), dict) and isinstance(data[key].get("AI"), list)
-            for entry in data[key]["AI"]
-            if isinstance(entry, list) and entry
+            if is_record(section := data.get(key)) and is_array(areas := section.get("AI"))
+            for entry in areas
+            if is_array(entry) and entry
         ]
         gcl = data.get("gcl")
-        if not rows or not isinstance(gcl, dict) or not isinstance(gcl.get("C"), list) or not gcl["C"]:
+        if not rows or not is_record(gcl) or not is_array(castles := gcl.get("C")) or not castles:
             return data
-        first = gcl["C"][0]
-        if not isinstance(first, dict) or not isinstance(first.get("AI"), list):
+        first = castles[0]
+        if not is_record(first) or not is_array(existing := first.get("AI")):
             return data
-        kingdoms = [{**first, "AI": [*first["AI"], *rows]}, *gcl["C"][1:]]
+        kingdoms = [{**first, "AI": [*existing, *rows]}, *castles[1:]]
         return {**data, "gcl": {**gcl, "C": kingdoms}}
 
     @field_validator("castle_list", mode="before")
@@ -210,7 +211,7 @@ class GetPlayerInfoResponse(BaseResponse):
         Returns:
             List of LocationCapture objects for locations with active captures.
         """
-        captures = []
+        captures: list[LocationCapture] = []
         for castle in self.get_castles():
             if castle.is_occupied:
                 captures.append(

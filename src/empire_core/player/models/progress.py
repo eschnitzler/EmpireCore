@@ -52,6 +52,7 @@ from empire_core.protocol.js import (
     js_parse_int,
     js_truthy,
 )
+from empire_core.protocol.shapes import is_array, is_record
 
 if TYPE_CHECKING:
     from empire_core.gamedata import Achievement, Feast, Title
@@ -61,7 +62,7 @@ PERMANENT_BOOSTER_DURATION = 2147483647
 
 
 def _numbers(value: Any) -> tuple[int | float, ...]:
-    if not isinstance(value, list):
+    if not is_array(value):
         return ()
     return tuple(entry for entry in value if isinstance(entry, (int, float)) and not isinstance(entry, bool))
 
@@ -208,7 +209,7 @@ class BoosterInfoResponse(TimedResponse):
     @field_validator("boosters", mode="before")
     @classmethod
     def _boosters(cls, value: Any) -> Any:
-        return tuple(readable_list(Booster, value, accept=lambda entry: isinstance(entry, dict)))
+        return tuple(readable_list(Booster, value, accept=lambda entry: is_record(entry)))
 
     @field_validator("feast", mode="before")
     @classmethod
@@ -361,7 +362,7 @@ class TopTitleRanking(TimedPayload):
     @field_validator("thresholds", mode="before")
     @classmethod
     def _thresholds(cls, value: Any) -> Any:
-        return tuple(js_int(entry) for entry in value) if isinstance(value, list) else ()
+        return tuple(js_int(entry) for entry in value) if is_array(value) else ()
 
     @field_validator("top_player_id", mode="before")
     @classmethod
@@ -467,7 +468,7 @@ class TitleRanksResponse(TimedResponse):
     @field_validator("glory", "gallantry", "storm_islands_title", mode="before")
     @classmethod
     def _block(cls, value: Any) -> Any:
-        return value if isinstance(value, (dict, BasePayload)) else {}
+        return value if (is_record(value) or isinstance(value, BasePayload)) else {}
 
     @field_validator("alliance_city_title", mode="before")
     @classmethod
@@ -636,7 +637,7 @@ class AchievementsResponse(TimedResponse):
     @field_validator("progress", mode="before")
     @classmethod
     def _progress(cls, value: Any) -> Any:
-        return tuple(readable_list(AchievementProgress, value, accept=lambda entry: isinstance(entry, dict)))
+        return tuple(readable_list(AchievementProgress, value, accept=lambda entry: is_record(entry)))
 
 
 class GetAchievementsRequest(BaseRequest):
