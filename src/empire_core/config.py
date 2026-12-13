@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from typing import Any, ClassVar
 
 import requests
-from pydantic import ConfigDict, Field, SecretStr, model_validator
+from pydantic import ConfigDict, Field, SecretStr, ValidationInfo, field_validator
 
 from empire_core.exceptions import LoginError, NetworkError
 from empire_core.protocol.base import EmpireModel
@@ -404,6 +404,7 @@ class EmpireConfig(EmpireModel):
     )
     relogin_max_delay: float = Field(
         default=300.0,
+        validate_default=True,
         gt=0,
         description="The longest wait between two login attempts in seconds; each failure doubles it. "
         "At least relogin_first_delay: raise this one first when raising both on an existing config",
@@ -413,14 +414,16 @@ class EmpireConfig(EmpireModel):
     username: str | None = None
     password: SecretStr | None = Field(default=None, description="The password; prints masked")
 
-    @model_validator(mode="after")
-    def relogin_delays_in_order(self) -> "EmpireConfig":
-        """Refuse a first re-login delay longer than the cap on the delays."""
-        if self.relogin_first_delay > self.relogin_max_delay:
-            raise ValueError(
-                f"relogin_first_delay ({self.relogin_first_delay}) is over relogin_max_delay ({self.relogin_max_delay})"
-            )
-        return self
+    @field_validator("relogin_first_delay", "relogin_max_delay")
+    @classmethod
+    def relogin_delays_in_order(cls, value: float, info: ValidationInfo) -> float:
+        # The cap is validated last at construction, even when defaulted. On assignment,
+        # check the proposed value against its sibling before pydantic stores it.
+        first = value if info.field_name == "relogin_first_delay" else info.data.get("relogin_first_delay")
+        cap = value if info.field_name == "relogin_max_delay" else info.data.get("relogin_max_delay")
+        if first is not None and cap is not None and first > cap:
+            raise ValueError(f"relogin_first_delay ({first}) is over relogin_max_delay ({cap})")
+        return value
 
     @classmethod
     def for_instance(cls, instance: NetworkInstance, **fields: Any) -> "EmpireConfig":

@@ -314,9 +314,8 @@ class TestTiming:
         assert waits == [30.0, 45.0, 45.0]
 
     def test_a_first_delay_left_above_the_cap_waits_the_cap(self, client, monkeypatch, waits):
-        client.config = EmpireConfig(relogin_first_delay=30.0, relogin_max_delay=45.0)
-        with pytest.raises(ValidationError):
-            client.config.relogin_first_delay = 600
+        # model_copy(update=...) bypasses validation. The retry loop still enforces the cap.
+        client.config = EmpireConfig(relogin_max_delay=45.0).model_copy(update={"relogin_first_delay": 600.0})
         serve(client, monkeypatch, NetworkError("down"), [])
         logged_in(client)
 
@@ -394,12 +393,24 @@ class TestTiming:
             {"relogin_first_delay": 0},
             {"relogin_first_delay": -1},
             {"relogin_max_delay": 0},
+            {"relogin_first_delay": 600},
+            {"relogin_max_delay": 1},
             {"relogin_first_delay": 600, "relogin_max_delay": 300},
         ],
     )
     def test_the_config_refuses_delays_out_of_order_or_not_above_zero(self, delays):
         with pytest.raises(ValidationError):
             EmpireConfig(**delays)
+
+    @pytest.mark.parametrize(("field", "value"), [("relogin_first_delay", 600), ("relogin_max_delay", 1)])
+    def test_a_rejected_delay_does_not_change_the_config(self, field, value):
+        config = EmpireConfig()
+        with pytest.raises(ValidationError):
+            setattr(config, field, value)
+        assert (config.relogin_first_delay, config.relogin_max_delay) == (5, 300)
+        assert field not in config.model_fields_set
+        config.request_timeout = 8
+        assert config.request_timeout == 8
 
     def test_the_config_checks_the_delays_on_assignment_too(self):
         config = EmpireConfig()
