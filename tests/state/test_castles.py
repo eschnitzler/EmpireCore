@@ -1,6 +1,7 @@
 """GameState castle tracking: the castle list (gcl) and castle details (dcl)."""
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
@@ -22,6 +23,29 @@ class TestCastleUpdatesAreAtomic:
 
         assert reader_view == {7: 100}, "receive thread mutated a dict a reader already holds"
         assert state.get_castles()[0].units == {8: 5}
+
+    @pytest.mark.parametrize("command", ["dcl", "gbd"])
+    @pytest.mark.parametrize("fields", [{"AC": []}, {}, {"AC": "junk"}])
+    def test_detail_row_without_units_replaces_the_garrison(self, state, command, fields):
+        state.castles[42] = Castle(id=42)
+        state.update_from_packet("dcl", {"C": [{"KID": 0, "AI": [{"AID": 42, "W": 10, "AC": [[8, 5]]}]}]})
+        castle = state.castles[42]
+        previous = castle.__dict__
+
+        details: dict[str, object] = {"C": [{"KID": 0, "AI": [{"AID": 42, "W": 20, **fields}]}]}
+        with ThreadPoolExecutor(1) as writer:
+            writer.submit(state.update_from_packet, command, details if command == "dcl" else {"dcl": details}).result()
+
+        assert castle.units == castle.details.units == {}
+        assert castle.resources.wood == 20
+        assert previous["units"] == previous["details"].units == {8: 5}
+        assert previous["resources"].wood == 10
+
+    def test_an_unlisted_castle_keeps_its_garrison(self, state):
+        state.castles[42] = Castle(id=42, units={8: 5})
+        state.update_from_packet("dcl", {"C": [{"KID": 0, "AI": [{"AID": 43, "AC": []}]}]})
+
+        assert state.castles[42].units == {8: 5}
 
     def test_dcl_replaces_resources_instead_of_writing_field_by_field(self, state):
         state.castles[42] = Castle(id=42)
@@ -150,10 +174,12 @@ class TestCastleDetails:
         assert castle.details is None
         assert (castle.population, castle.market_carriages, castle.has_hospital) == (0, 0, False)
 
-    def test_malformed_entry_keeps_the_old_details(self, state):
+    def test_malformed_entry_keeps_the_old_details(self, state, caplog):
         castle = self._castle(state, self.ENTRY)
-        state.update_from_packet("dcl", {"C": [{"KID": 0, "AI": [{**self.ENTRY, "AC": "junk"}]}]})
+        state.update_from_packet("dcl", {"C": [{"KID": 0, "AI": [{"AID": 1, "AC": {"656": "junk"}}]}]})
+        assert "unreadable dcl castles" in caplog.text
         assert castle.resources.wood == 7000 and castle.market_carriages == 5
+        assert castle.units == {656: 1, 650: 213}
 
     def test_the_login_data_brings_the_details(self, state):
         # GBDCommand.exec hands n.dcl to CastleUserCastleListDetailed.parseData
@@ -162,6 +188,7 @@ class TestCastleDetails:
 
         castle = state.get_castles()[0]
         assert castle.resources.wood == 7000 and castle.market_carriages == 5
+        assert castle.units == {656: 1, 650: 213}
         assert state.get_castle_last_updated(1) is not None
 
     @pytest.mark.parametrize("section", [[{"KID": 0}], "details", 7])

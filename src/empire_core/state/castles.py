@@ -244,14 +244,15 @@ class CastleState(StateBase):
         get_castles() hands out live Castle objects, so editing them in place would let readers see a
         half-updated castle. Only a castle in the castle list, in the kingdom it is listed under, is updated.
 
-        Client: ``CastleUserCastleListDetailed.parseData`` (split.js line 700798)
+        Client: ``CastleUserCastleListDetailed.parseData`` (split.js line 700798) builds a fresh
+        ``DetailedCastleVO`` per row. Its ``parseData`` starts with an empty inventory even when AC is absent.
         """
         for info in details.castles:
             castle = self.castles.get(info.castle_id)
             if castle is None or castle.kingdom_id != enum_or_none(Kingdom, info.kingdom_id):
                 continue
             area = info.production_area
-            castle.resources = Resources(
+            resources = Resources(
                 wood=info.wood,
                 stone=info.stone,
                 food=info.food,
@@ -267,9 +268,8 @@ class CastleState(StateBase):
                 production=area.production if area else ResourceProduction(),
                 safe=area.safe_amount if area else SafeAmount(),
             )
-            if info.units:
-                castle.units = info.units
-            castle.details = info
+            merged = {**castle.__dict__, "resources": resources, "units": info.units, "details": info}
+            self._swap_model_fields(castle, merged, {"resources", "units", "details"})
             self._castle_details_at[castle.id] = time.time()
 
     def _parse_castle_resources(self, login: LoginDataResponse) -> bool:
