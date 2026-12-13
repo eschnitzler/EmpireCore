@@ -49,7 +49,6 @@ from typing import Any
 
 from empire_core.enums import BerimondLane, BerimondSpecialCampType, Kingdom, WearerType
 from empire_core.gamedata import AchievementCondition, CurrencyDef, GameData, QuestCondition, ResearchDef
-from empire_core.gamedata.tables import row_id
 from empire_core.texts import fetch_texts
 
 SCRIPT = "scripts/generate_gamedata_ids.py"
@@ -589,8 +588,7 @@ def main_quest_rows(data: GameData, texts: Texts | None) -> list[Row]:
     (``CastleQuestBookMainQuestListVO.parseListsFromParamObject``, bundle line 52419).
     """
     rows = []
-    for entry in data.raw("mainquests"):
-        quest_id = row_id(entry.get("mainQuestID"))
+    for quest_id in data.main_quests:
         rows.append(
             Row(named(texts, MAIN_QUEST_TITLE(value=quest_id)) or f"MAIN_QUEST_{quest_id}", quest_id, id_text(quest_id))
         )

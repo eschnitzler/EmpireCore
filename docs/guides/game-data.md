@@ -147,8 +147,13 @@ box's draws and chances for a `MysteryBoxKey`, `loot_box_key_chances(loot_box_id
 `disassembling_tombolas` (`disassembling_tombola(tombola_id)`). `collector_event_rewards`, `point_event_quests` and
 `grand_nobility_prize_quests` are lists in the items' order, as the client keys none of them by id.
 
-`raw("bossdungeons")` returns a table that is not modeled yet, exactly as the
-items file has it.
+Use `boss_dungeons[Kingdom.ICE]` for a kingdom's boss loot and timers,
+and `main_quests[MainQuest.THE_DRAGON]` for a chapter's quest ids.
+The `scaling_unit_pairings` and `scaling_tool_pairings` tables map a player's
+unit or tool to its counterpart for a range of event difficulties.
+The client leaves all four tables to the server, so the typed rows describe
+the items file without predicting server behavior. For these tables,
+`raw("bossdungeons")` and the other names in `RAW_TABLES` preserve the original JSON.
 
 For a whole equipment reward or a relic, pass the collectable to
 `empire_core.commanders.read_equipment_reward`. It returns an `Equipment`,

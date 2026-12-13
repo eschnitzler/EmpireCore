@@ -466,6 +466,14 @@ from .tables_seasons import (
     StormIslandsRewardSetId,
     StormIsleDef,
 )
+from .tables_server import (
+    BossDungeonDef,
+    MainQuestDef,
+    ScalingToolPairId,
+    ScalingToolPairingDef,
+    ScalingUnitPairId,
+    ScalingUnitPairingDef,
+)
 from .troops import count_troops, get_troop_ids, troop_data_available
 
 __all__ = [
@@ -775,6 +783,12 @@ __all__ = [
     "PartPayPriceDef",
     "PartPayPriceId",
     "ScalingCampId",
+    "BossDungeonDef",
+    "MainQuestDef",
+    "ScalingToolPairId",
+    "ScalingToolPairingDef",
+    "ScalingUnitPairId",
+    "ScalingUnitPairingDef",
     "TrainingProgramDef",
     "TrainingProgramId",
     "TreasureMapDef",
