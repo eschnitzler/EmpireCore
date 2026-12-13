@@ -137,8 +137,11 @@ class PlayerState(StateBase):
             updated |= {"coins", "rubies"}
 
         if vip := login.vip:
-            # parse_VIP (bundle line 47542) reads a missing key as 0; here it keeps its value,
-            # so a vip without UPG never frees premium commanders already used
+            # Player preserves omitted fields. Price a send from the actual block instead:
+            # CastleVIPData.parse_VIP treats a missing VRS as zero, ending VIP time.
+            self._commander_vip = vip
+            if "used_premium_commanders" in vip.model_fields_set:
+                self._own_premium_sends = 0
             merged["vip_points"] = _sent(vip, "vip_points", merged["vip_points"])
             merged["vip_level"] = _sent(vip, "vip_level", merged["vip_level"])
             merged["vip_time_left"] = _sent(vip, "vip_seconds_left", merged["vip_time_left"])
@@ -266,6 +269,21 @@ class PlayerState(StateBase):
         """Your hero, from the last ``hdc``; None until one arrived or while you have yet to pick one."""
         with self._lock:
             return self.hero.hero if self.hero is not None else None
+
+    def _premium_commander_usage(self) -> tuple[int, int, float] | None:
+        """VIP points, uses including local sends, and expiry from one snapshot. None before the first vip."""
+        with self._lock:
+            vip = self._commander_vip
+            if vip is None:
+                return None
+            required = {"vip_points", "vip_seconds_left", "used_premium_commanders"}
+            expires = self._packet_times["vip"] + vip.vip_seconds_left if required <= vip.model_fields_set else 0.0
+            return vip.vip_points, vip.used_premium_commanders + self._own_premium_sends, expires
+
+    def _record_premium_send(self) -> None:
+        """Count a successful send until the next server usage count."""
+        with self._lock:
+            self._own_premium_sends += 1
 
     def get_local_player(self) -> Player:
         """Get a snapshot of the local player, which the login data brings.

@@ -82,13 +82,14 @@ if client.commanders.premium_commander_is_free():
     )
 ```
 
-The count comes from state: your VIP points, VIP time and the premium
-commanders used today arrive in the login data's `vip` and in every `vip` the
-server pushes. `free_premium_commanders` needs the game data only while VIP
-time runs. The server sends no `vip` with a send's reply, so the library
-counts its own accepted premium sends (without a premium account) as used
-until the next `vip` arrives; that is the library's choice, not something the
-game client does.
+The count uses the latest `vip` block. If it lacks VIP points, time or the
+number of commanders used today, the library assumes zero free uses until
+a complete block arrives. You can refresh it with `client.player.get_vip_status()`.
+The player snapshot still retains fields omitted by a partial update.
+
+The server sends no `vip` with a send's reply. Without a premium account, the
+library counts its own accepted premium sends as used until the next server
+usage count. `free_premium_commanders` needs game data only while VIP time runs.
 
 `send_support`, `send_troops` and `send_attack` never spend rubies on the
 premium commander unless you pass `spend_rubies=True`. Led by it

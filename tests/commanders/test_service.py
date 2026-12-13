@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -495,6 +496,54 @@ class TestOwnPremiumSends:
 
         client.state.update_from_packet("vip", {"VP": 9000, "VRL": 5, "VRS": 3500, "UPG": 23})
         assert client.commanders.free_premium_commanders() == 2
+
+    @pytest.mark.parametrize("partial", [{"VP": 9001}, {"VRS": 60, "VP": 9000}, {"VRS": 60, "UPG": 24}])
+    def test_partial_vip_cannot_make_a_send_free(self, partial):
+        with patch("time.time", return_value=1000) as clock:
+            client = premium_client({**self.ONE_FREE, "VRS": 60})
+            self.send_support(client)
+            assert client.commanders.free_premium_commanders() == 0
+
+            clock.return_value = 1030
+            client.state.update_from_packet("vip", partial)
+            assert client.state.get_local_player().vip_time_left == 60
+            assert client.commanders.free_premium_commanders() == 0
+            assert client.commanders.free_premium_commanders(now=1061) == 0
+            with pytest.raises(PremiumCommanderCostError):
+                self.send_support(client)
+            assert len(conn(client).request_payloads) == 1
+
+            client.state.update_from_packet("vip", {**self.ONE_FREE, "VRS": 30})
+            assert client.commanders.free_premium_commanders() == 1
+            assert client.commanders.free_premium_commanders(now=1061) == 0
+
+    def test_absent_and_null_vip_keep_the_prior_allowance_but_a_points_only_block_disables_it(self):
+        client = premium_client(self.ONE_FREE)
+        for section in ({}, {"vip": None}):
+            client.state.update_from_packet("gbd", section)
+            assert client.commanders.free_premium_commanders() == 1
+
+        client.state.update_from_packet("sbp", {"vip": {"VP": 9001}})
+        assert client.commanders.free_premium_commanders() == 0
+
+    def test_a_push_during_a_send_does_not_restore_the_last_free_use(self):
+        client = premium_client(self.ONE_FREE)
+
+        def send():
+            thread = threading.Thread(target=client.state.update_from_packet, args=("vip", {"VP": 9001}))
+            thread.start()
+            thread.join(2)
+            assert not thread.is_alive()
+
+        client.commanders.premium_send(PREMIUM_COMMANDER_ID, True, send)
+        assert client.commanders.free_premium_commanders() == 0
+
+    def test_a_full_push_reconciles_local_sends_even_at_the_same_timestamp(self):
+        with patch("time.time", return_value=1000):
+            client = premium_client(self.ONE_FREE)
+            self.send_support(client)
+            client.state.update_from_packet("vip", {**self.ONE_FREE, "UPG": 23})
+            assert client.commanders.free_premium_commanders() == 2
 
     def test_a_refused_send_is_not_counted(self):
         client = premium_client(self.ONE_FREE)

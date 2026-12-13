@@ -345,6 +345,12 @@ class StubState:
             raise StateNotLoadedError("Commanders not loaded: log in first")
         return self.commanders
 
+    def _premium_commander_usage(self) -> None:
+        return None
+
+    def _record_premium_send(self) -> None:
+        pass
+
     def get_boosts(self) -> Any:
         if self.boosts is None:
             raise StateNotLoadedError("Boosters not loaded: log in first")

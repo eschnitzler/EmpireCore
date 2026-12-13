@@ -65,6 +65,7 @@ from empire_core.player.models.account import (
     OfficerTraining,
     PlayerGiftsResponse,
     PremiumFlagResponse,
+    VipStatusResponse,
 )
 from empire_core.player.models.aqua import StormIslandsInfo
 from empire_core.player.models.coat_of_arms import CoatOfArmsResponse, CoatOfArmsSymbolsResponse
@@ -159,6 +160,8 @@ class StateBase:
         """Start the session data over: nothing received yet."""
         self.membership_revision += 1
         self.local_player: Player | None = None
+        self._commander_vip: VipStatusResponse | None = None
+        self._own_premium_sends = 0
 
         # player id -> Player. Despite the type, this only ever holds the
         # local player: nothing in the library records other players here.

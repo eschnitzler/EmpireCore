@@ -159,8 +159,6 @@ class CommandersService(GeneralsMixin, BaseService):
     def __init__(self, client: EmpireClient) -> None:
         super().__init__(client)
         self._premium_send_lock = threading.Lock()
-        # Premium sends this client made since the vip stamped at that time: (vip stamp, count)
-        self._own_premium_sends: tuple[float | None, int] = (None, 0)
 
     def free_premium_commanders(self, now: float | None = None) -> int | None:
         """
@@ -169,7 +167,8 @@ class CommandersService(GeneralsMixin, BaseService):
         Your VIP level's ``free_premium_commanders_per_day`` less those used today, and 0
         while no VIP time runs. It comes from state, kept current by the login data's
         ``vip`` and every ``vip`` the server pushes. A premium send this client made
-        (:meth:`premium_send`) counts as used until the next ``vip`` arrives.
+        (:meth:`premium_send`) counts as used until the next server usage count.
+        A block missing points, time or usage grants no free sends.
         A premium account makes the premium commander free on top of this:
         :meth:`premium_commander_is_free` counts both.
 
@@ -192,19 +191,14 @@ class CommandersService(GeneralsMixin, BaseService):
         (bundle line 47527) reads ``UPG``, from ``GBDCommand`` (bundle line 129381),
         ``VIPCommand`` (bundle line 129941) and ``SBPCommand`` (bundle line 128320)
         """
-        state = self.client.state
-        player = state.get_local_player()
-        received_at = state.get_last_packet_time("vip")
-        if received_at is None:
+        usage = self.client.state._premium_commander_usage()
+        if usage is None:
             return None
-        elapsed = (time.time() if now is None else now) - received_at
-        if player.vip_time_left - elapsed <= 0:
+        points, used, expires = usage
+        if expires <= (time.time() if now is None else now):
             return 0
-        game_data = self._require_game_data()
-        level = game_data.vip_level(player.vip_points)
+        level = self._require_game_data().vip_level(points)
         per_day = level.free_premium_commanders_per_day if level is not None else 0
-        counted_at, own_sends = self._own_premium_sends
-        used = player.used_premium_commanders + (own_sends if counted_at == received_at else 0)
         return max(0, per_day - used)
 
     def premium_commander_is_free(self) -> bool:
@@ -241,7 +235,7 @@ class CommandersService(GeneralsMixin, BaseService):
         reply (``CRACommand``, bundle line 125954; ``CDSCommand``, bundle line 125939; ``CATCommand``,
         bundle line 125924), so a
         premium send that the server accepts while no premium account runs counts as one
-        used in :meth:`free_premium_commanders` until the next ``vip`` arrives. The check and the
+        used in :meth:`free_premium_commanders` until the next ``UPG`` arrives. The check and the
         send hold one lock, so two premium sends at once cannot both take the last free one.
 
         Args:
@@ -262,13 +256,13 @@ class CommandersService(GeneralsMixin, BaseService):
             return send()
         with self._premium_send_lock:
             premium_account = self._premium_account_runs()
-            if not (spend_rubies or premium_account or (self.free_premium_commanders() or 0) >= 1):
-                raise PremiumCommanderCostError(self.free_premium_commanders())
-            vip_at = self.client.state.get_last_packet_time("vip")
+            if not (spend_rubies or premium_account):
+                free = self.free_premium_commanders()
+                if not free:
+                    raise PremiumCommanderCostError(free)
             sent = send()
             if not premium_account:
-                counted_at, own_sends = self._own_premium_sends
-                self._own_premium_sends = (vip_at, own_sends + 1 if counted_at == vip_at else 1)
+                self.client.state._record_premium_send()
             return sent
 
     def _premium_account_runs(self) -> bool:
