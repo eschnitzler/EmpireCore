@@ -787,7 +787,10 @@ class Connection:
         """
         frames = FrameBuffer()
 
-        while self._running and generation == self._generation:
+        def active() -> bool:
+            return self._running and generation == self._generation
+
+        while active():
             # Only socket-level failures are fatal to this loop; everything
             # about handling a single frame is contained below.
             try:
@@ -795,25 +798,25 @@ class Connection:
             except websocket.WebSocketTimeoutException:
                 continue  # Check _running and try again
             except websocket.WebSocketConnectionClosedException as e:
-                if not self._closing:
+                if active() and not self._closing:
                     self._close_error = e
                     logger.debug(f"Connection closed by server: {e}")
                 break
             except (ConnectionError, ssl.SSLEOFError) as e:
                 # A reset peer is a drop like the clean close above.
-                if self._running and generation == self._generation:
+                if active():
                     self._close_error = e
                     logger.debug(f"Connection reset by peer: {e!r}")
                 break
             except (OSError, websocket.WebSocketException) as e:
-                if self._running and generation == self._generation:
+                if active():
                     self._close_error = e
                     logger.exception("Receive loop stopped by socket error")
                 break
             except Exception as e:
                 # Nothing else is expected out of recv_data(); still fatal, but log
                 # it with the traceback so the cause is diagnosable.
-                if self._running and generation == self._generation:
+                if active():
                     self._close_error = e
                     logger.exception("Unexpected error in receive loop")
                 break
@@ -821,7 +824,11 @@ class Connection:
             if opcode not in _DATA_OPCODES or not data:
                 continue
 
-            self._last_recv_at = time.monotonic()
+            # The blocking read can outlive its socket.
+            with self._lifecycle_lock:
+                if not active():
+                    return
+                self._last_recv_at = time.monotonic()
 
             # A single bad packet must not cost us the connection: tearing the
             # session down forces a re-login that the game server rate-limits.
@@ -834,9 +841,15 @@ class Connection:
                 frames = FrameBuffer()
                 continue
             for raw in raws:
+                # A subscriber to the previous packet or a frame listener can
+                # close the client and even connect a successor on this thread.
+                if not active():
+                    return
                 try:
                     packet = Packet.from_bytes(raw.encode("utf-8"))
                     self._emit_frame(FrameDirection.RECEIVED, raw, packet.command_id, packet.error_code)
+                    if not active():
+                        return
                     self._route_packet(packet)
                 except Exception:
                     logger.exception("Dropping a packet that could not be parsed or routed")

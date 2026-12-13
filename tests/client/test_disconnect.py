@@ -14,7 +14,9 @@ import websocket
 from empire_core.client.client import EmpireClient
 from empire_core.enums import Kingdom, MovementFilter
 from empire_core.exceptions import ReceiveThreadError
+from empire_core.network.connection import Frame
 from empire_core.protocol.packet import Packet
+from tests.network.test_connection import FakeSocket, make_frame
 from tests.service_helpers import SERVER_INFO, request_payload
 from tests.state.state_helpers import arrive, gam_payload, gcl_payload, login, wait_for
 
@@ -179,6 +181,56 @@ def arrive_packet(client: EmpireClient, command: str, payload: object, error_cod
 
 def sent_commands(socket: RecordingSocket) -> list[str]:
     return [frame.split("%")[3] for frame in socket.sent]
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_closing_in_subscriber_discards_the_rest_of_the_batch(client, replace):
+    new_session(client)
+    conn = client.connection
+    frames: list[Frame] = []
+    conn.add_frame_listener(frames.append)
+
+    def end_session(packet):
+        client.close()
+        if replace:
+            new_session(client)
+            conn.create_waiter("gpi")
+
+    conn.subscribe("gam", end_session)
+    batch = make_frame("gam", '{"M":[]}') + make_frame("gpi", '{"PID":7}')
+    conn._recv_loop(FakeSocket([batch]), conn.generation)
+
+    assert client.state.local_player is None
+    assert [frame.command for frame in frames] == ["gam"]
+    assert conn.connected == replace
+    if replace:
+        assert not conn._waiters["gpi"][0].event.is_set()
+
+
+def test_closing_in_frame_listener_discards_the_current_packet(client):
+    new_session(client)
+    conn = client.connection
+    conn.add_frame_listener(lambda frame: client.close())
+    conn._recv_loop(FakeSocket([make_frame("gpi", '{"PID":7}')]), conn.generation)
+
+    assert client.state.local_player is None
+
+
+def test_a_read_finishing_after_reconnect_cannot_refresh_the_new_session(client):
+    new_session(client)
+    conn = client.connection
+
+    class StaleSocket(FakeSocket):
+        def recv_data(self):
+            client.close()
+            new_session(client)
+            conn._last_recv_at = 123
+            return super().recv_data()
+
+    conn._recv_loop(StaleSocket([make_frame("gpi", '{"PID":7}')]), conn.generation)
+
+    assert conn._last_recv_at == 123
+    assert client.state.local_player is None
 
 
 class TestMovementsAfterLogin:
