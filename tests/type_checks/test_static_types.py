@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 from typing_extensions import assert_type, get_overloads
 
-from empire_core import Movement
+from empire_core import EmpireClient, MapItemType, MapPosition, Movement, PositionScanResult
 from empire_core.events import (
     EVENT_CLASSES,
     AlienInvasionEvent,
@@ -46,3 +46,12 @@ def test_an_event_decorates_and_keeps_the_callback_type(state: GameState) -> Non
 
     assert_type(on_attack, Callable[[Movement], object])
     assert state.on_incoming_attack.calls() == [on_attack]
+
+
+def _position_scan(client: "EmpireClient") -> None:
+    result = assert_type(client.map.scan_positions(), PositionScanResult)
+    assert_type(result.positions, list[MapPosition])
+    for row in result.positions:
+        assert_type(row.owner_id, int | None)
+        assert_type(row.item_type, MapItemType)
+    assert_type(client.map.scan_positions(result.kingdom, chunks=result.failed_chunks), PositionScanResult)

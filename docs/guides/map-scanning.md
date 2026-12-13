@@ -152,11 +152,25 @@ on its own clients.
 
 ## Keeping only what you need
 
-A `ScanResult` keeps every item and owner record of the kingdom, and Python's
-full garbage collections walk all of them while the result lives: for a dense
-kingdom that is a pause of a tenth of a second or more each time. Pass
-`on_chunk` to take each chunk as it is read and keep only what you need; the
-scan then keeps nothing itself, and `items` and `owners` come back empty:
+Use `scan_kingdom` or `scan_chunks` for full models and owner records. To
+keep only coordinates, owner IDs and item types, use `scan_positions`.
+It releases each chunk's models as the scan advances. Rows stay in scan
+order, including repeated coordinates.
+
+```python
+result = client.map.scan_positions(Kingdom.GREEN, item_types=[])
+for row in result.positions:
+    print(row.x, row.y, row.owner_id, row.item_type)
+
+if result.failed_chunks:
+    retry = client.map.scan_positions(result.kingdom, chunks=result.failed_chunks, item_types=[])
+```
+
+Omitting `chunks` discovers the kingdom. Pass `result.content_chunks` to
+revisit populated chunks. The same filters apply to all three methods.
+
+For a custom projection or a running count, pass `on_chunk`. The scan then
+returns empty `items` and `owners`:
 
 ```python
 wanted_players = {1234, 5678}
@@ -176,6 +190,20 @@ An exception raised by `on_chunk` ends the scan.
 
 A scanned item's `raw_data`, its row as the server sent it, is `None`: pass
 `keep_raw_data=True` to keep it.
+
+To compare memory use on Linux, run the following in the repository.
+Each mode processes the same synthetic map in a fresh process. The output
+includes elapsed seconds, retained RSS growth in MiB after collection, and
+the longest automatic generation-2 pause in milliseconds. The full scan
+needs about 2 GiB. Add `--chunks 10` for a smaller run.
+
+```bash
+for mode in full positions callback stream; do
+    uv run python -m scripts.bench_map_memory "$mode"
+done
+```
+
+`callback` retains the four fields as plain tuples. `stream` counts rows.
 
 ## Cancelling a scan
 

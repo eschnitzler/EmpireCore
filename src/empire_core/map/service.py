@@ -11,6 +11,7 @@ needs ``client.castle.select`` first.
 from __future__ import annotations
 
 import threading
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, TypeVar
 
 from empire_core.enums import GGEError, Kingdom, MapItemType
@@ -40,7 +41,7 @@ from empire_core.map.models.treasure_maps import (
 )
 from empire_core.map.models.world import MapSize
 from empire_core.map.pacing import MapAreaPacer
-from empire_core.map.scanner import ChunkHandler, MapScanner, ScanResult
+from empire_core.map.scanner import ChunkHandler, MapScanner, PositionScanResult, ScanResult
 from empire_core.protocol.base import BaseRequest
 from empire_core.services.base import BaseService
 
@@ -185,6 +186,30 @@ class MapService(BaseService):
             on_chunk=on_chunk,
             keep_raw_data=keep_raw_data,
             timeout=timeout,
+        )
+
+    def scan_positions(
+        self,
+        kingdom: Kingdom = Kingdom.GREEN,
+        *,
+        chunks: Iterable[tuple[int, int]] | None = None,
+        item_types: list[MapItemType] | None = None,
+        timeout: float = 300.0,
+        request_timeout: float = 5.0,
+        chunk_delay: float = 0.0,
+        include_unowned_types: set[MapItemType] | None = None,
+        cancel: threading.Event | None = None,
+    ) -> PositionScanResult:
+        """Collect coordinates, owner ids and types. The session leaves its castle."""
+        return MapScanner(self.client).scan_positions(
+            kingdom,
+            chunks=chunks,
+            item_types=item_types,
+            timeout=timeout,
+            request_timeout=request_timeout,
+            chunk_delay=chunk_delay,
+            include_unowned_types=include_unowned_types,
+            cancel=cancel,
         )
 
     def scan_chunks(

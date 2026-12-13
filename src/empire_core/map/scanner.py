@@ -62,6 +62,24 @@ def _has_no_player(is_plot_row: Any, occupier_id: Any, owner_id: Any) -> bool | 
     return owner_id <= 0 if type(owner_id) is int else None
 
 
+class MapPosition(NamedTuple):
+    """One matching map row. Several rows can share coordinates."""
+
+    x: int
+    y: int
+    owner_id: int | None
+    item_type: MapItemType
+
+
+class PositionScanResult(NamedTuple):
+    """Positions in scan order, with the same coverage information as ScanResult."""
+
+    positions: list[MapPosition]
+    kingdom: Kingdom
+    failed_chunks: tuple[tuple[int, int], ...]
+    content_chunks: tuple[tuple[int, int], ...]
+
+
 class ScanResult(NamedTuple):
     """What a scan read: ``items`` and ``owners`` stay empty when it handed each chunk to ``on_chunk``."""
 
@@ -447,6 +465,42 @@ class MapScanner:
             on_chunk=on_chunk,
             keep_raw_data=keep_raw_data,
         ).run(chunks=chunks)
+
+    def scan_positions(
+        self,
+        kingdom: Kingdom = Kingdom.GREEN,
+        *,
+        chunks: Iterable[tuple[int, int]] | None = None,
+        item_types: list[MapItemType] | None = None,
+        timeout: float = 300.0,
+        request_timeout: float = 5.0,
+        chunk_delay: float = 0.0,
+        include_unowned_types: set[MapItemType] | None = None,
+        cancel: threading.Event | None = None,
+    ) -> PositionScanResult:
+        """Keep just the positions from discovery or an explicit iterable of chunks.
+
+        Filters match scan_kingdom. Omit chunks to discover the kingdom.
+        An empty iterable makes no requests.
+        """
+        positions: list[MapPosition] = []
+
+        def collect(chunk: tuple[int, int], items: list[MapAreaItem], owners: dict[int, MapObject]) -> None:
+            positions.extend(MapPosition(row.x, row.y, row.owner_id, row.item_type) for row in items)
+
+        result = _Scan(
+            [self],
+            kingdom,
+            _filter_types(item_types),
+            include_unowned_types,
+            timeout=timeout,
+            request_timeout=request_timeout,
+            chunk_delay=chunk_delay,
+            cancel=cancel,
+            on_chunk=collect,
+            keep_raw_data=False,
+        ).run(chunks=chunks)
+        return PositionScanResult(positions, result.kingdom, result.failed_chunks, result.content_chunks)
 
     def chunk_for_position(self, x: int, y: int) -> tuple[int, int]:
         """Map world coordinates to the chunk that contains them."""
