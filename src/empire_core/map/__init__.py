@@ -65,7 +65,7 @@ from .models import (
     TreasureNodeClickResponse,
     parse_area_rows,
 )
-from .scanner import ChunkHandler, MapScanner, ScanResult, scan_kingdom_with
+from .scanner import ChunkHandler, MapPosition, MapScanner, PositionScanResult, ScanResult, scan_kingdom_with
 from .service import MapService
 
 if TYPE_CHECKING:
@@ -120,6 +120,8 @@ __all__ = [
     "MapItemType",
     "NPCOwner",
     "MapScanner",
+    "MapPosition",
+    "PositionScanResult",
     "ScanResult",
     "ChunkHandler",
     "scan_kingdom_with",

@@ -228,7 +228,7 @@ class TestScanChunks:
 
         from empire_core.map.service import MapService
 
-        for name in ("scan_chunks", "scan_kingdom"):
+        for name in ("scan_chunks", "scan_kingdom", "scan_positions"):
             scanner_params = list(inspect.signature(getattr(MapScanner, name)).parameters)
             facade_params = list(inspect.signature(getattr(MapService, name)).parameters)
             assert facade_params == scanner_params, f"{name}: facade {facade_params} != scanner {scanner_params}"
@@ -1074,3 +1074,42 @@ class TestScanningWithSeveralClients:
         with pytest.raises(ValueError, match="once"):
             scan_kingdom_with([fake, fake], chunks=[(1, 1)])  # type: ignore[list-item]
         assert fake.connection.requests == []
+
+
+@pytest.mark.parametrize("types", [None, [], [MapItemType.DUNGEON]])
+@pytest.mark.parametrize("unowned", [None, {MapItemType.CASTLE}])
+def test_scan_positions_matches_callback(types, unowned):
+    from empire_core.map import MapPosition, PositionScanResult
+
+    rows = [[1, 5, 5, 900, 42], [1, 5, 5, 901, 43], [1, 6, 6, -1], [int(MapItemType.DUNGEON), 7, 7, 7]]
+    fake = _FakeClient(set(), payloads={(0, 0): {"AI": rows}}, error_codes={(2, 0): 1})
+    scanner = _make_scanner(fake)
+    chunks = [(0, 0), (1, 0), (0, 0), (2, 0)]
+    expected: list[tuple[int, int, int | None, MapItemType]] = []
+
+    def collect(chunk, items, owners):
+        expected.extend((item.x, item.y, item.owner_id, item.item_type) for item in items)
+
+    full = scanner.scan_chunks(Kingdom.GREEN, chunks, types, include_unowned_types=unowned, on_chunk=collect)
+    result = scanner.scan_positions(chunks=iter(chunks), item_types=types, include_unowned_types=unowned)
+    assert isinstance(result, PositionScanResult)
+    assert result == (expected, full.kingdom, full.failed_chunks, full.content_chunks)
+    assert result.failed_chunks == ((2, 0),)
+    assert result.content_chunks == ((0, 0),)
+    assert result.positions and all(isinstance(row, MapPosition) for row in result.positions)
+    if types is None:
+        assert [p.owner_id for p in result.positions[:2]] == [42, 43]
+
+
+def test_scan_positions_discovers_only_when_chunks_omitted():
+    fake = _FakeClient({(0, 0)})
+    scanner = _make_scanner(fake)
+    assert scanner.scan_positions(chunks=[]).positions == []
+    assert not fake.connection.requests
+    result = scanner.scan_positions()
+    assert len(fake.connection.requests) > 1
+    assert result.content_chunks == ((0, 0),)
+    assert result.positions == [(5, 5, 42, MapItemType.CASTLE)]
+    stop = threading.Event()
+    stop.set()
+    assert scanner.scan_positions(chunks=result.content_chunks, cancel=stop).failed_chunks == result.content_chunks

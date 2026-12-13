@@ -85,7 +85,7 @@ from empire_core.gamedata.troops import get_troop_ids, troop_data_available
 from empire_core.map.models.areas import MapObject
 from empire_core.map.models.items import MapAreaItem
 from empire_core.map.models.world import MapSize
-from empire_core.map.scanner import ScanResult
+from empire_core.map.scanner import MapPosition, PositionScanResult, ScanResult
 from empire_core.messages.models import SpyReportArea, SpyReportResponse
 from empire_core.movements.tracked import Movement, MovementResources
 from empire_core.pool import AccountPool, PoolExhaustedError
@@ -169,6 +169,8 @@ __all__ = [
     "AttackWave",
     "WaveFlank",
     # Services / results
+    "MapPosition",
+    "PositionScanResult",
     "ScanResult",
     "MapSize",
     "GameData",
