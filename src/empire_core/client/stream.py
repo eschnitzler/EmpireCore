@@ -103,11 +103,14 @@ class EventStream(Generic[Unpack[Args]]):
         self._subscribed: list[tuple[Callable[[Callable[..., Any]], None], Callable[..., Any]]] = []
         self._subscription_lock = threading.Lock()
 
-    def _deliver(self, name: str, *args: Any) -> None:
-        try:
-            self._loop.call_soon_threadsafe(self._put, ClientEvent(name, args))
-        except RuntimeError:
-            self._unsubscribe()
+    def _listener(self, name: str) -> Callable[[Unpack[Args]], None]:
+        def deliver(*args: Unpack[Args]) -> None:
+            try:
+                self._loop.call_soon_threadsafe(self._put, ClientEvent(name, args))
+            except RuntimeError:
+                self._unsubscribe()
+
+        return deliver
 
     def _put(self, event: ClientEvent[Unpack[Args]]) -> None:
         if self._ending:
@@ -182,7 +185,7 @@ class EventStream(Generic[Unpack[Args]]):
         with self._subscription_lock:
             self._client._remember_stream(self)
             for source in self._sources:
-                callback = partial(self._deliver, source.name)
+                callback: Callable[..., None] = self._listener(source.name)
                 if not source.on_callback_thread:
                     callback = partial(self._client.state._dispatch_callback, callback)
                 source.register(callback)

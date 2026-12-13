@@ -18,7 +18,7 @@ import importlib
 import logging
 from collections.abc import Iterable
 from enum import Enum
-from typing import TYPE_CHECKING, Annotated, Any, Union
+from typing import TYPE_CHECKING, Annotated, Any, Union, cast
 
 from pydantic import PlainValidator
 from typing_extensions import Never, TypeVar
@@ -43,8 +43,9 @@ def known(enums: type[_E] | Iterable[type[_E]], value: _Value, *, warn: bool = T
     candidates = [enums] if isinstance(enums, type) else list(enums)
     for enum in candidates:
         member = enum._value2member_map_.get(value)
-        if isinstance(member, enum):
-            return member
+        if member is not None:
+            # Enum types the shared lookup as Enum, but each map contains only its own members.
+            return cast(_E, member)
     if not warn:
         return value
     names = "/".join(enum.__name__ for enum in candidates)

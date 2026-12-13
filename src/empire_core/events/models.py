@@ -318,7 +318,8 @@ _V = TypeVar("_V")
 class ReadOnlyDict(dict[_K, _V]):
     """A dict that refuses changes, so an event model handed out never changes."""
 
-    def _refuse(self, *args: Any, **kwargs: Any) -> NoReturn:
+    @staticmethod
+    def _refuse(*args: object, **kwargs: object) -> NoReturn:
         raise TypeError("an event's mappings are read-only; the state replaces the event instead")
 
     __setitem__ = __delitem__ = clear = pop = popitem = setdefault = update = __ior__ = _refuse
