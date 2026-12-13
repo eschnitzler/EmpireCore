@@ -43,7 +43,7 @@ def _one(reply: Any) -> tuple[BuildingRow | None]:
     return (reply.building,)
 
 
-def _object_id(reply: Any) -> int:
+def _object_id(reply: StoreBuildingResponse | SellBuildingResponse | CollectExtensionGiftResponse) -> int:
     return reply.object_id
 
 

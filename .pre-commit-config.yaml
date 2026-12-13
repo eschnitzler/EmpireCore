@@ -11,7 +11,7 @@ repos:
     rev: v1.19.1
     hooks:
       - id: mypy
-        additional_dependencies: [ pydantic, python-dotenv, types-requests, requests, websocket-client ]
+        additional_dependencies: [ pydantic, python-dotenv, types-requests, requests, websocket-client, prompt_toolkit, jedi, pygments ]
         args: [ --config-file=pyproject.toml ]
 
   - repo: https://github.com/compilerla/conventional-pre-commit

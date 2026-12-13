@@ -10,7 +10,6 @@ from collections.abc import Callable, Iterator
 import pytest
 from pydantic import ValidationError
 
-from empire_core.client import session as session_module
 from empire_core.client.client import EmpireClient
 from empire_core.config import EmpireConfig
 from empire_core.enums import GGEError, MovementType
@@ -663,7 +662,7 @@ class TestCooldown:
 
     def test_the_remaining_cooldown_counts_down_from_the_last_refusal(self, client, monkeypatch):
         now = [100.0]
-        monkeypatch.setattr(session_module.time, "monotonic", lambda: now[0])
+        monkeypatch.setattr(time, "monotonic", lambda: now[0])
         assert client.remaining_login_cooldown() == 0.0
 
         with pytest.raises(LoginCooldownError) as refused:
@@ -679,7 +678,7 @@ class TestCooldown:
 
     def test_the_remaining_cooldown_counts_a_timed_ban(self, client, monkeypatch):
         now = [100.0]
-        monkeypatch.setattr(session_module.time, "monotonic", lambda: now[0])
+        monkeypatch.setattr(time, "monotonic", lambda: now[0])
 
         with pytest.raises(AccountBannedError):
             client._session._raise_login_refusal(TIMED_BAN)

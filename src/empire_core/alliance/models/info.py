@@ -58,7 +58,7 @@ class AllianceMember(PlayerProfileBase):
     entry with ``CastleOtherPlayerData.parseOwnerInfo`` (bundle line 138996)
     """
 
-    _member_info: Any = PrivateAttr(default=None)
+    _member_info: AllianceMemberInfo | None = PrivateAttr(default=None)
 
     @property
     def member_info(self) -> AllianceMemberInfo | None:

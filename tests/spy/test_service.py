@@ -686,7 +686,7 @@ class TestReportWait:
         original = spy_module.SpyService._read_report
 
         def record(self: Any, handle: Any, mission: Any, deadline: float) -> Any:
-            deadlines.append(deadline - tracking_module.time.monotonic())
+            deadlines.append(deadline - time.monotonic())
             return original(self, handle, mission, deadline)
 
         monkeypatch.setattr(spy_module.SpyService, "_read_report", record)

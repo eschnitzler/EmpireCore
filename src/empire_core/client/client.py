@@ -184,7 +184,7 @@ class EmpireClient:
         # not hold on free-threaded builds.
         self._handlers: dict[str, list[Callable[[BaseResponse], None]]] = {}
         self._handlers_lock = threading.Lock()
-        self._streams: set[EventStream] = set()
+        self._streams: set[EventStream[Unpack[tuple[Any, ...]]]] = set()
         self._streams_lock = threading.Lock()
 
         # Wire up packet handler for state updates
@@ -451,11 +451,11 @@ class EmpireClient:
         for stream in streams:
             stream._finish()
 
-    def _remember_stream(self, stream: EventStream) -> None:
+    def _remember_stream(self, stream: EventStream[Unpack[tuple[Any, ...]]]) -> None:
         with self._streams_lock:
             self._streams.add(stream)
 
-    def _forget_stream(self, stream: EventStream) -> None:
+    def _forget_stream(self, stream: EventStream[Unpack[tuple[Any, ...]]]) -> None:
         with self._streams_lock:
             self._streams.discard(stream)
 

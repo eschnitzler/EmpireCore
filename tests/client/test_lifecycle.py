@@ -18,7 +18,7 @@ from empire_core.client import client as client_module
 from empire_core.client import session as session_module
 from empire_core.client.client import EmpireClient
 from empire_core.client.session import Session
-from empire_core.config import EmpireConfig
+from empire_core.config import LOGIN_DEFAULTS, EmpireConfig
 from empire_core.enums import GGEError
 from empire_core.exceptions import (
     EmpireError,
@@ -306,7 +306,7 @@ class TestLoginClientVersion:
     """The zone login and the version check send the build number of one configured version."""
 
     def test_zone_login_and_version_check_share_one_build_number(self, monkeypatch):
-        monkeypatch.setitem(session_module.LOGIN_DEFAULTS, "LANG", "de")
+        monkeypatch.setitem(LOGIN_DEFAULTS, "LANG", "de")
         conn = StubConnection()
         client = make_client(conn)
         client.config = EmpireConfig(client_version="1.170.2", request_timeout=0.1)

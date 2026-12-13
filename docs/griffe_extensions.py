@@ -131,10 +131,12 @@ class CallbackDeclarations(griffe.Extension):
                 continue
             declaration = str(value.function.left).rsplit(".", 1)[-1]
             arguments = value.function.slice
+            callback: str | griffe.Expr
             if declaration == "Event":
                 elements = arguments.elements if isinstance(arguments, griffe.ExprTuple) else [arguments]
+                parameters = [griffe.ExprName(arg) if isinstance(arg, str) else arg for arg in elements]
                 callback = griffe.ExprSubscript(
-                    "Callable", griffe.ExprTuple([griffe.ExprList(list(elements)), "object"], implicit=True)
+                    "Callable", griffe.ExprTuple([griffe.ExprList(parameters), "object"], implicit=True)
                 )
             elif declaration == "EventOf":
                 callback = arguments
@@ -155,7 +157,7 @@ class CallbackDeclarations(griffe.Extension):
                     returns="None",
                     docstring=griffe.Docstring(
                         f"{docstring}\n\nUnregister a callback with `{name}.remove(callback)`.".lstrip(),
-                        parent=member.parent,
+                        parent=cls,
                     ),
                 ),
             )

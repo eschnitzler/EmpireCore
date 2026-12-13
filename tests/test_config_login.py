@@ -1,6 +1,7 @@
 """Login values in config: build number, ids, and the network.xml server list."""
 
 import re
+import time
 
 import pytest
 import requests
@@ -57,7 +58,7 @@ class TestClientVersion:
                 raise text
             return Reply(text)
 
-        monkeypatch.setattr(config_module.requests, "get", get)
+        monkeypatch.setattr(requests, "get", get)
         return urls
 
     def test_reads_the_live_version(self, monkeypatch):
@@ -119,7 +120,7 @@ def test_session_id_below_1e21_is_a_whole_number(monkeypatch):
 
 
 def test_aid_is_milliseconds_and_an_unpadded_number(monkeypatch):
-    monkeypatch.setattr(config_module.time, "time", lambda: 1790728893.677)
+    monkeypatch.setattr(time, "time", lambda: 1790728893.677)
     monkeypatch.setattr(config_module._random, "random", lambda: 0.0000001)
     assert generate_aid() == "17907288936770"
 
@@ -203,7 +204,7 @@ class TestNetworkXml:
             urls.append(url)
             return Reply()
 
-        monkeypatch.setattr(config_module.requests, "get", get)
+        monkeypatch.setattr(requests, "get", get)
         assert len(fetch_network_instances(12, 1)) == 2
         assert urls == [network_config_url(12, 1)]
         assert urls[0] == "https://files-ak.goodgamestudios.com/games-netconf/12/1.xml"
@@ -224,7 +225,7 @@ class TestNetworkXml:
                 raise requests.ConnectionError("down")
             return Reply()
 
-        monkeypatch.setattr(config_module.requests, "get", get)
+        monkeypatch.setattr(requests, "get", get)
         assert len(fetch_network_instances(12, 1)) == 2
         assert urls == [
             "https://files-ak.goodgamestudios.com/games-netconf/12/1.xml",
@@ -242,7 +243,7 @@ class TestNetworkXml:
         def get(url, timeout):
             raise requests.ConnectionError("down")
 
-        monkeypatch.setattr(config_module.requests, "get", get)
+        monkeypatch.setattr(requests, "get", get)
         with pytest.raises(NetworkError):
             fetch_network_instances(12, 1)
 

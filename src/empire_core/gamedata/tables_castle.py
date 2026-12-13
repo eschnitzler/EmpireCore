@@ -684,7 +684,7 @@ class OfficersSchoolCurrencyDef(_Row):
             return value
         name = _text(value)
         currency_id = (info.context or {}).get("currency_ids", {}).get(name)
-        if currency_id is None:
+        if not isinstance(currency_id, int):
             raise ValueError(f"no currency is named {name!r}")
         return currency_id
 

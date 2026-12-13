@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import time
+
 from empire_core.exceptions import CommandError, EmpireTimeoutError
 from empire_core.player.models.info import GetPlayerInfoRequest
-from empire_core.player.service import players as player_module
 from tests.service_helpers import conn, make_client, xt_packet
 
 
@@ -14,7 +15,7 @@ def gdi(pid: int):
 
 class TestBulkPlayerDetails:
     def test_each_player_lands_in_one_group(self, monkeypatch):
-        monkeypatch.setattr(player_module.time, "sleep", lambda _: None)
+        monkeypatch.setattr(time, "sleep", lambda _: None)
         script = {"gdi": [gdi(1), xt_packet("gdi", error_code=65), EmpireTimeoutError("slow"), gdi(9), gdi(5)]}
         client = make_client(script)
 
@@ -42,7 +43,7 @@ class TestBulkPlayerDetails:
 
     def test_requests_are_paced(self, monkeypatch):
         sleeps: list[float] = []
-        monkeypatch.setattr(player_module.time, "sleep", sleeps.append)
+        monkeypatch.setattr(time, "sleep", sleeps.append)
         client = make_client({"gdi": [gdi(1), gdi(2), gdi(3)]})
 
         client.player.get_player_details_bulk([1, 2, 3], send_delay=0.05)
@@ -51,7 +52,7 @@ class TestBulkPlayerDetails:
 
     def test_no_delay_by_default(self, monkeypatch):
         sleeps: list[float] = []
-        monkeypatch.setattr(player_module.time, "sleep", sleeps.append)
+        monkeypatch.setattr(time, "sleep", sleeps.append)
         client = make_client({"gdi": [gdi(1), gdi(2)]})
 
         client.player.get_player_details_bulk([1, 2])

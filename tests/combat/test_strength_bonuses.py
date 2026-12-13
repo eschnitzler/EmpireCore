@@ -86,6 +86,7 @@ def test_fill_attack_passes_distinct_strength_to_waves_and_courtyard(game, legen
     from unittest.mock import patch
 
     from empire_core.attack.service import filling, waves
+    from empire_core.combat import fill_waves, fill_yard_wave
     from tests.attack.fill_helpers import FillClient
 
     client = FillClient().build([[601, 100000]])
@@ -100,8 +101,8 @@ def test_fill_attack_passes_distinct_strength_to_waves_and_courtyard(game, legen
         },
     )
     with (
-        patch.object(filling, "fill_yard_wave", wraps=filling.fill_yard_wave) as yard,
-        patch.object(waves, "solve_waves", wraps=waves.solve_waves) as front,
+        patch.object(filling, "fill_yard_wave", wraps=fill_yard_wave) as yard,
+        patch.object(waves, "solve_waves", wraps=fill_waves) as front,
     ):
         client.attack.fill_attack(
             12345,

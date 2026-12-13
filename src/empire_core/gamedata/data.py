@@ -147,6 +147,7 @@ from .tables import (
     HorizonSettingId,
     InvasionCampDef,
     JudgementDef,
+    LandmarkId,
     LeaderboardRewardDef,
     LeaderboardRewardId,
     LeaderboardRewardSetId,
@@ -154,6 +155,7 @@ from .tables import (
     LeagueTypeEventId,
     LootBoxDef,
     LootBoxTypeDef,
+    MineTypeId,
     OasisSettlementDef,
     OasisSettlementId,
     OasisTradeDef,
@@ -231,9 +233,7 @@ from .tables_castle import (
     KingdomDef,
     KingdomVillagesDef,
     LandmarkDef,
-    LandmarkId,
     MineTypeDef,
-    MineTypeId,
     OfficersSchoolCurrencyDef,
     OfficersSchoolCurrencyId,
     OfficersSchoolUnitPairDef,
@@ -3054,13 +3054,14 @@ class GameData(EmpireModel):
         total = sum(row.shares for row in rows)
         if not total:
             raise ValueError(f"loot box {loot_box_id}'s key draws have no shares")
+
+        def chance(keys: Callable[[LootBoxKeyTombolaEntryDef], int]) -> float:
+            return sum(row.shares for row in rows if keys(row) > 0) / total * 100
+
         return {
-            key: sum(row.shares for row in rows if keys(row) > 0) / total * 100
-            for key, keys in (
-                (MysteryBoxKey.RARE, lambda row: row.rare_keys),
-                (MysteryBoxKey.EPIC, lambda row: row.epic_keys),
-                (MysteryBoxKey.LEGENDARY, lambda row: row.legendary_keys),
-            )
+            MysteryBoxKey.RARE: chance(lambda row: row.rare_keys),
+            MysteryBoxKey.EPIC: chance(lambda row: row.epic_keys),
+            MysteryBoxKey.LEGENDARY: chance(lambda row: row.legendary_keys),
         }
 
     def disassembling_tombola(self, tombola_id: DisassemblingTombolaId) -> tuple[DisassemblingTombolaEntryDef, ...]:

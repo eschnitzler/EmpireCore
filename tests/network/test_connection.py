@@ -744,9 +744,9 @@ class TestRecvLoopResilience:
         assert any(record.exc_info and "unexpected error" in record.getMessage() for record in caplog.records)
 
     def test_a_framing_error_drops_the_buffer_but_keeps_the_session(self, live_conn, monkeypatch, caplog):
-        from empire_core.network import connection as connection_module
+        from empire_core.network.framing import FrameBuffer
 
-        original = connection_module.FrameBuffer.feed
+        original = FrameBuffer.feed
         calls = {"n": 0}
 
         def flaky_feed(self, message):
@@ -755,7 +755,7 @@ class TestRecvLoopResilience:
                 raise MemoryError("injected")
             return original(self, message)
 
-        monkeypatch.setattr(connection_module.FrameBuffer, "feed", flaky_feed)
+        monkeypatch.setattr(FrameBuffer, "feed", flaky_feed)
         routed: list[str | None] = []
         live_conn.on_packet = lambda p: routed.append(p.command_id)
         disconnects: list[int] = []

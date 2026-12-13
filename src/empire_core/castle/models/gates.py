@@ -30,7 +30,7 @@ def open_gate_rubies(duration: OpenGateDuration, use: int) -> int:
     ``openGateCounter + 1``
     """
     capped = min(_USE_CAP, use)
-    return 10 * math.floor(_FIRST_USE_RUBIES[duration] * capped ** (1.1 + capped / 10) / 10 + 0.5)
+    return 10 * math.floor(_FIRST_USE_RUBIES[duration] * math.pow(capped, 1.1 + capped / 10) / 10 + 0.5)
 
 
 class OpenGateRequest(BaseRequest):

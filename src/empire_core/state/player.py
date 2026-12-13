@@ -34,7 +34,7 @@ def legendary_level_for_xp(xp: int) -> int:
     past_cap = xp - _LEVEL_CAP_XP
     if past_cap < 0:
         return 0
-    return min(LEGENDARY_LEVEL_CAP, max(1, math.floor(((past_cap + 2750) / 3000) ** (1 / 1.19))))
+    return min(LEGENDARY_LEVEL_CAP, max(1, math.floor(math.pow((past_cap + 2750) / 3000, 1 / 1.19))))
 
 
 def xp_for_legendary_level(legendary_level: int) -> int:
@@ -42,7 +42,7 @@ def xp_for_legendary_level(legendary_level: int) -> int:
     if legendary_level < 1:
         return 0
     legendary_level = min(LEGENDARY_LEVEL_CAP, legendary_level)
-    return math.ceil(3000 * legendary_level**1.19) - 2750 + _LEVEL_CAP_XP
+    return math.ceil(3000 * math.pow(legendary_level, 1.19)) - 2750 + _LEVEL_CAP_XP
 
 
 def level_progress(level: int, xp: int) -> tuple[int, int, int]:

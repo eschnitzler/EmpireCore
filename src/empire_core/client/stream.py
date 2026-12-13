@@ -68,9 +68,6 @@ def callback_sources(client: EmpireClient) -> dict[str, CallbackSource]:
     }
 
 
-_END = object()
-
-
 class EventStream(Generic[Unpack[Args]]):
     """The calls of some callback registrations, delivered on an event loop in packet order.
 
@@ -100,19 +97,22 @@ class EventStream(Generic[Unpack[Args]]):
         self._entered = False
         self._loop = loop
         self._maxsize = maxsize
-        self._queue: asyncio.Queue[Any] = asyncio.Queue(maxsize)
+        self._queue: asyncio.Queue[ClientEvent[Unpack[Args]] | None] = asyncio.Queue(maxsize)
         self._ending = False
         self._overflowed = False
         self._subscribed: list[tuple[Callable[[Callable[..., Any]], None], Callable[..., Any]]] = []
         self._subscription_lock = threading.Lock()
 
-    def _deliver(self, name: str, *args: Any) -> None:
-        try:
-            self._loop.call_soon_threadsafe(self._put, ClientEvent(name, args))
-        except RuntimeError:
-            self._unsubscribe()
+    def _listener(self, name: str) -> Callable[[Unpack[Args]], None]:
+        def deliver(*args: Unpack[Args]) -> None:
+            try:
+                self._loop.call_soon_threadsafe(self._put, ClientEvent(name, args))
+            except RuntimeError:
+                self._unsubscribe()
 
-    def _put(self, event: Any) -> None:
+        return deliver
+
+    def _put(self, event: ClientEvent[Unpack[Args]]) -> None:
         if self._ending:
             return
         try:
@@ -126,7 +126,7 @@ class EventStream(Generic[Unpack[Args]]):
         if not self._ending:
             self._ending = True
             if not self._queue.full():
-                self._queue.put_nowait(_END)
+                self._queue.put_nowait(None)
 
     def _unsubscribe(self) -> None:
         with self._subscription_lock:
@@ -169,7 +169,7 @@ class EventStream(Generic[Unpack[Args]]):
         if self._ending and self._queue.empty():
             raise self._ended()
         event = await self._queue.get()
-        if event is _END:
+        if event is None:
             raise self._ended()
         return event
 
@@ -185,7 +185,7 @@ class EventStream(Generic[Unpack[Args]]):
         with self._subscription_lock:
             self._client._remember_stream(self)
             for source in self._sources:
-                callback = partial(self._deliver, source.name)
+                callback: Callable[..., None] = self._listener(source.name)
                 if not source.on_callback_thread:
                     callback = partial(self._client.state._dispatch_callback, callback)
                 source.register(callback)

@@ -18,7 +18,7 @@ import importlib
 import logging
 from collections.abc import Iterable
 from enum import Enum
-from typing import TYPE_CHECKING, Annotated, Any, Union
+from typing import TYPE_CHECKING, Annotated, Any, Union, cast
 
 from pydantic import PlainValidator
 from typing_extensions import Never, TypeVar
@@ -27,13 +27,14 @@ from empire_core.protocol.js import js_parse_int
 
 logger = logging.getLogger(__name__)
 
+_Value = TypeVar("_Value")
 _E = TypeVar("_E", bound=Enum)
 _F = TypeVar("_F", bound=Enum, default=Never)
 
 _warned: set[tuple[str, object]] = set()
 
 
-def known(enums: type[_E] | Iterable[type[_E]], value: Any, *, warn: bool = True) -> _E | Any:
+def known(enums: type[_E] | Iterable[type[_E]], value: _Value, *, warn: bool = True) -> _E | _Value:
     """
     The member of the first of ``enums`` that has ``value``, else ``value`` itself.
 
@@ -43,7 +44,8 @@ def known(enums: type[_E] | Iterable[type[_E]], value: Any, *, warn: bool = True
     for enum in candidates:
         member = enum._value2member_map_.get(value)
         if member is not None:
-            return member
+            # Enum types the shared lookup as Enum, but each map contains only its own members.
+            return cast(_E, member)
     if not warn:
         return value
     names = "/".join(enum.__name__ for enum in candidates)

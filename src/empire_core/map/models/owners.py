@@ -74,16 +74,12 @@ class OwnerCrest(BasePayload):
     @field_validator("symbol_type", mode="before")
     @classmethod
     def _symbol_layout(cls, value: Any) -> SymbolLayout | int:
-        return _layout(SymbolLayout, value)
+        return known(SymbolLayout, js_int(value), warn=False)
 
     @field_validator("background_type", mode="before")
     @classmethod
     def _background(cls, value: Any) -> CoatOfArmsBackground | int:
-        return _layout(CoatOfArmsBackground, value)
-
-
-def _layout(layouts: type[SymbolLayout] | type[CoatOfArmsBackground], value: Any) -> Any:
-    return known(layouts, js_int(value), warn=False)
+        return known(CoatOfArmsBackground, js_int(value), warn=False)
 
 
 class OwnerFaction(BasePayload):

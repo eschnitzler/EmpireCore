@@ -15,8 +15,7 @@ from pydantic import Field, field_validator, model_validator
 
 from empire_core.enums import AllianceRank
 from empire_core.gamedata import EnumOrInt
-from empire_core.map.models.areas import AllianceEmblem
-from empire_core.map.models.owners import Interned, OwnerCrest, OwnerFaction, OwnerPositions
+from empire_core.map.models.owners import AllianceEmblem, Interned, OwnerCrest, OwnerFaction, OwnerPositions
 from empire_core.protocol.base import BasePayload, enum_or_none, object_or_none
 from empire_core.protocol.js import ParseInt, js_loose_equals, js_parse_int, js_parse_int_or_zero, js_truthy
 

@@ -126,7 +126,7 @@ def loaded(value: _T | None, what: str) -> _T:
 class StateBase:
     """The data every GameState mixin reads and writes, created once in ``__init__``."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._lock = threading.RLock()
         # Distinguish leaving and rejoining the same castle while an action waits for CI.
         self.area_revision = 0
@@ -375,7 +375,7 @@ class StateBase:
     def _dispatch_callback(self, callback: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
         """Queue a callback on the callback thread, behind every callback queued before it."""
 
-        def wrapped():
+        def wrapped() -> None:
             try:
                 callback(*args, **kwargs)
             except Exception:

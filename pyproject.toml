@@ -91,6 +91,25 @@ python_files = "test_*.py"
 plugins = ["pydantic.mypy"]
 ignore_missing_imports = true
 check_untyped_defs = true
+warn_unused_configs = true
+warn_redundant_casts = true
+strict_bytes = true
+
+[[tool.mypy.overrides]]
+# mypy's strict switch is global. Apply its per-module flags to the
+# library while continuing to check unannotated test bodies.
+module = "empire_core.*"
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_decorators = true
+warn_unused_ignores = true
+warn_return_any = true
+implicit_reexport = false
+strict_equality = true
+extra_checks = true
 
 [[tool.mypy.overrides]]
 # Its type: ignore lines assert that mypy rejects a wrongly typed callback
