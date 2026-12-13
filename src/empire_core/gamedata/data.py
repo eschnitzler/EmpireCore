@@ -28,7 +28,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, TypeVar
 
-from pydantic import ConfigDict, Field, PrivateAttr
+from pydantic import ConfigDict, Field, JsonValue, PrivateAttr
 
 from empire_core.enums import (
     AllianceRank,
@@ -375,6 +375,14 @@ from .tables_seasons import (
     StormIslandsPlayerRewardId,
     StormIsleDef,
 )
+from .tables_server import (
+    BossDungeonDef,
+    MainQuestDef,
+    ScalingToolPairId,
+    ScalingToolPairingDef,
+    ScalingUnitPairId,
+    ScalingUnitPairingDef,
+)
 
 if TYPE_CHECKING:
     from .ids import (
@@ -411,6 +419,7 @@ if TYPE_CHECKING:
         LegendarySkill,
         LootBox,
         LootBoxType,
+        MainQuest,
         PrebuiltCastle,
         PrivateVillageType,
         QuestId,
@@ -431,6 +440,10 @@ CACHE_FILENAME_TEMPLATE = "items_v{version}.trimmed.json"
 
 
 _CACHED_MODELS = (
+    BossDungeonDef,
+    MainQuestDef,
+    ScalingToolPairingDef,
+    ScalingUnitPairingDef,
     UnitStats,
     Collectable,
     ToolStats,
@@ -759,6 +772,10 @@ class _TableSource(NamedTuple):
 
 
 _TABLES: dict[str, _TableSource] = {
+    "boss_dungeons": _TableSource("bossdungeons", BossDungeonDef, "kingdom"),
+    "main_quests": _TableSource("mainquests", MainQuestDef, "main_quest_id"),
+    "scaling_unit_pairings": _TableSource("eventAutoScalingUnitPairings", ScalingUnitPairingDef, "unit_pair_id"),
+    "scaling_tool_pairings": _TableSource("eventAutoScalingToolPairings", ScalingToolPairingDef, "tool_pair_id"),
     "units": _TableSource("units", UnitStats, "wod_id", _is_unit),
     "tools": _TableSource("units", ToolStats, "wod_id", _is_tool),
     "effects": _TableSource("effects", EffectDef, "effect_id"),
@@ -1101,12 +1118,42 @@ class GameData(EmpireModel):
     grand_nobility_prize_quests: list[GrandNobilityPrizeQuestDef] = Field(default_factory=list)
     """The Grand Nobility Prize's scoring (``longtermpointeventquests``), in the order listed;
     :meth:`grand_nobility_prize_conditions` groups a league's."""
-    raw_tables: dict[str, list[Any]] = Field(default_factory=dict)
+    raw_tables: dict[str, list[JsonValue]] = Field(
+        default_factory=dict,
+        description="Original JSON for the four server-defined tables in RAW_TABLES. "
+        "The client has no parser for these rows. Typed views are indexed on first access.",
+    )
     _table_rows: _TableRows = PrivateAttr(default_factory=lambda: _TableRows({}))
 
     def _table(self, name: str, context: dict[str, Any] | None = None) -> Table[Any, Any]:
         source = _TABLES[name]
-        return Table(source.model, source.id_field, self._table_rows[name], name=name, context=context)
+        # Keep server-defined rows just once in the cache, including columns new to this release.
+        rows = (
+            source.rows(name, source.entries(self.raw_tables))
+            if source.items_table in RAW_TABLES
+            else self._table_rows[name]
+        )
+        return Table(source.model, source.id_field, rows, name=name, context=context)
+
+    @cached_property
+    def boss_dungeons(self) -> Table[GameDataId[Kingdom], BossDungeonDef]:
+        """Boss dungeon loot and timers by kingdom."""
+        return self._table("boss_dungeons")
+
+    @cached_property
+    def main_quests(self) -> Table[GameDataId["MainQuest"], MainQuestDef]:
+        """The quest book's chapters by MainQuest."""
+        return self._table("main_quests")
+
+    @cached_property
+    def scaling_unit_pairings(self) -> Table[ScalingUnitPairId, ScalingUnitPairingDef]:
+        """Unit mappings by pairing id, with event and difficulty range."""
+        return self._table("scaling_unit_pairings")
+
+    @cached_property
+    def scaling_tool_pairings(self) -> Table[ScalingToolPairId, ScalingToolPairingDef]:
+        """Tool mappings by pairing id, with event and difficulty range."""
+        return self._table("scaling_tool_pairings")
 
     @cached_property
     def units(self) -> Table[GameDataId["Unit"], UnitStats]:
@@ -2809,8 +2856,8 @@ class GameData(EmpireModel):
         victories = min(victories, max(row.count_victories for row in rows))
         return next((row for row in rows if row.count_victories == victories), None)
 
-    def raw(self, table: str) -> list[Any]:
-        """An unmodeled table, exactly as the payload had it."""
+    def raw(self, table: str) -> list[JsonValue]:
+        """A server-defined table in RAW_TABLES, exactly as the payload had it."""
         return self.raw_tables.get(table, [])
 
     # ------------------------------------------------------------------
@@ -3080,7 +3127,11 @@ class GameData(EmpireModel):
     @classmethod
     def parse(cls, version: str, items_data: dict[str, Any]) -> "GameData":
         """Trim a full items payload down to the combat-relevant tables."""
-        table_rows = {name: source.rows(name, source.entries(items_data)) for name, source in _TABLES.items()}
+        table_rows = {
+            name: source.rows(name, source.entries(items_data))
+            for name, source in _TABLES.items()
+            if source.items_table not in RAW_TABLES
+        }
         default_commanders: Table[DefaultCommanderId, DefaultCommanderDef] = Table(
             DefaultCommanderDef, "commander_id", table_rows["default_commanders"], name="default_commanders"
         )

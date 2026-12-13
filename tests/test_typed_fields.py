@@ -96,9 +96,7 @@ ALLOWED: dict[str, str] = {
 }
 
 
-OPAQUE: dict[str, str] = {
-    "gamedata.data.GameData.raw_tables": "deferred: the item tables not modelled yet (#320)",
-}
+OPAQUE: dict[str, str] = {}
 """Fields with ``Any`` in their type, each with why: what the client leaves unread, or what types it later."""
 
 

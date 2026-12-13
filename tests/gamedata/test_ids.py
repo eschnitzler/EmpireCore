@@ -195,6 +195,7 @@ TABLE_OF: dict[str, str] = {
     "LootBox": "loot_boxes",
     "LootBoxType": "loot_box_types",
     "QuestId": "quests",
+    "MainQuest": "main_quests",
     "DailyQuestId": "daily_quests",
     "Research": "researches",
     "Unit": "units",
@@ -246,7 +247,6 @@ class TestPackage:
     def test_every_enum_is_exported_from_gamedata(self):
         assert {e.__name__ for e in ENUMS} == set(TABLE_OF) | {
             "Currency",
-            "MainQuest",
             "LeagueType",
             "BuildingType",
             "ToolType",
@@ -301,9 +301,6 @@ class TestPackage:
                 continue
             if enum is ids.BuildingType:
                 assert {m.value for m in enum} == {b.building_type for b in data.buildings.values() if b.building_type}
-                continue
-            if enum is ids.MainQuest:
-                assert {m.value for m in enum} == {int(row["mainQuestID"]) for row in data.raw("mainquests")}
                 continue
             if enum is ids.LeagueType:
                 assert {m.value for m in enum} == {b.league_type_id for b in data.league_brackets}

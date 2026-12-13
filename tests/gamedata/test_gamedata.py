@@ -996,12 +996,12 @@ class TestDungeonDefence:
         # CastleGemVO.parseXML defaults: no set, always triggers.
         assert (gems[334].set_id, gems[334].trigger_chance) == (-1, 100)
 
-    def test_unmodeled_tables_are_kept_raw(self):
+    def test_server_defined_tables_are_also_kept_raw(self):
         payload = dict(FULL_PAYLOAD, bossdungeons=[{"kID": "2", "countVictories": "-1"}])
 
         data = GameData.parse("783.01", payload)
 
-        assert data.raw("bossdungeons")[0]["kID"] == "2"
+        assert data.raw("bossdungeons") == payload["bossdungeons"]
         assert data.raw("nothing_here") == []
 
     def test_noise_tables_are_not_stored(self):
