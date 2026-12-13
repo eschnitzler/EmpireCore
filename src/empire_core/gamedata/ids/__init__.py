@@ -7,7 +7,7 @@ One enum per items table, each member named from the row in UPPER_SNAKE;
 where two rows would share a name, both carry their id (``SPEED_BOOST_2``).
 Currencies and researches are named from the game's English text
 (``Currency.SKIP_5_MINUTES`` is ``"MS2"``), where the row has its own.
-Members are plain ints (``Currency`` members plain strs), so they go on the
+Members are int or str subclasses, so they go on the
 wire and into models as their value.
 
 Most members also carry their row's fixed id and number columns, e.g.
@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from .alliance_crests import AllianceCrestColor, AllianceCrestLayout
     from .alliance_tower_effects import AllianceTowerEffect
     from .berimond_special_camps import BerimondSpecialCamp
+    from .building_types import BuildingType
     from .buildings import Building
     from .construction_items import ConstructionItem
     from .currencies import Currency, CurrencyId
@@ -85,6 +86,8 @@ if TYPE_CHECKING:
     from .researches import Research
     from .sceat_skills import SceatSkill
     from .titles import Title
+    from .tool_categories import ToolCategoryId
+    from .tool_types import ToolType
     from .tools import Tool
     from .treasure_maps import TreasureMapId
     from .units import Unit
@@ -100,6 +103,7 @@ _MODULES = {
     "AllianceTowerEffect": "alliance_tower_effects",
     "BerimondSpecialCamp": "berimond_special_camps",
     "Building": "buildings",
+    "BuildingType": "building_types",
     "ConstructionItem": "construction_items",
     "Currency": "currencies",
     "CurrencyId": "currencies",
@@ -137,6 +141,8 @@ _MODULES = {
     "SceatSkill": "sceat_skills",
     "Title": "titles",
     "Tool": "tools",
+    "ToolCategoryId": "tool_categories",
+    "ToolType": "tool_types",
     "TreasureMapId": "treasure_maps",
     "Unit": "units",
 }
@@ -172,6 +178,7 @@ __all__ = [
     "AllianceTowerEffect",
     "BerimondSpecialCamp",
     "Building",
+    "BuildingType",
     "ConstructionItem",
     "Currency",
     "CurrencyId",
@@ -210,6 +217,8 @@ __all__ = [
     "SceatSkill",
     "Title",
     "Tool",
+    "ToolCategoryId",
+    "ToolType",
     "TreasureMapId",
     "Unit",
     "is_current",

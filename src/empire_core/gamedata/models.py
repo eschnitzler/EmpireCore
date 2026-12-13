@@ -71,6 +71,8 @@ if TYPE_CHECKING:
         RaidBoss,
         SceatSkill,
         Tool,
+        ToolCategoryId,
+        ToolType,
         Unit,
     )
 
@@ -408,7 +410,7 @@ class ToolStats(_UnitRow):
 
     wod_id: GameDataId["Tool"] = Field(validation_alias="wodID", description="The tool; required")
 
-    tool_type: str = Field(
+    tool_type: GameDataKey["ToolType"] = Field(
         validation_alias="type",
         default="",
         description="Tool type, e.g. Ladder; shared across levels, keys the per-wave limit",
@@ -524,7 +526,7 @@ class ToolStats(_UnitRow):
         map (ItemVersions, in ggs.dll). ``GameData.tool_asset_path`` resolves
         that map and applies the fallback; this property is the original name.
         """
-        return f"{self.source}_{self.group_name}" + (f"_{self.tool_type}" if self.tool_type else "")
+        return f"{self.source}_{self.group_name}" + ("_" + self.tool_type if self.tool_type else "")
 
     @property
     def name_text_id(self) -> str:
@@ -1424,8 +1426,8 @@ class AttackSlotDef(_Row):
 class ToolCategoryDef(_Row):
     """A tool category, e.g. ``basic``."""
 
-    tool_category_id: int = Field(validation_alias="toolCategoryID")
-    name: str = ""
+    tool_category_id: GameDataId["ToolCategoryId"] = Field(validation_alias="toolCategoryID")
+    name: GameDataKey[ToolCategory] = ""
 
 
 class HorseStats(_Row):

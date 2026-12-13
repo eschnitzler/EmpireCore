@@ -61,6 +61,7 @@ if TYPE_CHECKING:
         AllianceTowerEffect,
         BerimondSpecialCamp,
         Building,
+        BuildingType,
         ConstructionItem,
         CurrencyId,
         DailyQuestId,
@@ -320,7 +321,7 @@ class BuildingDef(EffectSpecRow):
     building_id: GameDataId["Building"] = Field(validation_alias="wodID", description="The building")
     name: str = Field(default="", description="Building name, shared across levels, e.g. Keep")
     group: GameDataKey[BuildingGroup] = Field(default="", description="Building group, e.g. Building or Tower")
-    building_type: str = Field(
+    building_type: GameDataKey["BuildingType"] = Field(
         validation_alias="type",
         default="",
         description="Building type, e.g. Level1; empty for none",

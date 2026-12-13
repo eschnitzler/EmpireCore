@@ -128,6 +128,7 @@ if TYPE_CHECKING:
         AllianceTowerEffect,
         BerimondSpecialCamp,
         Building,
+        BuildingType,
         ConstructionItem,
         Currency,
         CurrencyId,
@@ -165,6 +166,8 @@ if TYPE_CHECKING:
         SceatSkill,
         Title,
         Tool,
+        ToolCategoryId,
+        ToolType,
         TreasureMapId,
         Unit,
     )
@@ -304,6 +307,7 @@ __all__ = [
     "AllianceTowerEffect",
     "BerimondSpecialCamp",
     "Building",
+    "BuildingType",
     "ConstructionItem",
     "Currency",
     "CurrencyId",
@@ -341,6 +345,8 @@ __all__ = [
     "SceatSkill",
     "Title",
     "Tool",
+    "ToolCategoryId",
+    "ToolType",
     "TreasureMapId",
     "Unit",
 ]

@@ -890,6 +890,38 @@ def tables(data: GameData, texts: Texts | None = None) -> list[Table]:
             (LEVEL, Attr("category", "str", 'Attack or Defence; "0" when the row has none.'), TEXT_ID),
             display=UNIT_NAME,
         ),
+        Table(
+            "tool_types",
+            "ToolType",
+            "TYPE",
+            "Tool types shared across upgrade levels, keyed by the units table's type column.",
+            "``ToolUnitVO.parseXmlNode`` (bundle line 6538)",
+            [Row(to_snake(key), key, key) for key in sorted({t.tool_type for t in data.tools.values() if t.tool_type})],
+            str_enum=True,
+        ),
+        Table(
+            "building_types",
+            "BuildingType",
+            "TYPE",
+            "Building types from the buildings table, including upgrade levels and decoration names.",
+            "``AVisualVO.parseXmlNode`` (bundle line 17800)",
+            [
+                Row(to_snake(key), key, key)
+                for key in sorted({b.building_type for b in data.buildings.values() if b.building_type})
+            ],
+            str_enum=True,
+        ),
+        Table(
+            "tool_categories",
+            "ToolCategoryId",
+            "CATEGORY",
+            "Numeric keys of toolCategories. Units refer to the category by name.",
+            "``BasicUnitVO.toolCategory`` (bundle line 19343) reads the name, not this row id.",
+            [
+                Row(to_snake(c.name), c.tool_category_id, id_text(c.tool_category_id))
+                for c in data.tool_categories.values()
+            ],
+        ),
         effects,
         Table(
             "effect_types",
@@ -1598,7 +1630,7 @@ One enum per items table, each member named from the row in UPPER_SNAKE;
 where two rows would share a name, both carry their id (``SPEED_BOOST_2``).
 Currencies and researches are named from the game's English text
 (``Currency.SKIP_5_MINUTES`` is ``"MS2"``), where the row has its own.
-Members are plain ints (``Currency`` members plain strs), so they go on the
+Members are int or str subclasses, so they go on the
 wire and into models as their value.
 
 Most members also carry their row's fixed id and number columns, e.g.

@@ -74,6 +74,7 @@ def no_live_texts(monkeypatch: pytest.MonkeyPatch) -> None:
 
 # Rows of the tables GameData does not model, as the items payload has them, from v786.03.
 IDS_PAYLOAD: dict[str, Any] = {
+    "toolCategories": [{"toolCategoryID": "1", "name": "basic"}],
     **LOOKUP_PAYLOAD,
     "effects": [
         {"effectID": "1", "name": "fameDefenseBonus", "effectTypeID": "0", "capID": "0", "sortOrder": "6.9.1"},
@@ -198,6 +199,7 @@ TABLE_OF: dict[str, str] = {
     "Research": "researches",
     "Unit": "units",
     "Tool": "tools",
+    "ToolCategoryId": "tool_categories",
     "Effect": "effects",
     "EffectType": "effect_types",
     "CurrencyId": "currencies",
@@ -242,7 +244,13 @@ def _cached_game_data() -> GameData | None:
 
 class TestPackage:
     def test_every_enum_is_exported_from_gamedata(self):
-        assert {e.__name__ for e in ENUMS} == set(TABLE_OF) | {"Currency", "MainQuest", "LeagueType"}
+        assert {e.__name__ for e in ENUMS} == set(TABLE_OF) | {
+            "Currency",
+            "MainQuest",
+            "LeagueType",
+            "BuildingType",
+            "ToolType",
+        }
         for enum in ENUMS:
             assert getattr(gamedata, enum.__name__) is enum
         assert gamedata.ITEMS_VERSION == ids.ITEMS_VERSION
@@ -287,6 +295,12 @@ class TestPackage:
             if enum is ids.Currency:
                 keys = {row.json_key for row in data.currencies.values()}
                 assert {m.value for m in enum} <= keys
+                continue
+            if enum is ids.ToolType:
+                assert {m.value for m in enum} == {t.tool_type for t in data.tools.values() if t.tool_type}
+                continue
+            if enum is ids.BuildingType:
+                assert {m.value for m in enum} == {b.building_type for b in data.buildings.values() if b.building_type}
                 continue
             if enum is ids.MainQuest:
                 assert {m.value for m in enum} == {int(row["mainQuestID"]) for row in data.raw("mainquests")}
