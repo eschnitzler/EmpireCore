@@ -17,6 +17,7 @@ from pydantic import ConfigDict, Field, SecretStr, ValidationInfo, field_validat
 from empire_core.exceptions import LoginError, NetworkError
 from empire_core.protocol.base import EmpireModel
 from empire_core.protocol.js import js_number
+from empire_core.protocol.shapes import is_array
 
 _AID_ENV_VAR = "EMPIRE_AID"
 _random = random.SystemRandom()
@@ -243,7 +244,7 @@ def _countries(text: str) -> list[str]:
         codes = json.loads(text)
     except ValueError:
         return []
-    return [code for code in codes if isinstance(code, str)] if isinstance(codes, list) else []
+    return [code for code in codes if isinstance(code, str)] if is_array(codes) else []
 
 
 def _instance(node: ET.Element) -> NetworkInstance:
@@ -310,7 +311,7 @@ def fetch_network_instances(
         if "cdn_sub_domain" in url_parts
         else [CDN_SUB_DOMAIN, FALLBACK_CDN_SUB_DOMAIN]
     )
-    errors = []
+    errors: list[str] = []
     for host in hosts:
         url = network_config_url(game_id, network_id, cdn_sub_domain=host, **url_parts)
         try:

@@ -21,6 +21,7 @@ from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 from empire_core.enums import SpyArmySection
 from empire_core.gamedata import DungeonDefence, WodAmount, parse_stacks, wod_amount_pairs
 from empire_core.protocol.base import EmpireModel
+from empire_core.protocol.shapes import is_array, is_tuple
 
 
 def _stacks(value: Any) -> Any:
@@ -31,7 +32,7 @@ def _stacks(value: Any) -> Any:
     ``UnitInventoryList``, whose ``addUnit`` skips an amount of 0 or less and
     appends without adding up an id sent twice (bundle line 21826).
     """
-    if isinstance(value, tuple) and all(isinstance(stack, WodAmount) for stack in value):
+    if is_tuple(value) and all(isinstance(stack, WodAmount) for stack in value):
         return value
     return tuple(WodAmount(wod_id, amount) for wod_id, amount in wod_amount_pairs(value) if amount > 0)
 
@@ -64,7 +65,7 @@ class SpyArmy(EmpireModel):
     @model_validator(mode="before")
     @classmethod
     def _by_position(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         return {section.value: data[index] for index, section in enumerate(SpyArmySection) if index < len(data)}
 

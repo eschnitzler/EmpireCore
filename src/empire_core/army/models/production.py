@@ -35,6 +35,7 @@ from empire_core.protocol.js import (
     js_same_number,
     js_truthy,
 )
+from empire_core.protocol.shapes import is_array, is_record
 
 from .units import BUY_UNIT_PACKAGE_SK, UnitInventoryBlock
 
@@ -104,13 +105,13 @@ class ProductionSlot(BasePayload):
             "is_locked": False,
             "is_free": cls.starts_free,
         }
-        if not isinstance(data, dict):
+        if not is_record(data):
             return slot
         if "position" in data:
             slot["position"] = data["position"]
 
         def package(block: Any) -> None:
-            get = block.get if isinstance(block, dict) else (lambda _key: None)
+            get = (block if is_record(block) else {}).get
             slot["wod_id"] = js_int(get("WID"))
             slot["amount"] = js_int(get("TUA"))
             slot["boost_count"] = js_int(get("CBS"))
@@ -127,12 +128,12 @@ class ProductionSlot(BasePayload):
             package(data["P"])
         info = data.get("SI")
         if js_truthy(info):
-            get = info.get if isinstance(info, dict) else (lambda _key: None)
+            get = (info if is_record(info) else {}).get
             rut = get("RUT")
-            if isinstance(rut, list):
+            if is_array(rut):
                 # 0 == [] and 0 == [0] hold in JavaScript: an array compares as its joined text
                 rut = ",".join("" if entry is None else str(entry) for entry in rut)
-            elif isinstance(rut, dict):
+            elif is_record(rut):
                 rut = None
             slot["seconds_till_locked"] = rut if slot["amount"] <= 0 else -1
             slot["is_vip"] = js_truthy(get("VIP"))
@@ -189,21 +190,21 @@ class HospitalSlot(BasePayload):
 
 
 def _queue_slots(value: Any) -> Any:
-    if not isinstance(value, list):
+    if not is_array(value):
         return []
-    return [{"position": index, **(entry if isinstance(entry, dict) else {})} for index, entry in enumerate(value)]
+    return [{"position": index, **(entry if is_record(entry) else {})} for index, entry in enumerate(value)]
 
 
 def _current_slot(value: Any) -> Any:
-    return {"position": 0, **(value if isinstance(value, dict) else {})}
+    return {"position": 0, **(value if is_record(value) else {})}
 
 
 def _hospital_slots(value: Any) -> Any:
-    if not isinstance(value, list):
+    if not is_array(value):
         return []
-    slots = []
+    slots: list[dict[str, int | float]] = []
     for index, entry in enumerate(value):
-        values = list(entry) if isinstance(entry, list) else []
+        values = list(entry) if is_array(entry) else []
         values += [None] * (7 - len(values))
         slots.append(
             {
@@ -270,7 +271,7 @@ class ProductionList(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _list_id(cls, data: Any) -> Any:
-        if isinstance(data, dict) and "LID" in data:
+        if is_record(data) and "LID" in data:
             return {**data, "LID": js_int(data["LID"])}
         return data
 
@@ -406,7 +407,7 @@ class GetProductionListRequest(BaseRequest):
         never asks for; an empty reply names no list, so it cannot be another
         request's.
         """
-        if not isinstance(payload, dict):
+        if not is_record(payload):
             return False
         return not payload or ("LID" in payload and js_same_number(payload["LID"], self.list_id))
 

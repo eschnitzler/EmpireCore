@@ -69,6 +69,7 @@ from empire_core.protocol.js import (
     js_parse_int,
     js_truthy,
 )
+from empire_core.protocol.shapes import is_array, is_record
 
 from .mailbox import SpyReportArea
 
@@ -83,7 +84,7 @@ def _number(value: Any) -> bool:
 
 
 def _row(names: tuple[str, ...], data: Any) -> Any:
-    if isinstance(data, list):
+    if is_array(data):
         return {name: data[i] if i < len(data) else None for i, name in enumerate(names)}
     return data
 
@@ -133,9 +134,7 @@ class GetBattleLogShortRequest(BaseRequest):
 
     def accepts_reply(self, payload: Any) -> bool:
         """Whether a reply is this message's log: its ``MID``, when sent, is ``MID``."""
-        return isinstance(payload, dict) and (
-            "MID" not in payload or js_number_or_none(payload["MID"]) == self.message_id
-        )
+        return is_record(payload) and ("MID" not in payload or js_number_or_none(payload["MID"]) == self.message_id)
 
 
 class GetBattleLogMiddleRequest(BaseRequest):
@@ -158,7 +157,7 @@ class GetBattleLogMiddleRequest(BaseRequest):
 
     def accepts_reply(self, payload: Any) -> bool:
         """Whether a reply is this log's: its ``LID``, when sent, is ``LID``; the client files it under ``int(LID)``."""
-        return isinstance(payload, dict) and ("LID" not in payload or js_int(payload["LID"]) == self.log_id)
+        return is_record(payload) and ("LID" not in payload or js_int(payload["LID"]) == self.log_id)
 
 
 class GetBattleLogDetailRequest(BaseRequest):
@@ -181,7 +180,7 @@ class GetBattleLogDetailRequest(BaseRequest):
 
     def accepts_reply(self, payload: Any) -> bool:
         """Whether a reply is this log's: its ``LID``, when sent, is ``LID``; the client files it under ``int(LID)``."""
-        return isinstance(payload, dict) and ("LID" not in payload or js_int(payload["LID"]) == self.log_id)
+        return is_record(payload) and ("LID" not in payload or js_int(payload["LID"]) == self.log_id)
 
 
 class ForwardBattleLogRequest(BaseRequest):
@@ -245,9 +244,7 @@ class BattleLogUnit(BasePayload):
 
 
 def _units(value: Any) -> list[BattleLogUnit]:
-    return readable_list(
-        BattleLogUnit, value, accept=lambda e: isinstance(e, list), warn=logger, what="battle log units"
-    )
+    return readable_list(BattleLogUnit, value, accept=is_array, warn=logger, what="battle log units")
 
 
 class SideUnits(BasePayload):
@@ -267,7 +264,7 @@ class SideUnits(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, list):
+        if is_array(data):
             return {"player_id": data[0] if data else None, "units": data[1:]}
         return data
 
@@ -297,10 +294,10 @@ class UnitsBySide(BasePayload):
     def _from_row(cls, data: Any) -> Any:
         if data is None:
             return {}
-        if isinstance(data, list):
+        if is_array(data):
             return {
-                "attacker": data[0] if len(data) > 0 and isinstance(data[0], list) else [],
-                "defender": data[1] if len(data) > 1 and isinstance(data[1], list) else [],
+                "attacker": data[0] if len(data) > 0 and is_array(data[0]) else [],
+                "defender": data[1] if len(data) > 1 and is_array(data[1]) else [],
             }
         return data
 
@@ -337,7 +334,7 @@ class FlankTotals(BasePayload):
 
 
 def _flank_totals_or_none(value: Any) -> FlankTotals | None:
-    if not isinstance(value, list):
+    if not is_array(value):
         return None
     return read_or_none(FlankTotals.model_validate, value, warn=logger, what="a battle log flank")
 
@@ -360,7 +357,7 @@ class MiddlePlayerWave(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         # Client: flanks start at 1 when the first entry is a number, else at 0
         if len(data) <= 1:
@@ -397,10 +394,10 @@ class MiddleWave(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, list):
+        if is_array(data):
             return {
-                "attacker": data[0] if len(data) > 0 and isinstance(data[0], list) else [],
-                "defender": data[1] if len(data) > 1 and isinstance(data[1], list) else [],
+                "attacker": data[0] if len(data) > 0 and is_array(data[0]) else [],
+                "defender": data[1] if len(data) > 1 and is_array(data[1]) else [],
             }
         return data
 
@@ -433,7 +430,7 @@ class DetailFlank(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return {} if data is None else data
         row: dict[str, Any] = {
             "soldiers": data[0] if len(data) > 0 else [],
@@ -441,7 +438,7 @@ class DetailFlank(BasePayload):
         }
         effects = data[2] if len(data) > 2 else None
         if js_truthy(effects):
-            effects = effects if isinstance(effects, list) else []
+            effects = effects if is_array(effects) else []
             for i, name in enumerate(("wall_bonus", "gate_bonus", "moat_bonus")):
                 row[name] = js_int(effects[i] if i < len(effects) else None)
         return row
@@ -470,7 +467,7 @@ class DetailPlayerWave(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         names = ("left", "middle", "right", "courtyard")
         row: dict[str, Any] = {"player_id": data[0] if data and _number(data[0]) else None}
@@ -498,10 +495,10 @@ class DetailWave(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, list):
+        if is_array(data):
             return {
-                "attacker": data[0] if len(data) > 0 and isinstance(data[0], list) else [],
-                "defender": data[1] if len(data) > 1 and isinstance(data[1], list) else [],
+                "attacker": data[0] if len(data) > 0 and is_array(data[0]) else [],
+                "defender": data[1] if len(data) > 1 and is_array(data[1]) else [],
             }
         return data
 
@@ -547,24 +544,24 @@ class BattleLogAbility(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, list):
+        if is_array(data):
             return {"ability_id": data[0] if data else None, "wave_values": data[1] if len(data) > 1 else []}
         return data
 
     @field_validator("wave_values", mode="before")
     @classmethod
     def _readable(cls, value: Any) -> Any:
-        return readable_list(AbilityWaveValue, value, accept=lambda e: isinstance(e, list))
+        return readable_list(AbilityWaveValue, value, accept=is_array)
 
 
 def _abilities(value: Any) -> list[BattleLogAbility]:
     # Client: e.AA && e.AA.forEach(...)
-    return readable_list(BattleLogAbility, value, accept=lambda e: isinstance(e, list), warn=logger, what="abilities")
+    return readable_list(BattleLogAbility, value, accept=is_array, warn=logger, what="abilities")
 
 
 def _commander_or_none(value: Any, handler: ValidatorFunctionWrapHandler, what: str) -> Any:
     # Client: e.AL && LordFactory.createLord(e.AL, !0)
-    if not js_truthy(value) or not isinstance(value, dict):
+    if not js_truthy(value) or not is_record(value):
         return None
     return read_or_none(handler, value, warn=logger, what=what)
 
@@ -634,16 +631,16 @@ class BattleParticipant(BasePayload):
     @classmethod
     def _from_row(cls, data: Any) -> Any:
         row = _row(_PARTICIPANT_ROW, data)
-        if not isinstance(row, dict):
+        if not is_record(row):
             return row
         row = dict(row)
         reputation = row.pop("reputation", None)
         if js_truthy(reputation):
             # Client: i[13][FactionConst.BLUE_FACTION], i[13][FactionConst.RED_FACTION]
-            if isinstance(reputation, list):
+            if is_array(reputation):
                 row["reputation_ursidae"] = reputation[0] if reputation else None
                 row["reputation_gerbrandt"] = reputation[1] if len(reputation) > 1 else None
-            elif isinstance(reputation, dict):
+            elif is_record(reputation):
                 row["reputation_ursidae"] = reputation.get("0")
                 row["reputation_gerbrandt"] = reputation.get("1")
         return row
@@ -936,9 +933,9 @@ class BattleLogShortResponse(BaseResponse):
     @classmethod
     def _copies_into_the_area(cls, data: Any) -> Any:
         # Client: e.SSID&&(e.AI.SSID=e.SSID), e.DAR&&(e.AI.DAR=e.DAR), and an alliance tower's AID, N, ACVC, E
-        if not isinstance(data, dict) or not isinstance(data.get("AI"), dict):
+        if not is_record(data) or not is_record(info := data.get("AI")):
             return data
-        area = dict(data["AI"])
+        area = dict(info)
         for key in ("SSID", "DAR"):
             if js_truthy(data.get(key)):
                 area[key] = data[key]
@@ -1018,11 +1015,7 @@ class BattleLogShortResponse(BaseResponse):
     @field_validator("supporters_wounded", mode="before")
     @classmethod
     def _supporters(cls, value: Any) -> Any:
-        return tuple(
-            readable_list(
-                SupporterWounded, value, accept=lambda e: isinstance(e, list), warn=logger, what="wounded supporters"
-            )
-        )
+        return tuple(readable_list(SupporterWounded, value, accept=is_array, warn=logger, what="wounded supporters"))
 
     @field_validator("advisor_type", "advisor_movement_count", "advisor_movement_number", mode="before")
     @classmethod
@@ -1033,7 +1026,7 @@ class BattleLogShortResponse(BaseResponse):
     @classmethod
     def _found_equipment(cls, value: Any, handler: ValidatorFunctionWrapHandler) -> Equipment | None:
         # Client: e.EQF && CastleEquipmentFactory.createEquipmentVO(e.EQF)
-        if not js_truthy(value) or not isinstance(value, list):
+        if not js_truthy(value) or not is_array(value):
             return None
         return read_or_none(handler, value, warn=logger, what="the equipment found in a battle")
 
@@ -1046,9 +1039,7 @@ class BattleLogShortResponse(BaseResponse):
     @field_validator("participants", mode="before")
     @classmethod
     def _participants(cls, value: Any) -> Any:
-        return readable_list(
-            BattleParticipant, value, accept=lambda e: isinstance(e, list), warn=logger, what="battle log players"
-        )
+        return readable_list(BattleParticipant, value, accept=is_array, warn=logger, what="battle log players")
 
     @field_validator("owners", mode="before")
     @classmethod
@@ -1057,7 +1048,7 @@ class BattleLogShortResponse(BaseResponse):
         return readable_list(
             MapObject,
             value,
-            accept=lambda record: isinstance(record, dict),
+            accept=is_record,
             keep=lambda record: js_truthy(record.get("OID")),
             warn=logger,
             what="battle log owner records",
@@ -1080,7 +1071,7 @@ class BattleLogShortResponse(BaseResponse):
     @classmethod
     def _nested_log(cls, value: Any, handler: ValidatorFunctionWrapHandler) -> Any:
         # Client: parseBattleLogMiddle(i.blm) and parseBattleLogDetail(i.bld) do nothing without a block
-        if not isinstance(value, dict):
+        if not is_record(value):
             return None
         return read_or_none(handler, value, warn=logger, what="a nested battle log")
 
@@ -1194,16 +1185,16 @@ class MiddleCourtyard(BasePayload):
     def _from_rows(cls, data: Any) -> Any:
         if data is None:
             return {}
-        if not isinstance(data, list):
+        if not is_array(data):
             return data
         row: dict[str, Any] = {}
         if not data:
             return row
-        attacker = data[0] if isinstance(data[0], list) else []
+        attacker = data[0] if is_array(data[0]) else []
         row["attacker_troops"] = js_int(attacker[1] if len(attacker) > 1 else None)
         row["attacker_lost"] = js_int(attacker[2] if len(attacker) > 2 else None)
         defender = data[1] if len(data) > 1 else None
-        if isinstance(defender, list) and len(defender) > 2:
+        if is_array(defender) and len(defender) > 2:
             row["defender_troops"] = js_int(defender[1])
             row["defender_lost"] = js_int(defender[2])
             row["has_defender_info"] = True
@@ -1211,11 +1202,11 @@ class MiddleCourtyard(BasePayload):
 
 
 def _middle_waves(value: Any) -> list[MiddleWave]:
-    return readable_list(MiddleWave, value, accept=lambda e: isinstance(e, list), warn=logger, what="battle log waves")
+    return readable_list(MiddleWave, value, accept=is_array, warn=logger, what="battle log waves")
 
 
 def _detail_waves(value: Any) -> list[DetailWave]:
-    return readable_list(DetailWave, value, accept=lambda e: isinstance(e, list), warn=logger, what="battle log waves")
+    return readable_list(DetailWave, value, accept=is_array, warn=logger, what="battle log waves")
 
 
 class BattleLogMiddleResponse(BaseResponse):
@@ -1312,7 +1303,7 @@ class BattleLogMiddleResponse(BaseResponse):
     @field_validator("pre_combat_wave", mode="wrap")
     @classmethod
     def _pre_combat(cls, value: Any, handler: ValidatorFunctionWrapHandler) -> Any:
-        if not js_truthy(value) or not isinstance(value, list):
+        if not js_truthy(value) or not is_array(value):
             return None
         return read_or_none(handler, value, warn=logger, what="a battle log wave")
 
@@ -1320,7 +1311,7 @@ class BattleLogMiddleResponse(BaseResponse):
     @classmethod
     def _reinforcements(cls, value: Any) -> Any:
         # Client: e.RW || [0, 0, 0]
-        return value if isinstance(value, list) and js_truthy(value) else [0, 0, 0]
+        return value if is_array(value) and js_truthy(value) else [0, 0, 0]
 
     @field_validator("courtyard", "support_tools", mode="wrap")
     @classmethod
@@ -1418,7 +1409,7 @@ class BattleLogDetailResponse(BaseResponse):
     @field_validator("pre_combat_wave", "post_combat_wave", mode="wrap")
     @classmethod
     def _extra_wave(cls, value: Any, handler: ValidatorFunctionWrapHandler) -> Any:
-        if not js_truthy(value) or not isinstance(value, list):
+        if not js_truthy(value) or not is_array(value):
             return None
         return read_or_none(handler, value, warn=logger, what="a battle log wave")
 

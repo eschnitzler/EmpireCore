@@ -14,6 +14,8 @@ from typing import Annotated, Any, TypeVar
 
 from pydantic import BeforeValidator
 
+from empire_core.protocol.shapes import is_array, is_array_or_tuple, is_record
+
 from .base import js_number_text as _number_text
 
 _JS_WHITESPACE = "\t\n\v\f\r                  　﻿"
@@ -38,7 +40,7 @@ def _text(value: Any) -> str:
         return str(value) if abs(value) < 10**21 else _number_text(float(value))
     if isinstance(value, float):
         return _number_text(value)
-    if isinstance(value, (list, tuple)):
+    if is_array_or_tuple(value):
         return ",".join("" if entry is None else _text(entry) for entry in value)
     return "[object Object]"
 
@@ -59,7 +61,7 @@ def _number(value: Any) -> float:
             return float(value)
         except OverflowError:
             return math.inf if value > 0 else -math.inf
-    if isinstance(value, (list, tuple)):
+    if is_array_or_tuple(value):
         return _number(_text(value))
     if not isinstance(value, str):
         return math.nan
@@ -117,14 +119,14 @@ def js_same_number(value: Any, expected: int) -> bool:
 
 def row_is_at(row: Any, x: int, y: int) -> bool:
     """Whether a map row ``[area_type, x, y, ...]`` lies at ``(x, y)``."""
-    return isinstance(row, list) and len(row) >= 3 and js_same_number(row[1], x) and js_same_number(row[2], y)
+    return is_array(row) and len(row) >= 3 and js_same_number(row[1], x) and js_same_number(row[2], y)
 
 
 def movement_targets(wrapper: Any, x: int, y: int) -> bool:
     """Whether a movement wrapper's target area row (``M.TA``), when it has one, lies at ``(x, y)``."""
-    movement = wrapper.get("M") if isinstance(wrapper, dict) else None
-    row = movement.get("TA") if isinstance(movement, dict) else None
-    return not (isinstance(row, list) and len(row) >= 3) or row_is_at(row, x, y)
+    movement = wrapper.get("M") if is_record(wrapper) else None
+    row = movement.get("TA") if is_record(movement) else None
+    return not (is_array(row) and len(row) >= 3) or row_is_at(row, x, y)
 
 
 def js_floor(value: Any) -> int:

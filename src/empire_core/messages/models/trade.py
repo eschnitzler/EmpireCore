@@ -17,6 +17,7 @@ from empire_core.map.models import MapObject
 from empire_core.map.models.areas import MapArea
 from empire_core.map.models.items import MapAreaItem
 from empire_core.protocol.base import BaseRequest, BaseResponse, readable_list
+from empire_core.protocol.shapes import is_record
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +66,7 @@ class TradeReportResponse(BaseResponse):
     @field_validator("area", mode="before")
     @classmethod
     def _area(cls, value: Any) -> Any:
-        return value if isinstance(value, (dict, MapArea)) else {}
+        return value if (is_record(value) or isinstance(value, MapArea)) else {}
 
     @property
     def owner_area(self) -> MapAreaItem | None:

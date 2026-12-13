@@ -55,6 +55,7 @@ from empire_core.protocol.js import (
     js_parse_int,
     js_truthy,
 )
+from empire_core.protocol.shapes import is_array, is_record
 from empire_core.protocol.text import decode_json_text, encode_json_text
 
 if TYPE_CHECKING:
@@ -159,7 +160,7 @@ class MessageInfo(BasePayload):
     @model_validator(mode="before")
     @classmethod
     def _from_row(cls, data: Any) -> Any:
-        if isinstance(data, list) and len(data) >= 2:
+        if is_array(data) and len(data) >= 2:
             return dict(zip(_MESSAGE_ROW, data, strict=False))
         return data
 
@@ -760,8 +761,8 @@ class SpyReportResponse(BaseResponse):
     @classmethod
     def _daimyo_rank_into_the_area(cls, data: Any) -> Any:
         # Client: e.DAR&&(e.AI.DAR=e.DAR)
-        if isinstance(data, dict) and js_truthy(data.get("DAR")) and isinstance(data.get("AI"), dict):
-            data = {**data, "AI": {**data["AI"], "DAR": data["DAR"]}}
+        if is_record(data) and js_truthy(data.get("DAR")) and is_record(info := data.get("AI")):
+            data = {**data, "AI": {**info, "DAR": data["DAR"]}}
         return data
 
     @field_validator("legendary_skill_ids", mode="before")
@@ -984,7 +985,7 @@ class DeleteMessagesResponse(BaseResponse):
     @classmethod
     def _one_or_many(cls, value: Any) -> Any:
         # getMessageVOById compares loosely, so "5" finds message 5; an id that is no whole number finds none
-        entries = value if isinstance(value, list) else [value]
+        entries = value if is_array(value) else [value]
         numbers = [js_number_or_none(v) for v in entries if v is not None and not isinstance(v, bool)]
         return [int(n) for n in numbers if n is not None and n == int(n)]
 
@@ -1167,9 +1168,9 @@ class MessagesSentToday(BaseResponse):
     @field_validator("sent", mode="before")
     @classmethod
     def _rows(cls, value: Any) -> Any:
-        if isinstance(value, dict):
+        if is_record(value):
             return value
-        rows = [row for row in list_or_empty(value) if isinstance(row, list) and len(row) > 1]
+        rows = [row for row in list_or_empty(value) if is_array(row) and len(row) > 1]
         return {known(MessageType, js_int(row[0])): js_int(row[1]) for row in rows}
 
     def limit_reached(self, restriction: MessageRestrictionDef) -> bool:

@@ -20,6 +20,7 @@ from typing import Annotated, Any
 from pydantic import BeforeValidator, Field, model_validator
 
 from empire_core.enums import ServerType
+from empire_core.protocol.shapes import is_record
 
 from .base import BaseRequest, BaseResponse, build_command, list_or_empty
 from .js import js_number_or_none, js_string, js_truthy
@@ -237,7 +238,7 @@ class VersionCheckResponse(BaseResponse):
     @model_validator(mode="before")
     @classmethod
     def _fields(cls, value: Any) -> Any:
-        if isinstance(value, dict) and isinstance(raw := value.get("raw"), str):
+        if is_record(value) and isinstance(raw := value.get("raw"), str):
             return {"server_build": raw.split("%")[0] or None}
         return value
 
