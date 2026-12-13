@@ -37,7 +37,7 @@ def test_the_reply_reads_the_object_and_its_points(command, model):
 def test_the_landmark_type_picks_the_command(landmark, command):
     client = make_client({command: xt_packet(command, {"OID": landmark.location_id, "CP": 1250})})
 
-    progress = client.castle.get_landmark_progress(landmark)
+    progress = client.castle.landmarks.get_progress(landmark)
 
     assert conn(client).request_payloads == [(command, {"ID": landmark.location_id})]
     assert progress.points == 1250
@@ -48,6 +48,6 @@ def test_another_area_type_is_refused():
     client = make_client()
 
     with pytest.raises(ValueError):
-        client.castle.get_landmark_progress(castle)
+        client.castle.landmarks.get_progress(castle)
 
     assert conn(client).requested == []

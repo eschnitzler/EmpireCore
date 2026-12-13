@@ -37,16 +37,16 @@ def unlock_client(script=None, level: int = 0):
 
 def test_unlock_kingdom_sends_the_castle_s_kingdom_and_the_direction():
     client = unlock_client()
-    client.castle.unlock_kingdom(PrebuiltCastle.SANDS_KNIGHTLY_CASTLE, KingdomDirection.NORTH)
+    client.castle.kingdoms.unlock(PrebuiltCastle.SANDS_KNIGHTLY_CASTLE, KingdomDirection.NORTH)
     assert conn(client).request_payloads == [("ksc", {"ID": 8, "D": 1, "PWR": 0, "OC2": 0, "SID": 1})]
 
 
 def test_storm_islands_go_without_a_direction_priced_by_their_selection():
     client = unlock_client()
-    client.castle.unlock_kingdom(PrebuiltCastle.STORM_TIDE_OUTPOST)
+    client.castle.kingdoms.unlock(PrebuiltCastle.STORM_TIDE_OUTPOST)
     with pytest.raises(ValueError, match="59000 rubies"):
-        client.castle.unlock_kingdom(PrebuiltCastle.STORM_BASTION)
-    client.castle.unlock_kingdom(PrebuiltCastle.STORM_BASTION, spend_rubies=True)
+        client.castle.kingdoms.unlock(PrebuiltCastle.STORM_BASTION)
+    client.castle.kingdoms.unlock(PrebuiltCastle.STORM_BASTION, spend_rubies=True)
     assert [payload for _, payload in conn(client).request_payloads] == [
         {"ID": 16, "D": 0, "PWR": 0, "OC2": 0, "SID": 4},
         {"ID": 18, "D": 0, "PWR": 0, "OC2": 1, "SID": 4},
@@ -57,25 +57,25 @@ def test_storm_islands_refuse_a_direction_and_ask_for_no_level():
     # onConfirmed always sends D 0; the island selection checks no minLevel (35 for these castles)
     client = unlock_client(level=10)
     with pytest.raises(ValueError, match="no direction"):
-        client.castle.unlock_kingdom(PrebuiltCastle.STORM_TIDE_OUTPOST, KingdomDirection.NORTH)
-    client.castle.unlock_kingdom(PrebuiltCastle.STORM_TIDE_OUTPOST)
+        client.castle.kingdoms.unlock(PrebuiltCastle.STORM_TIDE_OUTPOST, KingdomDirection.NORTH)
+    client.castle.kingdoms.unlock(PrebuiltCastle.STORM_TIDE_OUTPOST)
     assert conn(client).request_payloads == [("ksc", {"ID": 16, "D": 0, "PWR": 0, "OC2": 0, "SID": 4})]
 
 
 def test_another_kingdom_needs_a_direction():
     client = unlock_client()
     with pytest.raises(ValueError, match="direction"):
-        client.castle.unlock_kingdom(PrebuiltCastle.FIRE_KNIGHTLY_CASTLE)
+        client.castle.kingdoms.unlock(PrebuiltCastle.FIRE_KNIGHTLY_CASTLE)
     assert conn(client).request_payloads == []
 
 
 def test_the_ruby_only_castle_needs_consent_and_spend_rubies_pays_missing_resources():
     client = unlock_client()
     with pytest.raises(ValueError, match="29000 rubies"):
-        client.castle.unlock_kingdom(PrebuiltCastle.ICE_LORDLY_CASTLE, KingdomDirection.WEST)
-    client.castle.unlock_kingdom(PrebuiltCastle.ICE_LORDLY_CASTLE, KingdomDirection.WEST, spend_rubies=True)
-    client.castle.unlock_kingdom(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.WEST)
-    client.castle.unlock_kingdom(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.WEST, spend_rubies=True)
+        client.castle.kingdoms.unlock(PrebuiltCastle.ICE_LORDLY_CASTLE, KingdomDirection.WEST)
+    client.castle.kingdoms.unlock(PrebuiltCastle.ICE_LORDLY_CASTLE, KingdomDirection.WEST, spend_rubies=True)
+    client.castle.kingdoms.unlock(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.WEST)
+    client.castle.kingdoms.unlock(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.WEST, spend_rubies=True)
     assert [payload for _, payload in conn(client).request_payloads] == [
         {"ID": 6, "D": 2, "PWR": 0, "OC2": 1, "SID": 2},
         {"ID": 4, "D": 2, "PWR": 0, "OC2": 0, "SID": 2},
@@ -94,15 +94,15 @@ def test_the_ruby_only_castle_needs_consent_and_spend_rubies_pays_missing_resour
 def test_a_castle_that_starts_no_kingdom_is_refused(castle):
     client = unlock_client()
     with pytest.raises(ValueError, match="starts no kingdom"):
-        client.castle.unlock_kingdom(castle, KingdomDirection.WEST)
+        client.castle.kingdoms.unlock(castle, KingdomDirection.WEST)
     assert conn(client).request_payloads == []
 
 
 def test_ruby_price_buys_a_castle_priced_in_resources_at_its_ruby_price():
     client = unlock_client()
     with pytest.raises(ValueError, match="10000 rubies"):
-        client.castle.unlock_kingdom(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.WEST, ruby_price=True)
-    client.castle.unlock_kingdom(
+        client.castle.kingdoms.unlock(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.WEST, ruby_price=True)
+    client.castle.kingdoms.unlock(
         PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.WEST, ruby_price=True, spend_rubies=True
     )
     assert conn(client).request_payloads == [("ksc", {"ID": 4, "D": 2, "PWR": 0, "OC2": 1, "SID": 2})]
@@ -111,21 +111,21 @@ def test_ruby_price_buys_a_castle_priced_in_resources_at_its_ruby_price():
 def test_ruby_price_on_a_castle_without_one_is_refused():
     client = unlock_client()
     with pytest.raises(ValueError, match="no ruby price"):
-        client.castle.unlock_kingdom(PrebuiltCastle.STORM_TIDE_OUTPOST, ruby_price=True, spend_rubies=True)
+        client.castle.kingdoms.unlock(PrebuiltCastle.STORM_TIDE_OUTPOST, ruby_price=True, spend_rubies=True)
     assert conn(client).request_payloads == []
 
 
 def test_a_castle_above_your_level_is_refused():
     client = unlock_client(level=24)
     with pytest.raises(ValueError, match="needs level 25"):
-        client.castle.unlock_kingdom(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.WEST)
+        client.castle.kingdoms.unlock(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.WEST)
     assert conn(client).request_payloads == []
 
 
 def test_a_refused_unlock_raises():
     client = unlock_client({"ksc": xt_packet("ksc", error_code=1)})
     with pytest.raises(CommandError):
-        client.castle.unlock_kingdom(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.SOUTH)
+        client.castle.kingdoms.unlock(PrebuiltCastle.ICE_SIMPLE_CASTLE, KingdomDirection.SOUTH)
 
 
 def test_relocate_sends_the_position():

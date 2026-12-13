@@ -12,23 +12,23 @@ from tests.service_helpers import conn, global_effect_state, make_client, xt_pac
 def test_requires_ruby_consent_before_sending():
     client = make_client(state=global_effect_state())
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.player.activate_global_effect_boost(GlobalEffect.SPEED_BOOST_2)
+        client.player.boosters.activate_global_effect(GlobalEffect.SPEED_BOOST_2)
     assert conn(client).request_payloads == []
 
 
 def test_purchase_acknowledgement_does_not_invent_boosted_state():
     client = make_client(state=global_effect_state())
-    client.player.activate_global_effect_boost(GlobalEffect.SPEED_BOOST_2, spend_rubies=True)
+    client.player.boosters.activate_global_effect(GlobalEffect.SPEED_BOOST_2, spend_rubies=True)
     assert conn(client).request_payloads == [("agb", {"GEID": 2})]
-    assert client.player.boosted_global_effects is None
+    assert client.player.boosters.global_effects is None
 
 
 def test_boosted_state_comes_from_bie_push():
     state = global_effect_state()
     client = make_client(state=state)
-    client.player.activate_global_effect_boost(GlobalEffect.SPEED_BOOST_2, spend_rubies=True)
+    client.player.boosters.activate_global_effect(GlobalEffect.SPEED_BOOST_2, spend_rubies=True)
     state.update_from_packet("bie", {"GE": [2]})
-    boosted = client.player.boosted_global_effects
+    boosted = client.player.boosters.global_effects
     assert boosted is not None
     assert boosted.global_effect_ids == (GlobalEffect.SPEED_BOOST_2,)
 
@@ -44,9 +44,9 @@ def test_boosted_state_comes_from_bie_push():
 def test_purchase_failures_raise_without_retry(reply, error_type):
     client = make_client({"agb": reply}, state=global_effect_state())
     with pytest.raises(error_type):
-        client.player.activate_global_effect_boost(GlobalEffect.SPEED_BOOST_2, spend_rubies=True)
+        client.player.boosters.activate_global_effect(GlobalEffect.SPEED_BOOST_2, spend_rubies=True)
     assert conn(client).request_payloads == [("agb", {"GEID": 2})]
-    assert client.player.boosted_global_effects is None
+    assert client.player.boosters.global_effects is None
 
 
 def test_public_models_match_the_client_command():
@@ -62,19 +62,19 @@ def test_purchase_requires_a_running_booster_event():
 
     client = make_client(state=logged_in_state())
     with pytest.raises(EventNotRunningError):
-        client.player.activate_global_effect_boost(2, spend_rubies=True)
+        client.player.boosters.activate_global_effect(2, spend_rubies=True)
     assert conn(client).request_payloads == []
 
 
 def test_purchase_requires_an_offered_effect():
     client = make_client(state=global_effect_state())
     with pytest.raises(ValueError, match="not offered"):
-        client.player.activate_global_effect_boost(11, spend_rubies=True)
+        client.player.boosters.activate_global_effect(11, spend_rubies=True)
     assert conn(client).request_payloads == []
 
 
 def test_ruby_consent_error_names_the_current_offer_price():
     client = make_client(state=global_effect_state())
     with pytest.raises(ValueError, match="2500"):
-        client.player.activate_global_effect_boost(2)
+        client.player.boosters.activate_global_effect(2)
     assert conn(client).request_payloads == []

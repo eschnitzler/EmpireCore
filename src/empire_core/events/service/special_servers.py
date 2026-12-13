@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from empire_core.enums import Kingdom, ServerType
-from empire_core.events.service.base import EventsBaseMixin
+from empire_core.events.special_server_models import GetPreviousSpecialServerRunsRequest, PreviousSpecialServerRuns
 from empire_core.gamedata.ids.events import Event
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import PrebuiltCastle
@@ -54,14 +55,19 @@ _SPECIAL_SERVER_EVENTS = {
 }
 
 
-class SpecialServersMixin(EventsBaseMixin):
+class SpecialServersService(BaseService):
+    """Read special server results, ranks and timers, and choose a castle.
+
+    Reached as ``client.events.special_servers``.
+    """
+
     def get_horizon_rank(self, alliance_id: int, *, timeout: float = 5.0) -> GetHorizonRankResponse:
         """Request your alliance's current Beyond the Horizon rank (abgph).
 
         Requires a running Beyond the Horizon event. Supply your alliance on the event server.
         Client: ``CastleAllianceBattleGroundEventDialogScoring.show`` (bundle 71907).
         """
-        self._require_running(Event.BEYOND_THE_HORIZON)
+        self.client.events._require_running(Event.BEYOND_THE_HORIZON)
         return self.request(GetHorizonRankRequest(alliance_id=alliance_id), GetHorizonRankResponse, timeout=timeout)
 
     def get_horizon_timers(self, *, timeout: float = 5.0) -> GetHorizonTimersResponse:
@@ -70,7 +76,7 @@ class SpecialServersMixin(EventsBaseMixin):
         The event must run; the server refuses unavailable server context. Timers are a reply snapshot.
         Client: ``C2SAllianceBattleGroundGetTimersVO`` (bundle 54330), ``parseTRT`` (144811).
         """
-        self._require_running(Event.BEYOND_THE_HORIZON)
+        self.client.events._require_running(Event.BEYOND_THE_HORIZON)
         return self.request(GetHorizonTimersRequest(), GetHorizonTimersResponse, timeout=timeout)
 
     def get_player_performance(
@@ -82,7 +88,7 @@ class SpecialServersMixin(EventsBaseMixin):
         serialized, but a late reply after a timeout cannot be distinguished from the next request.
         Client: ``C2SGetPlayerPerformanceVO`` (bundle 34268-34272), ``GPECommand`` (127239-127248).
         """
-        self._require_running(event)
+        self.client.events._require_running(event)
         return self.request(
             GetPlayerPerformanceRequest(event_id=int(event), player_id=player_id),
             GetPlayerPerformanceResponse,
@@ -96,20 +102,20 @@ class SpecialServersMixin(EventsBaseMixin):
         Board pages use ranking.get_highscore; tsh has no pagination or previous-run selector.
         Client: ``TempServerEventVO.parseOwnRanks`` (bundle 118163).
         """
-        self._require_running(Event.OUTER_REALMS)
+        self.client.events._require_running(Event.OUTER_REALMS)
         return self.request(GetOuterRealmsRanksRequest(), GetOuterRealmsRanksResponse, timeout=timeout)
 
     @property
-    def current_server(self) -> CurrentServer | None:
+    def current(self) -> CurrentServer | None:
         """The kind of server this session is on, from the last ``tse`` push; None until one arrived."""
         return self.client.state.get_current_server()
 
     @property
-    def special_server_castles(self) -> SpecialServerCastles | None:
+    def castles(self) -> SpecialServerCastles | None:
         """Your castles on the special servers, from the last ``tcc`` push; None until one arrived."""
         return self.client.state.get_special_server_castles()
 
-    def select_special_server_castle(
+    def select_castle(
         self,
         castle: PrebuiltCastle,
         server_type: ServerType,
@@ -160,7 +166,7 @@ class SpecialServersMixin(EventsBaseMixin):
         if ruby_price and rubies <= 0:
             raise ValueError(f"prebuilt castle {int(castle)} has no ruby price")
         self._require_spend_rubies(spend_rubies, f"the castle costs {rubies} rubies" if rubies else None)
-        self._require_running(_SPECIAL_SERVER_EVENTS[server_type])
+        self.client.events._require_running(_SPECIAL_SERVER_EVENTS[server_type])
         self.request(
             SelectSpecialServerCastleRequest(
                 castle_id=row.prebuilt_castle_id, ruby_castle=selection.is_ruby_castle(row), server_type=server_type
@@ -183,7 +189,22 @@ class SpecialServersMixin(EventsBaseMixin):
             timeout=timeout,
         ).amount
 
-    def get_charge_camp_effects(self, x: int, y: int, *, timeout: float = 5.0) -> ChargeCampEffects:
+    def get_previous_runs(self, *, timeout: float = 5.0) -> PreviousSpecialServerRuns:
+        """Request when the Outer Realms and Beyond the Horizon last ran.
+
+        Client: ``CastleHighscoreDialog.getGlobalServerInfo`` (bundle line 27707), ``GPRCommand.executeCommand``
+        (bundle line 128892)
+        """
+        return self.request(GetPreviousSpecialServerRunsRequest(), PreviousSpecialServerRuns, timeout=timeout)
+
+
+class ChargeCampService(BaseService):
+    """Read, reroll and apply charge camp effects in the Outer Realms.
+
+    Reached as ``client.events.charge_camp``.
+    """
+
+    def get_effects(self, x: int, y: int, *, timeout: float = 5.0) -> ChargeCampEffects:
         """
         Request the Outer Realms charge camp's effect and the one a reroll offered (gce).
 
@@ -192,10 +213,10 @@ class SpecialServersMixin(EventsBaseMixin):
         """
         return self.request(GetChargeCampEffectsRequest(x=x, y=y), ChargeCampEffects, timeout=timeout)
 
-    def reroll_charge_camp_effect(self, x: int, y: int, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
+    def reroll_effect(self, x: int, y: int, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
         """
-        Reroll the Outer Realms charge camp's effect for rubies (ccr); :meth:`get_charge_camp_effects`
-        then shows the offered effect, and :meth:`apply_charge_camp_effect` takes it.
+        Reroll the Outer Realms charge camp's effect for rubies (ccr); :meth:`get_effects`
+        then shows the offered effect, and :meth:`apply_effect` takes it.
 
         Raises:
             ValueError: ``spend_rubies`` is False; a reroll always costs rubies
@@ -212,7 +233,7 @@ class SpecialServersMixin(EventsBaseMixin):
             spend_rubies=spend_rubies,
         )
 
-    def apply_charge_camp_effect(self, x: int, y: int, *, timeout: float = 5.0) -> None:
+    def apply_effect(self, x: int, y: int, *, timeout: float = 5.0) -> None:
         """
         Take the rerolled effect in place of the Outer Realms charge camp's effect (ace).
 
@@ -221,7 +242,14 @@ class SpecialServersMixin(EventsBaseMixin):
         """
         self.request(ApplyChargeCampEffectRequest(x=x, y=y), ApplyChargeCampEffectResponse, timeout=timeout)
 
-    def get_berimond_targets(self, *, timeout: float = 5.0) -> tuple[BerimondTarget, ...]:
+
+class BerimondService(BaseService):
+    """Enter Berimond and track its targets, balance, points and kingdom status.
+
+    Reached as ``client.events.berimond``.
+    """
+
+    def get_targets(self, *, timeout: float = 5.0) -> tuple[BerimondTarget, ...]:
         """Request special camp candidate identifiers in Battle for Berimond.
 
         Requires the running event. Ids refer to special camps, not map area ids;
@@ -229,28 +257,28 @@ class SpecialServersMixin(EventsBaseMixin):
         Client: ``FactionCapitalMapobjectVO.parseAreaInfo`` / ``FactionTowerMapobjectVO.parseAreaInfo``
         (bundle 22772-22773, 22818-22819), ``AFDCommand`` (127742-127743).
         """
-        self._require_running(Event.BATTLE_FOR_BERIMOND)
+        self.client.events._require_running(Event.BATTLE_FOR_BERIMOND)
         return self.request(GetBerimondTargetsRequest(), GetBerimondTargetsResponse, timeout=timeout).targets
 
-    def get_berimond_balance(self, *, timeout: float = 5.0) -> BerimondBalance:
+    def get_balance(self, *, timeout: float = 5.0) -> BerimondBalance:
         """Request the red and blue faction player counts in Battle for Berimond.
 
         Requires the running event. This read does not require choosing or joining a faction.
         Client: ``CastleDecoShopPanel.show`` (bundle 9302), ``FGBCommand`` (127789-127791).
         """
-        self._require_running(Event.BATTLE_FOR_BERIMOND)
+        self.client.events._require_running(Event.BATTLE_FOR_BERIMOND)
         return self.request(GetBerimondBalanceRequest(), BerimondBalance, timeout=timeout)
 
-    def get_berimond_points(self, *, timeout: float = 5.0) -> BerimondPoints:
+    def get_points(self, *, timeout: float = 5.0) -> BerimondPoints:
         """Request the Gerbrandt and Ursidae points in Battle for Berimond.
 
         Requires the running event.
         Client: ``C2SGetFactionPointsVO`` (bundle 66177), ``GFPCommand`` (127917).
         """
-        self._require_running(Event.BATTLE_FOR_BERIMOND)
+        self.client.events._require_running(Event.BATTLE_FOR_BERIMOND)
         return self.request(GetBerimondPointsRequest(), BerimondPoints, timeout=timeout)
 
-    def join_berimond(self, camp: PrebuiltCastle, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
+    def join(self, camp: PrebuiltCastle, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
         """Join Battle for Berimond with one of its prebuilt camps, e.g. ``PrebuiltCastle.BERIMOND_SIMPLE_CAMP``.
 
         A camp whose only price is rubies is bought with them and needs ``spend_rubies``; any other is
@@ -268,7 +296,7 @@ class SpecialServersMixin(EventsBaseMixin):
         ``PrebuiltCastleItemVO.isPremium`` (142354); ``CastleResourceWaitDialogProperties.getResourceSkipCommand``
         (35237) sends ``PWR``; ``FSCCommand`` (127885).
         """
-        self._require_running(Event.BATTLE_FOR_BERIMOND)
+        self.client.events._require_running(Event.BATTLE_FOR_BERIMOND)
         row = self._prebuilt_castle(camp)
         if Kingdom.BERIMOND not in row.space_ids:
             raise ValueError(f"prebuilt castle {int(camp)} is no Battle for Berimond camp")
@@ -280,7 +308,7 @@ class SpecialServersMixin(EventsBaseMixin):
         self.execute(request, timeout=timeout, spend_rubies=spend_rubies)
 
     @property
-    def berimond_kingdom_status(self) -> BerimondKingdomStatus | None:
+    def kingdom_status(self) -> BerimondKingdomStatus | None:
         """Battle for Berimond's last kingdom status; None while it is not running or none has come."""
         event = self.client.state.get_event(Event.BATTLE_FOR_BERIMOND)
         return event.kingdom_status if event is not None else None

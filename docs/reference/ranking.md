@@ -25,11 +25,11 @@ for alliance boards. These requests concern the current season, not a previous r
 
 ::: empire_core.ranking.event_models
 
-`client.events.get_horizon_rank(alliance_id)` returns only your alliance's
-rank; `get_horizon_timers()` returns relink/revival seconds. Both require a
-running Beyond the Horizon event. `get_player_performance(event, player_id)` requests
+`client.events.special_servers.get_horizon_rank(alliance_id)` returns only your alliance's
+rank; `special_servers.get_horizon_timers()` returns relink/revival seconds. Both require a
+running Beyond the Horizon event. `special_servers.get_player_performance(event, player_id)` requests
 `gpe` counters as `PerformanceStatistic` values (unknown ids stay integers).
-`get_outer_realms_ranks()` returns current daily and overall points/ranks.
+`special_servers.get_outer_realms_ranks()` returns current daily and overall points/ranks.
 Unavailable event context raises `EventNotRunningError`; unavailable server
 context and other refusals raise `CommandError`. Transport failures propagate.
 

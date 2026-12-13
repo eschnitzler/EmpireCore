@@ -120,7 +120,7 @@ class BuyReturnSpeedBoosterRequest(HireRequest):
 
 class HireResponse(BaseResponse):
     """
-    Your coins and rubies and your boosters after a hire; the boosters also reach ``client.player.boosts``.
+    Your coins and rubies and your boosters after a hire; the boosters also reach ``client.player.boosters.current``.
 
     Client: ``BCSCommand``, ``BMSCommand``, ``BRSCommand``, ``OVSCommand`` and ``BISCommand``
     ``executeCommand`` (bundle lines 627398, 627622, 627711, 627756, 627576) hand ``gcu`` to

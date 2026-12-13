@@ -51,7 +51,7 @@ class CraftingState(StateBase):
         it; None until one arrived.
 
         Their times are as of the packet that sent each queue, and their slots are only the ones it listed, with
-        the unlock times apart; ``client.castle.crafting_queues`` lays them out from the game data.
+        the unlock times apart; ``client.castle.crafting.queues`` lays them out from the game data.
         """
         with self._lock:
             return None if self.crafting_queues is None else tuple(self.crafting_queues.values())

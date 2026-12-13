@@ -34,18 +34,18 @@ def test_an_unreadable_login_section_is_logged(caplog):
 
 
 def owned(state) -> bool | None:
-    flag = make_client(state=state).player.premium_flag
+    flag = make_client(state=state).player.account.premium_flag
     return None if flag is None else flag.has_premium_flag
 
 
 class TestState:
     def test_none_before_the_login_data_brings_it(self):
         client = make_client(state=logged_in_state())
-        assert client.player.premium_flag is None
+        assert client.player.account.premium_flag is None
 
     def test_the_login_section_is_applied_and_stamped(self):
         client = make_client(state=logged_in_state(gpf={"PF": 1}))
-        flag = client.player.premium_flag
+        flag = client.player.account.premium_flag
         assert flag is not None and flag.has_premium_flag
         assert client.state.get_last_packet_time("gpf") is not None
 

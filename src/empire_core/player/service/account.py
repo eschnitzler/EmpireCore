@@ -1,4 +1,4 @@
-"""Your coat of arms, premium flag, player name, email address and password."""
+"""Coat of arms, premium flag, player name and credentials."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from empire_core.player.models.credentials import (
     SetMigrationPasswordRequest,
 )
 from empire_core.protocol.text import SMARTFOX_INVALID_CHARS, is_smartfox_valid
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import CoatOfArmsSymbolId
@@ -57,10 +57,8 @@ def _require_valid_password(password: SecretStr) -> None:
         )
 
 
-class AccountMixin(ServiceMixin):
-    # =========================================================================
-    # Coat of arms
-    # =========================================================================
+class PlayerAccountService(BaseService):
+    """Coat of arms, premium flag, player name and credentials."""
 
     @property
     def coat_of_arms(self) -> CoatOfArmsResponse | None:
@@ -164,16 +162,12 @@ class AccountMixin(ServiceMixin):
         )
         self.request(BuyPremiumFlagRequest(), BuyPremiumFlagResponse, timeout=timeout, spend_rubies=spend_rubies)
 
-    # =========================================================================
-    # Player name, email address and password
-    # =========================================================================
-
     @property
-    def player_name_change_info(self) -> PlayerNameChangeInfoResponse | None:
-        """Your player name changes and cooldown, from the last :meth:`get_player_name_change_info`; None before."""
+    def name_change_info(self) -> PlayerNameChangeInfoResponse | None:
+        """Your player name changes and cooldown, from the last :meth:`get_name_change_info`; None before."""
         return self.client.state.get_player_name_change_info()
 
-    def get_player_name_change_info(self, *, timeout: float = 5.0) -> PlayerNameChangeInfoResponse:
+    def get_name_change_info(self, *, timeout: float = 5.0) -> PlayerNameChangeInfoResponse:
         """
         Request how often you have changed your name and when you may change it again; its
         ``cost_rubies(game_data)`` prices the next change.
@@ -185,13 +179,13 @@ class AccountMixin(ServiceMixin):
         """
         return self.request(PlayerNameChangeInfoRequest(), PlayerNameChangeInfoResponse, timeout=timeout)
 
-    def change_player_name(self, name: str, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
+    def change_name(self, name: str, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
         """
         Change your player name to ``name``, the name other players see. This cannot be undone but by another
         paid change, and a cooldown follows it.
 
         The first change is free, each later one costs rubies (the game data's ``player_name_changes``), priced
-        from a fresh :meth:`get_player_name_change_info`. Whether the name you log in with changes too is unverified;
+        from a fresh :meth:`get_name_change_info`. Whether the name you log in with changes too is unverified;
         the client changes nothing about its login.
 
         Args:
@@ -209,7 +203,7 @@ class AccountMixin(ServiceMixin):
         Client: ``CastleChangePlayerNameDialog.onClick`` and ``changeName`` (bundle lines 73164, 73185),
         ``CPNECommand.executeCommand`` (bundle line 120509)
         """
-        info = self.get_player_name_change_info(timeout=timeout)
+        info = self.get_name_change_info(timeout=timeout)
         if (seconds := info.remaining_cooldown_seconds()) > 0:
             raise ValueError(f"your name may change again in {seconds:.0f} seconds")
         rubies = info.cost_rubies(self._require_game_data())
@@ -341,6 +335,6 @@ class AccountMixin(ServiceMixin):
         self.execute(ResendVerificationLinkRequest(link=link), timeout=timeout)
 
     @property
-    def account_deletion(self) -> AccountDeletion | None:
+    def deletion(self) -> AccountDeletion | None:
         """When your account is deleted, from the last ``psd`` push; None until one arrived."""
         return self.client.state.get_account_deletion()

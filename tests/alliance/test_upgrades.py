@@ -43,7 +43,7 @@ def upgrade_client(*, series=6, current=0, duration=-1, ruby_cost=0, reply=None,
 
 def test_upgrade_returns_treasury_and_buffs_and_sends_default_level():
     client = upgrade_client()
-    result = client.alliance.upgrade(AllianceBuffType.FORGE_UPGRADE)
+    result = client.alliance.settings.upgrade(AllianceBuffType.FORGE_UPGRADE)
     assert result.storage.rubies == 900
     assert result.buildings[0].building_type == AllianceBuffType.FORGE_UPGRADE
     assert result.buildings[0].level == 1
@@ -54,16 +54,16 @@ def test_upgrade_returns_treasury_and_buffs_and_sends_default_level():
 def test_permanent_cost_uses_next_level_instead_of_wire_level():
     client = upgrade_client(current=1, ruby_cost=50, level=2)
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.alliance.upgrade(6)
+        client.alliance.settings.upgrade(6)
     assert conn(client).requested == ["ain"]
-    assert client.alliance.upgrade(6, spend_rubies=True).storage.rubies == 900
+    assert client.alliance.settings.upgrade(6, spend_rubies=True).storage.rubies == 900
 
 
 def test_custom_temporary_cost_uses_selected_level():
     client = upgrade_client(series=12, duration=60, ruby_cost=50, level=2)
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.alliance.upgrade(12, level=2)
-    client.alliance.upgrade(12, level=2, spend_rubies=True)
+        client.alliance.settings.upgrade(12, level=2)
+    client.alliance.settings.upgrade(12, level=2, spend_rubies=True)
     assert conn(client).request_payloads[-1] == ("aug", {"BT": 12, "L": 2})
 
 
@@ -71,7 +71,7 @@ def test_custom_temporary_cost_uses_selected_level():
 def test_unsupported_upgrade_sends_nothing(series, level):
     client = upgrade_client()
     with pytest.raises(ValueError):
-        client.alliance.upgrade(series, level=level)
+        client.alliance.settings.upgrade(series, level=level)
     assert conn(client).requested == []
 
 
@@ -81,7 +81,7 @@ def test_unsupported_upgrade_sends_nothing(series, level):
 def test_malformed_upgrade_reply_does_not_apply(reply):
     client = upgrade_client(reply=reply)
     with pytest.raises(PacketError):
-        client.alliance.upgrade(6)
+        client.alliance.settings.upgrade(6)
     assert client.alliance.own_alliance is not None
     assert client.alliance.own_alliance.buildings[0].level == 0
 
@@ -90,7 +90,7 @@ def test_malformed_upgrade_reply_does_not_apply(reply):
 def test_upgrade_refusal_and_transport_errors_preserve_their_type(failure):
     client = upgrade_client(reply=failure)
     with pytest.raises(type(failure)):
-        client.alliance.upgrade(6)
+        client.alliance.settings.upgrade(6)
 
 
 def test_upgrade_cannot_apply_after_membership_aba():
@@ -106,7 +106,7 @@ def test_upgrade_cannot_apply_after_membership_aba():
 
     conn(client).on_packet = incoming
     with pytest.raises(ReplyMismatchError):
-        client.alliance.upgrade(6)
+        client.alliance.settings.upgrade(6)
     assert client.alliance.own_alliance is not None and client.alliance.own_alliance.name == "New membership"
 
 
@@ -123,14 +123,14 @@ def test_later_buff_push_and_member_timers_survive_upgrade_reply():
             state.update_from_packet("abl", {"ABL": [{"BT": 999999, "L": 9, "CD": 60}]})
 
     conn(client).on_packet = incoming
-    client.alliance.upgrade(6)
+    client.alliance.settings.upgrade(6)
     assert client.alliance.own_alliance is not None
     assert client.alliance.own_alliance.buildings[0].building_type == 999999
 
 
 def test_reply_buff_series_are_typed_and_unknown_ids_survive():
     client = upgrade_client(reply={"STO": {}, "ABL": [{"BT": 6, "L": 1, "CD": -1}, {"BT": 999999, "L": 3, "CD": 5}]})
-    result = client.alliance.upgrade(6)
+    result = client.alliance.settings.upgrade(6)
     assert isinstance(result.buildings[0].building_type, AllianceBuffType)
     assert result.buildings[1].building_type == 999999
 
@@ -147,14 +147,14 @@ def test_unknown_or_malformed_cost_cannot_authorize_ruby_spending():
         },
     )
     with pytest.raises(ValueError):
-        client.alliance.upgrade(6, spend_rubies=True)
+        client.alliance.settings.upgrade(6, spend_rubies=True)
     assert "aug" not in conn(client).requested
 
 
 def test_permanent_upgrade_maximum_is_rejected():
     client = upgrade_client(current=3)
     with pytest.raises(ValueError, match="maximum"):
-        client.alliance.upgrade(6)
+        client.alliance.settings.upgrade(6)
     assert conn(client).requested == ["ain"]
 
 
@@ -162,7 +162,7 @@ def test_active_customizable_boost_cannot_change_level():
     client = upgrade_client(series=12, current=2, duration=60)
     conn(client).script["ain"] = xt_packet("ain", {"A": {"AID": 301, "ABL": [{"BT": 12, "L": 2, "CD": 60}]}})
     with pytest.raises(ValueError, match="prolonged"):
-        client.alliance.upgrade(12, level=1)
+        client.alliance.settings.upgrade(12, level=1)
     assert "aug" not in conn(client).requested
 
 
@@ -170,7 +170,7 @@ def test_preflight_other_alliance_cannot_authorize_upgrade():
     client = upgrade_client()
     conn(client).script["ain"] = xt_packet("ain", {"A": {"AID": 401, "ABL": [{"BT": 6, "L": 0, "CD": -1}]}})
     with pytest.raises((PacketError, EmpireTimeoutError)):
-        client.alliance.upgrade(6)
+        client.alliance.settings.upgrade(6)
     assert "aug" not in conn(client).requested
 
 
@@ -179,21 +179,21 @@ def test_temporary_prerequisite_must_be_known_and_held():
     assert client.game_data is not None
     client.game_data.alliance_buffs[101].required_buff_id = 999
     with pytest.raises(ValueError, match="prerequisite"):
-        client.alliance.upgrade(7)
+        client.alliance.settings.upgrade(7)
     assert "aug" not in conn(client).requested
 
 
 def test_standard_temporary_boost_can_prolong_at_maximum():
     client = upgrade_client(series=7, current=3, duration=60, ruby_cost=25, level=3)
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.alliance.upgrade(7)
-    client.alliance.upgrade(7, spend_rubies=True)
+        client.alliance.settings.upgrade(7)
+    client.alliance.settings.upgrade(7, spend_rubies=True)
     assert conn(client).request_payloads[-1] == ("aug", {"BT": 7, "L": 1})
 
 
 def test_valid_empty_upgrade_buff_list_clears_cached_buffs():
     client = upgrade_client(reply={"STO": {"C2": 0}, "ABL": []})
-    assert client.alliance.upgrade(6).buildings == []
+    assert client.alliance.settings.upgrade(6).buildings == []
     assert client.alliance.own_alliance is not None and client.alliance.own_alliance.buildings == []
 
 
@@ -210,7 +210,7 @@ def test_upgrade_reply_preserves_later_alliance_details_and_fame_push():
             state.update_from_packet("afa", {"CF": 42, "HF": 50})
 
     conn(client).on_packet = incoming
-    client.alliance.upgrade(6)
+    client.alliance.settings.upgrade(6)
     alliance = client.alliance.own_alliance
     assert alliance is not None and alliance.name == "Later" and alliance.glory_points == 42
     assert alliance.storage is not None and alliance.storage.rubies == 7
@@ -240,7 +240,7 @@ def test_upgrade_partial_update_keeps_member_timer_and_linked_info():
             members.append(alliance.members[0])
 
     conn(client).on_packet = incoming
-    client.alliance.upgrade(6)
+    client.alliance.settings.upgrade(6)
     alliance = client.alliance.own_alliance
     assert alliance is not None
     assert alliance.members[0].received_at == members[0].received_at
@@ -259,7 +259,7 @@ def test_unknown_cost_kind_is_rejected_even_with_consent():
         },
     )
     with pytest.raises(ValueError, match="unknown.*cost"):
-        client.alliance.upgrade(6, spend_rubies=True)
+        client.alliance.settings.upgrade(6, spend_rubies=True)
     assert "aug" not in conn(client).requested
 
 
@@ -275,7 +275,7 @@ def test_named_currency_treasury_cost_is_resolved_from_game_data():
             ],
         },
     )
-    client.alliance.upgrade(6)
+    client.alliance.settings.upgrade(6)
     assert conn(client).request_payloads[-1] == ("aug", {"BT": 6, "L": 1})
 
 
@@ -293,7 +293,7 @@ def test_newer_buff_state_invalidates_free_to_paid_preflight(command, consent):
 
     conn(client).on_packet = incoming
     with pytest.raises(ValueError, match="changed"):
-        client.alliance.upgrade(6, spend_rubies=consent)
+        client.alliance.settings.upgrade(6, spend_rubies=consent)
     assert "aug" not in conn(client).requested
 
 
@@ -309,7 +309,7 @@ def test_newer_active_customizable_level_invalidates_preflight(command):
 
     conn(client).on_packet = incoming
     with pytest.raises(ValueError, match="changed"):
-        client.alliance.upgrade(12, level=1, spend_rubies=True)
+        client.alliance.settings.upgrade(12, level=1, spend_rubies=True)
     assert "aug" not in conn(client).requested
 
 
@@ -336,7 +336,7 @@ def test_raw_cost_columns_cannot_be_bypassed_or_malformed(costs, consent):
         },
     )
     with pytest.raises(ValueError):
-        client.alliance.upgrade(6, spend_rubies=consent)
+        client.alliance.settings.upgrade(6, spend_rubies=consent)
     assert "aug" not in conn(client).requested
 
 
@@ -359,7 +359,7 @@ def test_invalid_normalized_costs_never_authorize_send(amount):
         },
     )
     with pytest.raises(ValueError):
-        client.alliance.upgrade(6, spend_rubies=True)
+        client.alliance.settings.upgrade(6, spend_rubies=True)
     assert "aug" not in conn(client).requested
 
 
@@ -381,22 +381,22 @@ def test_plain_normalized_costs_remain_supported_and_require_consent():
         },
     )
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.alliance.upgrade(6)
-    client.alliance.upgrade(6, spend_rubies=True)
+        client.alliance.settings.upgrade(6)
+    client.alliance.settings.upgrade(6, spend_rubies=True)
     assert conn(client).request_payloads[-1] == ("aug", {"BT": 6, "L": 1})
 
 
 def test_push_received_during_cost_authorization_is_checked_before_send(monkeypatch):
     client = upgrade_client(ruby_cost=50, level=2)
-    authorize = client.alliance._require_spend_rubies
+    authorize = client.alliance.settings._require_spend_rubies
 
     def received_push(spend_rubies, cost):
         authorize(spend_rubies, cost)
         client.state.update_from_packet("abl", {"ABL": [{"BT": 6, "L": 1, "CD": -1}]})
 
-    monkeypatch.setattr(client.alliance, "_require_spend_rubies", received_push)
+    monkeypatch.setattr(client.alliance.settings, "_require_spend_rubies", received_push)
     with pytest.raises(ValueError, match="changed"):
-        client.alliance.upgrade(6, spend_rubies=True)
+        client.alliance.settings.upgrade(6, spend_rubies=True)
     assert "aug" not in conn(client).requested
 
 
@@ -416,7 +416,7 @@ def test_composite_or_boolean_raw_costs_never_authorize_send(column, value, cons
         },
     )
     with pytest.raises(ValueError):
-        client.alliance.upgrade(6, spend_rubies=consent)
+        client.alliance.settings.upgrade(6, spend_rubies=consent)
     assert "aug" not in conn(client).requested
 
 
@@ -433,8 +433,8 @@ def test_scalar_raw_ruby_costs_remain_supported(value):
         },
     )
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.alliance.upgrade(6)
-    client.alliance.upgrade(6, spend_rubies=True)
+        client.alliance.settings.upgrade(6)
+    client.alliance.settings.upgrade(6, spend_rubies=True)
     assert conn(client).request_payloads[-1] == ("aug", {"BT": 6, "L": 1})
 
 

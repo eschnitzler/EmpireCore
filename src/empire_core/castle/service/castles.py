@@ -27,8 +27,6 @@ from empire_core.castle.models.landmarks import (
     MonumentResetResponse,
     RoyalTowerListResponse,
 )
-from empire_core.castle.models.mercenaries import MercenaryMissionsResponse
-from empire_core.castle.models.research import ResearchInfoResponse
 from empire_core.castle.models.resources import (
     CastleResources,
     GetProductionRequest,
@@ -36,19 +34,14 @@ from empire_core.castle.models.resources import (
     GetResourcesRequest,
     GetResourcesResponse,
 )
-from empire_core.castle.models.tax import TaxInfo
-from empire_core.castle.models.upkeep import ConstructionItemExpiryResponse, ResourcePoolResponse
-from empire_core.castle.models.villages import GetVillageListRequest, VillageListResponse
-from empire_core.enums import JudgementOption, Kingdom, KingdomDirection, MapItemType, ResourceCartType, SessionLocation
-from empire_core.exceptions import UnknownCastleError
+from empire_core.enums import JudgementOption, Kingdom, KingdomDirection, MapItemType, SessionLocation
+from empire_core.exceptions import ReplyMismatchError, UnknownCastleError
 from empire_core.gamedata import HorseStats
 from empire_core.map.models.items import MapAreaItem
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService, ServiceMixin
 
 if TYPE_CHECKING:
-    from empire_core.castle.models.collect import MineStatus, ResourceCart
     from empire_core.castle.models.permanent import PermanentCastle
-    from empire_core.castle.models.wishing_well import WishingWellResponse
     from empire_core.gamedata import Judgement, PrebuiltCastle
     from empire_core.state.models import Castle, JoinedArea
 
@@ -61,9 +54,13 @@ _LANDMARK_PROGRESS: dict[
 
 
 class CastlesMixin(ServiceMixin):
-    # =========================================================================
-    # Castle List Operations
-    # =========================================================================
+    def _join_construction_area(self, castle_id: int, kingdom: Kingdom, timeout: float) -> int:
+        self.join(castle_id, timeout=timeout)
+        revision = self.client.state.area_revision
+        area = self.client.state.get_joined_area()
+        if area is None or area.castle_id != castle_id or area.kingdom_id != kingdom:
+            raise ReplyMismatchError(castle_id, area.castle_id if area and area.castle_id is not None else -1)
+        return revision
 
     @property
     def castles(self) -> list[Castle]:
@@ -138,184 +135,6 @@ class CastlesMixin(ServiceMixin):
         """See :meth:`GameState.is_in_occupied_castle`."""
         return self.client.state.is_in_occupied_castle()
 
-    @property
-    def mines(self) -> dict[int, MineStatus]:
-        """The joined castle's mines by object id, as the last ``gsm`` sent them."""
-        return self.client.state.get_mines()
-
-    @property
-    def resource_carts(self) -> list[ResourceCart]:
-        """The joined castle's resource carts, wood, stone and food, as the last ``rci`` sent them."""
-        return self.client.state.get_resource_carts()
-
-    def resource_cart(self, cart_type: ResourceCartType) -> ResourceCart | None:
-        """The cart of one resource in the last ``rci``; ``None`` before any."""
-        return self.client.state.get_resource_cart(cart_type)
-
-    @property
-    def laboratories(self) -> LaboratoryListResponse | None:
-        """Your laboratories, from the last ``gll``; None until one arrived."""
-        return self.client.state.get_laboratories()
-
-    @property
-    def laboratory_reset(self) -> LaboratoryResetResponse | None:
-        """When the laboratories reset next, from the last ``lrr`` that counted down; None until one arrived."""
-        return self.client.state.get_laboratory_reset()
-
-    @property
-    def royal_towers(self) -> RoyalTowerListResponse | None:
-        """Your royal towers, from the last ``gkl``; None until one arrived."""
-        return self.client.state.get_royal_towers()
-
-    @property
-    def monuments(self) -> MonumentListResponse | None:
-        """Your monuments, from the last ``gml``; None until one arrived."""
-        return self.client.state.get_monuments()
-
-    @property
-    def monument_reset(self) -> MonumentResetResponse | None:
-        """When the monuments reset next, from the last ``mre`` that counted down; None until one arrived."""
-        return self.client.state.get_monument_reset()
-
-    @property
-    def villages(self) -> VillageListResponse | None:
-        """Your villages and private resource villages, from the last ``kgv``; None until one arrived."""
-        return self.client.state.get_villages()
-
-    @property
-    def tax(self) -> TaxInfo | None:
-        """The tax collection, from the last ``txi``; None until one arrived."""
-        return self.client.state.get_tax()
-
-    @property
-    def kingdoms(self) -> KingdomInfoResponse | None:
-        """Your kingdoms and the transfers to them; None until a ``kpi`` arrived."""
-        return self.client.state.get_kingdoms()
-
-    def get_kingdoms(self, *, timeout: float = 5.0) -> KingdomInfoResponse:
-        """
-        Ask for your kingdoms and the transfers to them; the reply also updates :attr:`kingdoms`.
-
-        It lists the kingdoms the server sends, which :attr:`kingdoms` merges over those known.
-
-        Client: ``CastleHandleKingdomDialog.showLoaded`` (bundle line 55406) sends ``C2SKingdomPayInfoVO``
-        """
-        return self.request(KingdomInfoRequest(), KingdomInfoResponse, timeout=timeout)
-
-    def get_villages(self, *, timeout: float = 5.0) -> VillageListResponse:
-        """
-        Ask for your villages and private resource villages; the reply also updates :attr:`villages`.
-
-        Client: ``CastleListVillagesOverviewDialog.getData`` (bundle line 108009) sends
-        ``C2SKingdomGetVillageListVO``
-        """
-        return self.request(GetVillageListRequest(), VillageListResponse, timeout=timeout)
-
-    def unlock_kingdom(
-        self,
-        castle: PrebuiltCastle,
-        direction: KingdomDirection | None = None,
-        *,
-        ruby_price: bool = False,
-        spend_rubies: bool = False,
-        timeout: float = 5.0,
-    ) -> None:
-        """
-        Unlock a kingdom with one of its prebuilt castles, e.g. ``PrebuiltCastle.ICE_KNIGHTLY_CASTLE``.
-
-        The castle names its kingdom and price. One whose only price is rubies is bought with them; one
-        priced in resources is bought with those, or with ``ruby_price`` at its ruby price, as the client's
-        two buttons offer. Rubies spent need ``spend_rubies``; buying with resources, ``spend_rubies`` pays
-        any missing ones with rubies. A Storm Islands castle is priced by the islands' castle selection
-        alone and asks for no level.
-
-        Args:
-            castle: The prebuilt castle
-            direction: The side of the map to place the castle on; None for the Storm Islands, which take none
-            ruby_price: Buy the castle at its ruby price
-            spend_rubies: Allow spending rubies
-            timeout: Timeout in seconds
-
-        Raises:
-            ValueError: The castle starts no kingdom (Battle for Berimond's camps join with
-                ``client.events.join_berimond``, season camps unlock with ``client.events.unlock_season_camp``,
-                special-server castles with ``client.events.select_special_server_castle``), needs a higher
-                level, has no direction outside the Storm Islands or one on them, has no ruby price for
-                ``ruby_price``, or costs rubies without ``spend_rubies``
-            GameDataNotLoadedError: The game data cannot be loaded
-            StateNotLoadedError: Outside the Storm Islands, no login has brought your level
-            CommandError: The server refused
-
-        Client: ``AUnlockPrebuiltCastle.buyPrebuiltCastle`` (bundle line 55479) sends the castle's first space
-        and asks the direction (``CastleKingdomChooseLocalizationDialog``), offering only a castle your level
-        reaches (``PrebuiltCastleSelector.validateSelection``, bundle line 54604); ``UnlockPrebuiltCastleForRubies``
-        (bundle line 55514) sets ``OC2`` for the castle ``CastleKingdomCastleDetails.getSublayerForCastle``
-        (bundle line 97911) shows as premium; the Storm Islands castle selection, which checks no level, always
-        sends a direction of 0 and ``OC2`` when its costs hold rubies
-        (``CastleSpecialServerPreBuildCastleSelectionDialog.onConfirmed``, bundle line 27956);
-        ``CastleResourceWaitDialogProperties.getResourceSkipCommand`` (bundle line 35239) sends ``PWR``
-        """
-        selection = self._require_game_data().storm_islands_prebuilt_castles.get(castle)
-        row = self._prebuilt_castle(castle, level_gated=selection is None)
-        kingdom = row.kingdom
-        if kingdom is None or kingdom in (Kingdom.GREEN, Kingdom.BERIMOND):
-            raise ValueError(
-                f"prebuilt castle {int(castle)} starts no kingdom; join Battle for Berimond with "
-                "client.events.join_berimond, a season map with client.events.unlock_season_camp, a special "
-                "server with client.events.select_special_server_castle"
-            )
-        if kingdom is Kingdom.STORM:
-            if direction is not None:
-                raise ValueError("the Storm Islands take no direction")
-            if selection is None:
-                raise ValueError(f"prebuilt castle {int(castle)} is not in the Storm Islands' castle selection")
-            ruby_castle, rubies = selection.is_ruby_castle(row), selection.cost_rubies(row)
-            if ruby_price and rubies <= 0:
-                raise ValueError(f"prebuilt castle {int(castle)} has no ruby price")
-        else:
-            if direction is None:
-                raise ValueError(f"unlocking {kingdom.name} needs a direction")
-            rubies = self._castle_rubies(row, ruby_price)
-            ruby_castle = rubies > 0
-        self._require_spend_rubies(spend_rubies, f"the castle costs {rubies} rubies" if rubies else None)
-        request = SelectKingdomCastleRequest(
-            prebuilt_castle_id=row.prebuilt_castle_id,
-            direction=direction or 0,
-            pay_with_rubies=spend_rubies and not ruby_castle,
-            ruby_castle=ruby_castle,
-            kingdom_id=kingdom,
-        )
-        self.execute(request, timeout=timeout, spend_rubies=spend_rubies)
-
-    @property
-    def construction_item_expiry(self) -> ConstructionItemExpiryResponse | None:
-        """When the next construction item expires, from the last ``nec``; None until one arrived."""
-        return self.client.state.get_construction_item_expiry()
-
-    @property
-    def resource_pool(self) -> ResourcePoolResponse | None:
-        """What the citizen in your castle carries, from the last ``irc`` push; None until one arrived."""
-        return self.client.state.get_resource_pool()
-
-    @property
-    def wishing_well(self) -> WishingWellResponse | None:
-        """The ruby wishing well, from the last ``rww``; None until one arrived."""
-        return self.client.state.get_wishing_well()
-
-    @property
-    def research(self) -> ResearchInfoResponse:
-        """Your finished and running research, from the last ``rei``.
-
-        Raises:
-            StateNotLoadedError: No login has brought it
-        """
-        return self.client.state.get_research()
-
-    @property
-    def mercenary_missions(self) -> MercenaryMissionsResponse | None:
-        """The mercenary camp's missions, from the last ``mpe``; None until one arrived."""
-        return self.client.state.get_mercenary_missions()
-
     def get_all(self, *, timeout: float = 5.0) -> list[CastleInfo]:
         """
         Get list of all player's castles.
@@ -354,31 +173,6 @@ class CastlesMixin(ServiceMixin):
         if castle is None:
             raise UnknownCastleError(castle_id)
         return castle
-
-    def get_landmark_progress(self, landmark: MapAreaItem, *, timeout: float = 5.0) -> LandmarkProgress:
-        """
-        A monument's or laboratory's upgrade points, asked for by its map row's object id.
-
-        A laboratory is asked with ``glp``, a monument with ``gmp``, as their upgrade dialogs ask.
-
-        Args:
-            landmark: The landmark's map row, e.g. from ``client.map.scan_map_area``
-
-        Raises:
-            ValueError: The row is neither a monument nor a laboratory
-            CommandError / EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
-
-        Client: ``CastleUpgradeLaboratoryDialogProperties.progressCommandVO`` and
-        ``CastleUpgradeLandmarkDialogProperties.progressCommandVO`` (bundle lines 51665, 51709)
-        """
-        if landmark.location_id is None or landmark.item_type not in _LANDMARK_PROGRESS:
-            raise ValueError(f"{landmark.item_type.name} is neither a monument nor a laboratory")
-        request_type, response_type = _LANDMARK_PROGRESS[landmark.item_type]
-        return self.request(request_type(object_id=landmark.location_id), response_type, timeout=timeout)
-
-    # =========================================================================
-    # Castle Selection
-    # =========================================================================
 
     def select(self, castle_id: int, *, timeout: float = 5.0) -> None:
         """
@@ -455,10 +249,6 @@ class CastlesMixin(ServiceMixin):
         """
         return self.request(JoinAreaRequest(x=x, y=y, kingdom_id=kingdom_id), SelectCastleResponse, timeout=timeout)
 
-    # =========================================================================
-    # Resource Operations
-    # =========================================================================
-
     def get_resources(self, castle_id: int, *, timeout: float = 5.0) -> CastleResources:
         """
         Get one of your castles' resources.
@@ -495,10 +285,6 @@ class CastlesMixin(ServiceMixin):
         """
         return self.request(GetProductionRequest(), GetProductionResponse, timeout=timeout)
 
-    # =========================================================================
-    # Horses
-    # =========================================================================
-
     def horses(self, castle_id: int) -> list[HorseStats] | None:
         """
         The horses one of your castles can send movements with, by wod id.
@@ -530,3 +316,148 @@ class CastlesMixin(ServiceMixin):
             return None
         horses = [horse for wod_id in permanent.horse_ids if (horse := game_data.get_horse(wod_id)) is not None]
         return sorted(horses, key=lambda horse: horse.wod_id)
+
+
+class KingdomsService(BaseService):
+    """Kingdom access and transfers. Reached as ``client.castle.kingdoms``."""
+
+    @property
+    def info(self) -> KingdomInfoResponse | None:
+        """Your kingdoms and the transfers to them; None until a ``kpi`` arrived."""
+        return self.client.state.get_kingdoms()
+
+    def get(self, *, timeout: float = 5.0) -> KingdomInfoResponse:
+        """
+        Ask for your kingdoms and the transfers to them; the reply also updates :attr:`info`.
+
+        It lists the kingdoms the server sends, which :attr:`info` merges over those known.
+
+        Client: ``CastleHandleKingdomDialog.showLoaded`` (bundle line 55406) sends ``C2SKingdomPayInfoVO``
+        """
+        return self.request(KingdomInfoRequest(), KingdomInfoResponse, timeout=timeout)
+
+    def unlock(
+        self,
+        castle: PrebuiltCastle,
+        direction: KingdomDirection | None = None,
+        *,
+        ruby_price: bool = False,
+        spend_rubies: bool = False,
+        timeout: float = 5.0,
+    ) -> None:
+        """
+        Unlock a kingdom with one of its prebuilt castles, e.g. ``PrebuiltCastle.ICE_KNIGHTLY_CASTLE``.
+
+        The castle names its kingdom and price. One whose only price is rubies is bought with them; one
+        priced in resources is bought with those, or with ``ruby_price`` at its ruby price, as the client's
+        two buttons offer. Rubies spent need ``spend_rubies``; buying with resources, ``spend_rubies`` pays
+        any missing ones with rubies. A Storm Islands castle is priced by the islands' castle selection
+        alone and asks for no level.
+
+        Args:
+            castle: The prebuilt castle
+            direction: The side of the map to place the castle on; None for the Storm Islands, which take none
+            ruby_price: Buy the castle at its ruby price
+            spend_rubies: Allow spending rubies
+            timeout: Timeout in seconds
+
+        Raises:
+            ValueError: The castle starts no kingdom (Battle for Berimond's camps join with
+                ``client.events.berimond.join``, season camps unlock with ``client.events.seasons.unlock_camp``,
+                special-server castles with ``client.events.special_servers.select_castle``), needs a higher
+                level, has no direction outside the Storm Islands or one on them, has no ruby price for
+                ``ruby_price``, or costs rubies without ``spend_rubies``
+            GameDataNotLoadedError: The game data cannot be loaded
+            StateNotLoadedError: Outside the Storm Islands, no login has brought your level
+            CommandError: The server refused
+
+        Client: ``AUnlockPrebuiltCastle.buyPrebuiltCastle`` (bundle line 55479) sends the castle's first space
+        and asks the direction (``CastleKingdomChooseLocalizationDialog``), offering only a castle your level
+        reaches (``PrebuiltCastleSelector.validateSelection``, bundle line 54604); ``UnlockPrebuiltCastleForRubies``
+        (bundle line 55514) sets ``OC2`` for the castle ``CastleKingdomCastleDetails.getSublayerForCastle``
+        (bundle line 97911) shows as premium; the Storm Islands castle selection, which checks no level, always
+        sends a direction of 0 and ``OC2`` when its costs hold rubies
+        (``CastleSpecialServerPreBuildCastleSelectionDialog.onConfirmed``, bundle line 27956);
+        ``CastleResourceWaitDialogProperties.getResourceSkipCommand`` (bundle line 35239) sends ``PWR``
+        """
+        selection = self._require_game_data().storm_islands_prebuilt_castles.get(castle)
+        row = self._prebuilt_castle(castle, level_gated=selection is None)
+        kingdom = row.kingdom
+        if kingdom is None or kingdom in (Kingdom.GREEN, Kingdom.BERIMOND):
+            raise ValueError(
+                f"prebuilt castle {int(castle)} starts no kingdom; join Battle for Berimond with "
+                "client.events.berimond.join, a season map with client.events.seasons.unlock_camp, a special "
+                "server with client.events.special_servers.select_castle"
+            )
+        if kingdom is Kingdom.STORM:
+            if direction is not None:
+                raise ValueError("the Storm Islands take no direction")
+            if selection is None:
+                raise ValueError(f"prebuilt castle {int(castle)} is not in the Storm Islands' castle selection")
+            ruby_castle, rubies = selection.is_ruby_castle(row), selection.cost_rubies(row)
+            if ruby_price and rubies <= 0:
+                raise ValueError(f"prebuilt castle {int(castle)} has no ruby price")
+        else:
+            if direction is None:
+                raise ValueError(f"unlocking {kingdom.name} needs a direction")
+            rubies = self._castle_rubies(row, ruby_price)
+            ruby_castle = rubies > 0
+        self._require_spend_rubies(spend_rubies, f"the castle costs {rubies} rubies" if rubies else None)
+        request = SelectKingdomCastleRequest(
+            prebuilt_castle_id=row.prebuilt_castle_id,
+            direction=direction or 0,
+            pay_with_rubies=spend_rubies and not ruby_castle,
+            ruby_castle=ruby_castle,
+            kingdom_id=kingdom,
+        )
+        self.execute(request, timeout=timeout, spend_rubies=spend_rubies)
+
+
+class LandmarksService(BaseService):
+    """Monuments, laboratories and royal towers. Reached as ``client.castle.landmarks``."""
+
+    @property
+    def laboratories(self) -> LaboratoryListResponse | None:
+        """Your laboratories, from the last ``gll``; None until one arrived."""
+        return self.client.state.get_laboratories()
+
+    @property
+    def laboratory_reset(self) -> LaboratoryResetResponse | None:
+        """When the laboratories reset next, from the last ``lrr`` that counted down; None until one arrived."""
+        return self.client.state.get_laboratory_reset()
+
+    @property
+    def royal_towers(self) -> RoyalTowerListResponse | None:
+        """Your royal towers, from the last ``gkl``; None until one arrived."""
+        return self.client.state.get_royal_towers()
+
+    @property
+    def monuments(self) -> MonumentListResponse | None:
+        """Your monuments, from the last ``gml``; None until one arrived."""
+        return self.client.state.get_monuments()
+
+    @property
+    def monument_reset(self) -> MonumentResetResponse | None:
+        """When the monuments reset next, from the last ``mre`` that counted down; None until one arrived."""
+        return self.client.state.get_monument_reset()
+
+    def get_progress(self, landmark: MapAreaItem, *, timeout: float = 5.0) -> LandmarkProgress:
+        """
+        A monument's or laboratory's upgrade points, asked for by its map row's object id.
+
+        A laboratory is asked with ``glp``, a monument with ``gmp``, as their upgrade dialogs ask.
+
+        Args:
+            landmark: The landmark's map row, e.g. from ``client.map.scan_map_area``
+
+        Raises:
+            ValueError: The row is neither a monument nor a laboratory
+            CommandError / EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
+
+        Client: ``CastleUpgradeLaboratoryDialogProperties.progressCommandVO`` and
+        ``CastleUpgradeLandmarkDialogProperties.progressCommandVO`` (bundle lines 51665, 51709)
+        """
+        if landmark.location_id is None or landmark.item_type not in _LANDMARK_PROGRESS:
+            raise ValueError(f"{landmark.item_type.name} is neither a monument nor a laboratory")
+        request_type, response_type = _LANDMARK_PROGRESS[landmark.item_type]
+        return self.request(request_type(object_id=landmark.location_id), response_type, timeout=timeout)

@@ -9,7 +9,7 @@ description: Alliance chat, help requests, members, applications, ranks and the 
 ## Founding
 
 ```python
-created = client.alliance.found("New Guild", "Our description", "en")
+created = client.alliance.membership.found("New Guild", "Our description", "en")
 print(created.alliance_id)
 ```
 
@@ -29,10 +29,10 @@ membership keep the newer local state.
 Settings return the alliance details echoed by the server:
 
 ```python
-client.alliance.set_description("Our alliance description")
-client.alliance.set_announcement("Next meeting at 19:00")
-client.alliance.set_language("en")
-client.alliance.rename("New Name")
+client.alliance.settings.set_description("Our alliance description")
+client.alliance.settings.set_announcement("Next meeting at 19:00")
+client.alliance.settings.set_language("en")
+client.alliance.settings.rename("New Name")
 ```
 
 Renaming without `spend_rubies=True` first reads fresh alliance details to verify a
@@ -40,7 +40,7 @@ free rename remains. Otherwise it requires consent to the 10,000-ruby charge.
 Descriptions and announcements follow the client's text encoding and 1000-character
 wire limit. Permission refusals raise `CommandError`.
 
-`set_emblem(layout_id, color_ids)` validates the layout and colours against the
+`settings.set_emblem(layout_id, color_ids)` validates the layout and colours against the
 client's game data. A temporary layout must still be held. It returns the selected
 crest after acknowledgment; the separate crest push updates the cached crest.
 
@@ -95,11 +95,11 @@ client.alliance.on_chat_message(on_message)
 
 ## Help requests
 
-`client.alliance.help_requests` is the alliance help list. The login data fills
+`client.alliance.help.requests` is the alliance help list. The login data fills
 it and the server's pushes keep it current, so reading it costs no request.
 
 ```python
-client.alliance.help_all()            # help every request on the list
+client.alliance.help.all()            # help every request on the list
 ```
 
 To pick requests yourself, skip the ones the client skips: those you already
@@ -112,27 +112,27 @@ recruiting in items version 786.03):
 max_helpers = {1: 3, 2: 5, 3: 3, 4: 3, 5: 20, 6: 3}
 my_id = client.player.local_player.id
 
-for request in client.alliance.help_requests:
+for request in client.alliance.help.requests:
     finished = request.progress >= max_helpers.get(request.help_type, 0)
     if not (request.already_confirmed or finished or request.player_id == my_id):
-        client.alliance.help_member(request)
+        client.alliance.help.member(request)
 ```
 
 `on_help_update(callback)` calls you after each change to the list. Ask for
-help yourself with `request_build_help`, `request_repair_help`,
-`request_recruit_help` and `request_heal_help`.
+help yourself with `help.request_build`, `help.request_repair`,
+`help.request_recruit` and `help.request_heal`.
 
 ## Members and other alliances
 
 ```python
-members = client.alliance.get_local_members()
-online = client.alliance.get_local_online_members()
+members = client.alliance.members.list_local()
+online = client.alliance.members.list_local_online()
 
 for result in client.alliance.search_alliances("PACT"):
     info = client.alliance.get_alliance_info(result.alliance_id)
 ```
 
-`get_members(alliance_id)` and `get_online_members(alliance_id)` do the same
+`members.list(alliance_id)` and `members.list_online(alliance_id)` do the same
 for any alliance, and `client.alliance.local_alliance_id` is your own alliance's
 id, or `None` outside one. Outside an alliance the two `get_local_*` calls raise
 `NotInAllianceError` without sending anything, so "no alliance" is never
@@ -158,29 +158,29 @@ and the replies since left them (a chat message marks its sender online), or
 ```python
 from empire_core.alliance import AllianceDonation, AllianceRank
 
-for application in client.alliance.get_applications().applications:
-    client.alliance.answer_application(application.player_id, accept=True)
+for application in client.alliance.membership.get_applications().applications:
+    client.alliance.membership.answer_application(application.player_id, accept=True)
 
-client.alliance.set_rank(player_id, AllianceRank.SERGEANT)
-client.alliance.donate(castle_id, AllianceDonation(wood=1000))
-client.alliance.donate(castle_id, AllianceDonation(rubies=50), spend_rubies=True)
+client.alliance.membership.set_rank(player_id, AllianceRank.SERGEANT)
+client.alliance.treasury.donate(castle_id, AllianceDonation(wood=1000))
+client.alliance.treasury.donate(castle_id, AllianceDonation(rubies=50), spend_rubies=True)
 ```
 
-Also on the service: `invite`, `kick_member`, `leave`, `change_diplomacy`,
-`refuse_diplomacy`, `set_auto_war` and `send_newsletter`.
+Also on the service: `membership.invite`, `membership.kick`, `membership.leave`, `diplomacy.change`,
+`diplomacy.refuse`, `diplomacy.set_auto_war` and `send_newsletter`.
 
 All of these, and `get_chronicle`, are about your own
 alliance, which the client only offers inside one. Outside an alliance they raise
 `NotInAllianceError` without sending anything, and so does a server answer of
-`ALLI_NOT_FOUND` (your alliance id was stale). `set_rank` returns `None` for
-`NO_CHANGE`, the rank the member already has; `kick_member`, `set_rank` and
-`refuse_diplomacy` otherwise return the alliance the reply carries.
+`ALLI_NOT_FOUND` (your alliance id was stale). `membership.set_rank` returns `None` for
+`NO_CHANGE`, the rank the member already has; `membership.kick`, `membership.set_rank` and
+`diplomacy.refuse` otherwise return the alliance the reply carries.
 
-`kick_member` and `set_rank` read your alliance's members from the last
+`membership.kick` and `membership.set_rank` read your alliance's members from the last
 `get_alliance_info` and send only what the client offers. They raise
 `ValueError`, sending nothing, when the members have not arrived, the player
 is not one of them or is you, or your rank may not change the member's.
-`set_rank` also needs a rank yours gives
+`membership.set_rank` also needs a rank yours gives
 (`GameData.alliance_ranks_given_by`), and only the leader hands over the
 leadership. It returns `None` without sending for the rank the member
 already has. Your own rank is the client's: the last `gal`'s, or your own
@@ -220,7 +220,7 @@ names an alliance instead: `named_alliance_id` and `named_alliance_name`.
 
 ## Map bookmarks
 
-`get_bookmarks` lists your own bookmarks and your alliance's. Your own are a
+`bookmarks.get` lists your own bookmarks and your alliance's. Your own are a
 friend or an enemy; the alliance ones (free attack, defend, attack order) need
 the right to manage bookmarks. A name is 1 to 30 characters
 (`BOOKMARK_NAME_MAX_LENGTH`) and goes out as typed.
@@ -228,17 +228,17 @@ the right to manage bookmarks. A name is 1 to 30 characters
 ```python
 from empire_core.alliance import BookmarkType
 
-added = client.alliance.add_bookmark(640, 655, "Farm", BookmarkType.PLAYER_FRIEND)
-client.alliance.change_bookmark(640, 655, "Barn", BookmarkType.PLAYER_FRIEND)
-client.alliance.delete_bookmark(added)
+added = client.alliance.bookmarks.add(640, 655, "Farm", BookmarkType.PLAYER_FRIEND)
+client.alliance.bookmarks.change(640, 655, "Barn", BookmarkType.PLAYER_FRIEND)
+client.alliance.bookmarks.delete(added)
 ```
 
-`add_bookmark` and `change_bookmark` return the bookmark the reply carries and
+`bookmarks.add` and `bookmarks.change` return the bookmark the reply carries and
 raise `CommandError` when the server refuses, such as `BOOKMARK_ALREADY_ADDED`,
 `BOOKMARK_MAX_ENTRYS` (50 own) or `NO_SELF_TARGET`; the alliance list of 20
 has `ALLIANCE_BOOKMARK_MAX_ENTRYS`.
-`change_bookmark` changes only your own bookmarks, as the client does.
-`delete_bookmark` deletes an own bookmark by its position and an alliance one
+`bookmarks.change` changes only your own bookmarks, as the client does.
+`bookmarks.delete` deletes an own bookmark by its position and an alliance one
 by its id, and raises `CommandError` when the server refuses. An alliance attack order
 takes `attack_in_seconds` (an hour to just under a day) and `attacker_ids`.
 Adding or deleting an alliance bookmark outside an alliance raises
@@ -255,25 +255,25 @@ Adding or deleting an alliance bookmark outside an alliance raises
 
 ## Forum
 
-`get_forum_topics()` returns a typed overview, including the total topic count
+`forum.get_topics()` returns a typed overview, including the total topic count
 (which includes hidden topics) and visible topics sorted by last post, newest
-first. `get_topic(topic_id)` opens a topic and returns its posts; opening a topic
+first. `forum.get_topic(topic_id)` opens a topic and returns its posts; opening a topic
 can mark it read on the server. Request the current count with
-`get_unread_topic_count()`.
+`forum.get_unread_topic_count()`.
 
 ```python
 from empire_core.alliance import ForumRankGroup
 
-for topic in client.alliance.get_forum_topics().topics:
-    detail = client.alliance.get_topic(topic.topic_id)
+for topic in client.alliance.forum.get_topics().topics:
+    detail = client.alliance.forum.get_topic(topic.topic_id)
     for post in detail.posts:
         print(post.author, post.text)
 
-client.alliance.create_topic("Plans", "Meet tomorrow", [ForumRankGroup.LEADER, ForumRankGroup.GENERAL])
-client.alliance.reply(topic_id, "Ready for tomorrow")
-client.alliance.set_topic_visibility(topic_id, [ForumRankGroup.LEADER])
-client.alliance.delete_reply(topic_id, reply_id)
-client.alliance.delete_topic(topic_id)
+client.alliance.forum.create_topic("Plans", "Meet tomorrow", [ForumRankGroup.LEADER, ForumRankGroup.GENERAL])
+client.alliance.forum.reply(topic_id, "Ready for tomorrow")
+client.alliance.forum.set_topic_visibility(topic_id, [ForumRankGroup.LEADER])
+client.alliance.forum.delete_reply(topic_id, reply_id)
+client.alliance.forum.delete_topic(topic_id)
 ```
 
 Visibility uses `ForumRankGroup`, which has five groups; member ranks use
@@ -289,29 +289,28 @@ which return the echoed topic when provided. All requests accept keyword-only
 ## Applications, invitations and recruitment
 
 ```python
-client.alliance.apply(alliance_id, "I would like to join")
-joined = client.alliance.join_open(alliance_id)
+client.alliance.membership.apply(alliance_id, "I would like to join")
+joined = client.alliance.membership.join_open(alliance_id)
 
 # Invitation APIs use a message id from the mailbox, not a player id.
-inviting_alliance = client.alliance.get_invitation(message_id)
-joined = client.alliance.accept_invitation(message_id)
-client.alliance.accept_invitation(message_id, accept=False)
+inviting_alliance = client.alliance.membership.get_invitation(message_id)
+joined = client.alliance.membership.accept_invitation(message_id)
+client.alliance.membership.accept_invitation(message_id, accept=False)
 
-recruits = client.alliance.find_recruits()
+recruits = client.alliance.membership.find_recruits()
 for recruit in recruits.recruits:
     owner = recruits.owner_of(recruit)
     if owner is not None:
         print(owner.name, recruit.distance)
 
-client.alliance.set_looking_for_members(True, open_join=True)
-client.alliance.set_looking_for_alliance(True)
+client.alliance.membership.set_looking_for_members(True, open_join=True)
+client.alliance.membership.set_looking_for_alliance(True)
 ```
 
-`join_open` returns the joined alliance. Invitation acceptance returns the echoed
+`membership.join_open` returns the joined alliance. Invitation acceptance returns the echoed
 alliance, and declining normally returns `None`. Server refusals raise
 `CommandError`; timeouts and disconnections propagate. All sending methods accept
-keyword-only `timeout`. Existing `invite`, `get_applications`,
-`answer_application` and `leave` keep their interfaces.
+keyword-only `timeout`. Use `membership.invite` to recruit a player and `membership.leave` to leave your alliance.
 
 A successful join applies membership before alliance details. Changing alliance
 identity clears details, chat and help from the former alliance. Late `ain`
@@ -324,7 +323,7 @@ search returns typed rows sorted by distance with optional owner records; malfor
 rows are skipped with a warning.
 
 
-Membership cache changes are scoped to `join_open` and `accept_invitation`.
+Membership cache changes are scoped to `membership.join_open` and `membership.accept_invitation`.
 Unsolicited `gal` pushes remain authoritative. Raw, rejected and delayed `joa` or
 `aai` replies do not update cached membership on their own. If a membership push
 or session reset arrives while a service call waits, applying its reply raises
@@ -336,7 +335,7 @@ invitation by message id from the reply.
 
 ## Upgrades and temporary boosts
 
-`client.alliance.upgrade(AllianceBuffType.FORGE_UPGRADE)` upgrades the alliance
+`client.alliance.settings.upgrade(AllianceBuffType.FORGE_UPGRADE)` upgrades the alliance
 smithy. The same method purchases permanent buffs and activates or prolongs
 supported temporary boosts. Pass `level=2` for a customizable temporary boost;
 permanent and standard boosts send the client's default level, `1`.
@@ -358,7 +357,7 @@ and rejecting replies from a previous membership.
 
 ## Joining automatically
 
-`client.alliance.auto_join("Alliance")` asks the server to put you in an
+`client.alliance.membership.auto_join("Alliance")` asks the server to put you in an
 alliance, as the game's "join alliance" button does. The reply's `membership`
 is your new one when it did, applied to state; otherwise `alliances` lists
 alliances to join (`language="de"` limits the list to one language). A pushed
@@ -366,15 +365,15 @@ alliances to join (`language="de"` limits the list to one language). A pushed
 
 ## Donation resources, cargo points and the forge
 
-`client.alliance.get_donation_resources(castle_id)` returns what one of your
+`client.alliance.treasury.get_donation_resources(castle_id)` returns what one of your
 castles has to donate and your special currencies.
-`client.alliance.get_member_cargo_points()` lists each member's Storm Islands
-cargo points; `client.player.get_cargo_points()` asks for yours and your
-alliance's, and `client.player.cargo_points` keeps the last value.
-`client.player.get_storm_islands_info()` adds your rank and your alliance's
-standing on the islands, kept as `client.player.storm_islands`.
+`client.alliance.treasury.get_member_cargo_points()` lists each member's Storm Islands
+cargo points; `client.player.standing.get_cargo_points()` asks for yours and your
+alliance's, and `client.player.standing.cargo_points` keeps the last value.
+`client.player.standing.get_storm_islands_info()` adds your rank and your alliance's
+standing on the islands, kept as `client.player.standing.storm_islands`.
 
-`client.alliance.forge()` crafts in the alliance forge. Below Legendary level 1 it
+`client.alliance.treasury.forge()` crafts in the alliance forge. Below Legendary level 1 it
 needs the alliance's `is_able_to_forge`; from Legendary level 1 the relic forge
 crafts, paid in coins, or in rubies with `pay_with_rubies=True` (which needs
 `spend_rubies=True`). A crafted gem joins `client.commanders.gems`.
@@ -383,5 +382,5 @@ crafts, paid in coins, or in rubies with `pay_with_rubies=True` (which needs
 
 Your alliance's laboratories are `client.alliance.own_alliance.laboratories`,
 replaced by every `sll` push. Your own laboratories, with the units in them,
-are `client.castle.laboratories`, and `client.castle.laboratory_reset` counts
+are `client.castle.landmarks.laboratories`, and `client.castle.landmarks.laboratory_reset` counts
 down to the next laboratory reset.

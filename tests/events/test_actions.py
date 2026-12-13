@@ -10,18 +10,18 @@ from tests.service_helpers import conn, xt_packet
 @pytest.mark.parametrize(
     "method,command,args,consent",
     [
-        ("start_grand_tournament_quest", "saq", (2, 98765), {}),
-        ("complete_grand_tournament_quest", "caq", (), {}),
-        ("cancel_grand_tournament_quest", "caaq", (), {"spend_rubies": True}),
-        ("reroll_grand_tournament_quest", "raq", (2, 98765), {}),
-        ("skip_grand_tournament_cooldown", "scq", (2, 98765), {"spend_rubies": True}),
+        ("start_quest", "saq", (2, 98765), {}),
+        ("complete_quest", "caq", (), {}),
+        ("cancel_quest", "caaq", (), {"spend_rubies": True}),
+        ("reroll_quest", "raq", (2, 98765), {}),
+        ("skip_cooldown", "scq", (2, 98765), {"spend_rubies": True}),
     ],
 )
 def test_quest_action_payload_and_nested_reply(method, command, args, consent):
     payload = {"aqs": {"EID": 129, "AQS": [{"QID": 98765, "PID": -1, "RS": 10}]}}
     client = status_client({command: xt_packet(command, payload)})
     before = client.events.running[129]
-    result = getattr(client.events, method)(*args, **consent)
+    result = getattr(client.events.tournament, method)(*args, **consent)
     expected = {"EID": 129, **({"S": 2, "QID": 98765} if args else {})}
     assert conn(client).request_payloads == [(command, expected)]
     assert result.status.slots[0].alliance_quest_id == 98765
@@ -33,14 +33,14 @@ def test_quest_action_payload_and_nested_reply(method, command, args, consent):
 @pytest.mark.parametrize(
     "method,args",
     [
-        ("cancel_grand_tournament_quest", ()),
-        ("skip_grand_tournament_cooldown", (0, 4)),
+        ("cancel_quest", ()),
+        ("skip_cooldown", (0, 4)),
     ],
 )
 def test_premium_actions_require_explicit_consent(method, args):
     client = status_client()
     with pytest.raises(ValueError, match="spend_rubies=True"):
-        getattr(client.events, method)(*args)
+        getattr(client.events.tournament, method)(*args)
     assert conn(client).request_payloads == []
 
 
@@ -49,7 +49,7 @@ def test_malformed_action_reply_keeps_status(payload):
     client = status_client({"caq": xt_packet("caq", payload)})
     before = client.events.running[129]
     with pytest.raises(PacketError):
-        client.events.complete_grand_tournament_quest()
+        client.events.tournament.complete_quest()
     assert client.events.running[129] is before
 
 
@@ -58,7 +58,7 @@ def test_quest_action_failure_preserves_state(error):
     client = status_client({"caq": xt_packet("caq", error_code=error) if isinstance(error, int) else error})
     before = client.events.running[129]
     with pytest.raises(CommandError if isinstance(error, int) else EmpireTimeoutError):
-        client.events.complete_grand_tournament_quest()
+        client.events.tournament.complete_quest()
     assert client.events.running[129] is before
 
 
@@ -66,7 +66,7 @@ def test_wrong_event_action_reply_is_not_accepted():
     client = status_client({"caq": xt_packet("caq", {"aqs": {"EID": 133, "AQS": []}})})
     before = client.events.running
     with pytest.raises(EmpireTimeoutError):
-        client.events.complete_grand_tournament_quest(timeout=0.1)
+        client.events.tournament.complete_quest(timeout=0.1)
     assert client.events.running == before
 
 
@@ -74,7 +74,7 @@ def test_wrong_event_action_reply_is_not_accepted():
 def test_invalid_slot_or_quest_is_not_sent(slot, quest):
     client = status_client()
     with pytest.raises(ValueError):
-        client.events.start_grand_tournament_quest(slot, quest)
+        client.events.tournament.start_quest(slot, quest)
     assert conn(client).request_payloads == []
 
 
@@ -102,7 +102,7 @@ def test_context_change_during_action_does_not_update_new_context(monkeypatch, c
 
     monkeypatch.setattr(connection, "_resolve", change_context)
     with pytest.raises(ReplyMismatchError):
-        client.events.complete_grand_tournament_quest()
+        client.events.tournament.complete_quest()
     assert client.events.running[129].quest_status is None
 
 
@@ -114,7 +114,7 @@ def test_action_receipt_does_not_overwrite_later_status_push():
         client._on_packet(xt_packet("aqs", {"EID": 129, "APC": 9, "AQS": [{"QID": 8, "PID": -1, "RS": 0}]}))
 
     conn(client).on_packet = apply_then_broadcast
-    result = client.events.complete_grand_tournament_quest()
+    result = client.events.tournament.complete_quest()
     assert result.status.slots == ()
     assert client.events.running[129].quest_status.slots[0].alliance_quest_id == 8
 
@@ -139,7 +139,7 @@ def test_ordinary_event_refresh_keeps_pending_quest_action_context(monkeypatch):
         return resolve(command)
 
     monkeypatch.setattr(connection, "_resolve", refresh_event)
-    result = client.events.complete_grand_tournament_quest()
+    result = client.events.tournament.complete_quest()
     assert result.status.slots == ()
     assert client.events.running[129].quest_status.slots == ()
 
@@ -164,5 +164,5 @@ def test_readded_event_with_identical_end_time_has_new_action_context(monkeypatc
 
     monkeypatch.setattr(connection, "_resolve", replace_event)
     with pytest.raises(ReplyMismatchError):
-        client.events.complete_grand_tournament_quest()
+        client.events.tournament.complete_quest()
     assert client.events.running[129].quest_status is None

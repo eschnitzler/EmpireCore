@@ -38,12 +38,12 @@ class TestForges:
             packet.command_id, packet.payload, packet.error_code
         )
 
-        (forge,) = client.castle.get_fusion_forges()
+        (forge,) = client.castle.fusion_forge.get_forges()
 
         assert conn(client).request_payloads == [("ffi", {"FIDS": [1]})]
         assert forge.forge_id is FusionForgeId.DECORATIONS
         assert (forge.level, forge.energy, forge.recharge_progress_seconds, forge.used_ruby_refills) == (3, 450, 120, 2)
-        assert client.castle.fusion_forges == {1: forge}
+        assert client.castle.fusion_forge.forges == {1: forge}
 
     def test_a_later_ffi_updates_only_the_forges_it_lists(self):
         state = logged_in_state()
@@ -54,20 +54,22 @@ class TestForges:
 
     def test_level_up_returns_the_new_level(self):
         client = make_client({"ffl": xt_packet("ffl", {"FID": 1, "FL": 4})})
-        assert client.castle.level_up_fusion_forge() == 4
+        assert client.castle.fusion_forge.level_up() == 4
         assert conn(client).request_payloads == [("ffl", {"FID": 1})]
 
     def test_refill_needs_consent_and_returns_the_energy_added(self):
         client = make_client({"fsr": xt_packet("fsr", {"FID": 1, "FE": 300})})
         with pytest.raises(ValueError, match="spend_rubies"):
-            client.castle.refill_fusion_forge()
-        assert client.castle.refill_fusion_forge(spend_rubies=True) == 300
+            client.castle.fusion_forge.refill()
+        assert client.castle.fusion_forge.refill(spend_rubies=True) == 300
         assert conn(client).request_payloads == [("fsr", {"FID": 1, "FSRP": 1})]
 
     def test_catalysts_convert_either_way(self):
         reply = {"FID": 1, "FCCD": 1, "FCID": 100000, "FCCA": 5}
         client = make_client({"fcc": xt_packet("fcc", reply)})
-        converted = client.castle.convert_catalysts(CurrencyId.DECORATION_DUST, 5, CatalystConversion.DISASSEMBLE)
+        converted = client.castle.fusion_forge.convert_catalysts(
+            CurrencyId.DECORATION_DUST, 5, CatalystConversion.DISASSEMBLE
+        )
         assert conn(client).request_payloads == [("fcc", {"FID": 1, "FCCD": 1, "FCID": 100000, "FCCA": 5})]
         assert converted.direction is CatalystConversion.DISASSEMBLE and converted.amount == 5
 
@@ -75,7 +77,7 @@ class TestForges:
 class TestFusion:
     def test_gtd_reads_each_area_s_decorations(self):
         client = make_client({"gtd": xt_packet("gtd", TARGETS)})
-        (area,) = client.castle.get_fusion_targets()
+        (area,) = client.castle.fusion_forge.get_targets()
         assert conn(client).request_payloads == [("gtd", {})]
         assert area.kingdom is Kingdom.GREEN and area.castle_id == 5001
         first, custom = area.decorations
@@ -87,7 +89,7 @@ class TestFusion:
         client = make_client({"dff": xt_packet("dff", reply)})
         area = targets()
 
-        fused = client.castle.fuse_decoration(Building(600), 88, area, area.decorations[0], 100001)
+        fused = client.castle.fusion_forge.fuse(Building(600), 88, area, area.decorations[0], 100001)
 
         assert conn(client).request_payloads == [
             (
@@ -113,20 +115,20 @@ class TestFusion:
         client = make_client()
         area = targets()
         with pytest.raises(ValueError, match="spend_rubies"):
-            client.castle.fuse_decoration(Building(600), 88, area, area.decorations[0], 100001, pay_with_rubies=True)
+            client.castle.fusion_forge.fuse(Building(600), 88, area, area.decorations[0], 100001, pay_with_rubies=True)
         assert conn(client).request_payloads == []
 
     def test_a_target_outside_the_area_sends_nothing(self):
         client = make_client()
         stranger = FusionDecoration.model_validate({"WID": 512, "OID": 99, "UID": 3})
         with pytest.raises(ValueError, match="not in area"):
-            client.castle.fuse_decoration(Building(600), 88, targets(), stranger, 100001)
+            client.castle.fusion_forge.fuse(Building(600), 88, targets(), stranger, 100001)
 
     def test_a_refused_fusion_raises(self):
         client = make_client({"dff": xt_packet("dff", error_code=1)})
         area = targets()
         with pytest.raises(CommandError):
-            client.castle.fuse_decoration(Building(600), 88, area, area.decorations[0], 100001)
+            client.castle.fusion_forge.fuse(Building(600), 88, area, area.decorations[0], 100001)
 
     def test_dff_reply_parses_alone(self):
         reply = parse_response("dff", {"WID": 512, "OID": 31, "FXP": 10, "UID": 7, "SID": 3, "AID": 9})

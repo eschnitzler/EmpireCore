@@ -84,7 +84,7 @@ class StartResearchRequest(BaseRequest):
 
     ``PWR`` 1 would pay missing resources with rubies (``CastleResourceWaitDialogProperties.getResourceSkipCommand``,
     bundle line 35216); this request always sends 0. A research whose own costs hold rubies
-    (``ResearchDef.cost_rubies``) is sent the same way and spends them; ``client.castle.start_research``
+    (``ResearchDef.cost_rubies``) is sent the same way and spends them; ``client.castle.research.start``
     refuses it unless asked to spend rubies.
 
     Client: ``C2SResearchStartVO`` (bundle line 47697), sent by ``ResearchInfo.buyResearch`` (bundle line 79704)

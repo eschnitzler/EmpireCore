@@ -30,17 +30,19 @@ from empire_core.alliance.models.membership import (
 )
 from empire_core.alliance.models.search import AutoAllianceSearchRequest, AutoAllianceSearchResponse
 from empire_core.alliance.models.settings import alliance_name
-from empire_core.alliance.service.own import OwnAllianceMixin, _echoed
+from empire_core.alliance.service.own import _echoed
 from empire_core.enums import AllianceRank, GGEError
 from empire_core.exceptions import CommandError, PacketError
+from empire_core.services.base import BaseService
 
 
-class MemberManagementMixin(OwnAllianceMixin):
-    # =========================================================================
-    # Member Management
-    # =========================================================================
+class AllianceMembershipService(BaseService):
+    """Found or join an alliance, manage applications, invites and member ranks.
 
-    def kick_member(self, player_id: int, *, timeout: float = 5.0) -> AllianceInfo:
+    Reached as ``client.alliance.membership``.
+    """
+
+    def kick(self, player_id: int, *, timeout: float = 5.0) -> AllianceInfo:
         """
         Remove a member from your alliance.
 
@@ -66,7 +68,7 @@ class MemberManagementMixin(OwnAllianceMixin):
         ``CastleAllianceMemberSettingsDialog.onKickMember`` (split.js line 363045) sends;
         ``AKMCommand.executeCommand`` (bundle line 121513) reads the reply's ``ain``
         """
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             self._changeable_member(player_id)
             response = self.request(KickMemberRequest(player_id=player_id), KickMemberResponse, timeout=timeout)
         return _echoed(response.alliance, "akm")
@@ -104,7 +106,7 @@ class MemberManagementMixin(OwnAllianceMixin):
         """
         request = RerankMemberRequest(player_id=player_id, rank=rank)
         try:
-            with self._own_alliance():
+            with self.client.alliance._own_alliance():
                 own_rank, member_rank = self._changeable_member(player_id)
                 if rank == member_rank:
                     return None
@@ -123,7 +125,7 @@ class MemberManagementMixin(OwnAllianceMixin):
 
     def _changeable_member(self, player_id: int) -> tuple[int, int]:
         """Your rank and the member's, when yours may kick or rerank the member; ``-1`` for an unreadable rank."""
-        alliance_id = self._require_local_alliance_id()
+        alliance_id = self.client.alliance._require_local_alliance_id()
         alliance = self.client.state.get_own_alliance()
         if alliance is None or alliance.alliance_id != alliance_id:
             raise ValueError("your alliance's members have not arrived; read them with get_alliance_info first")
@@ -163,8 +165,8 @@ class MemberManagementMixin(OwnAllianceMixin):
         alliance_name(name)
         request = FoundAllianceRequest(name=name, description=description, language=language, open_join=open_join)
         request.validate_description()
-        with self._membership_change(timeout=timeout) as revision:
-            if self.local_alliance_id is not None:
+        with self.client.alliance._membership_change(timeout=timeout) as revision:
+            if self.client.alliance.local_alliance_id is not None:
                 raise ValueError("you already belong to an alliance")
             if not spend_rubies:
                 premium_seconds = self.client.state.get_boosts().premium_remaining_seconds()
@@ -174,7 +176,7 @@ class MemberManagementMixin(OwnAllianceMixin):
                     if not 0 <= timeout < premium_seconds
                     else None,
                 )
-            response, payload = self._request_membership(
+            response, payload = self.client.alliance._request_membership(
                 request, FoundAllianceResponse, timeout=timeout, spend_rubies=spend_rubies
             )
             self.client.state.apply_membership_response(payload, membership_revision=revision)
@@ -191,8 +193,8 @@ class MemberManagementMixin(OwnAllianceMixin):
         to state only after a successful, consistent reply. A newer membership
         update or session reset raises ReplyMismatchError and keeps that newer state.
         """
-        with self._membership_change(timeout=timeout) as revision:
-            response, data = self._request_membership(
+        with self.client.alliance._membership_change(timeout=timeout) as revision:
+            response, data = self.client.alliance._request_membership(
                 JoinOpenAllianceRequest(alliance_id=alliance_id), JoinOpenAllianceResponse, timeout=timeout
             )
             self.client.state.apply_membership_response(data, membership_revision=revision)
@@ -216,10 +218,10 @@ class MemberManagementMixin(OwnAllianceMixin):
         ``CastleSearchAllianceDialog.setAllianceLanguage`` (bundle line 34593), ``AASCommand``
         (bundle lines 121270-121279)
         """
-        with self._membership_change(timeout=timeout) as revision:
-            if self.local_alliance_id is not None:
+        with self.client.alliance._membership_change(timeout=timeout) as revision:
+            if self.client.alliance.local_alliance_id is not None:
                 raise ValueError("you already belong to an alliance")
-            response, payload = self._request_membership(
+            response, payload = self.client.alliance._request_membership(
                 AutoAllianceSearchRequest(name=name, description=description, language=language),
                 AutoAllianceSearchResponse,
                 timeout=timeout,
@@ -245,8 +247,8 @@ class MemberManagementMixin(OwnAllianceMixin):
         A newer membership update or session reset raises ReplyMismatchError;
         it keeps the newer state even if the invitation was accepted remotely.
         """
-        with self._membership_change(timeout=timeout) as revision:
-            response, data = self._request_membership(
+        with self.client.alliance._membership_change(timeout=timeout) as revision:
+            response, data = self.client.alliance._request_membership(
                 AcceptAllianceInvitationRequest(message_id=message_id, accept=accept),
                 AcceptAllianceInvitationResponse,
                 timeout=timeout,
@@ -258,12 +260,12 @@ class MemberManagementMixin(OwnAllianceMixin):
 
     def find_recruits(self, *, timeout: float = 5.0) -> FindAllianceRecruitsResponse:
         """Find players looking for an alliance, nearest first, with their owner records."""
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             return self.request(FindAllianceRecruitsRequest(), FindAllianceRecruitsResponse, timeout=timeout)
 
     def set_looking_for_members(self, enabled: bool, *, open_join: bool, timeout: float = 5.0) -> None:
         """Set recruitment and open joining independently; refresh alliance info to read them."""
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             self.execute(
                 SetLookingForMembersRequest(enabled=enabled, open_join=open_join),
                 timeout=timeout,
@@ -287,7 +289,7 @@ class MemberManagementMixin(OwnAllianceMixin):
         Client: ``CastlePlayerInfoDialog`` shows its invite button for
         ``CastleUserData.canInviteToAlliance`` (bundle line 9994), which needs ``isInAlliance``
         """
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             self.execute(InvitePlayerRequest.for_player(player_id), timeout=timeout)
 
     def get_applications(self, *, timeout: float = 5.0) -> AllianceApplicationListResponse:
@@ -298,7 +300,7 @@ class MemberManagementMixin(OwnAllianceMixin):
             NotInAllianceError: You are in no alliance (nothing is sent), or the server answered ``ALLI_NOT_FOUND``
             CommandError / EmpireTimeoutError / ConnectionClosedError: see :meth:`EmpireClient.send`
         """
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             return self.request(AllianceApplicationListRequest(), AllianceApplicationListResponse, timeout=timeout)
 
     def answer_application(self, player_id: int, accept: bool, *, timeout: float = 5.0) -> None:
@@ -313,12 +315,12 @@ class MemberManagementMixin(OwnAllianceMixin):
             NotInAllianceError: You are in no alliance (nothing is sent), or the server answered ``ALLI_NOT_FOUND``
         """
         request = AnswerApplicationRequest.create(player_id, accept)
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             self.execute(request, timeout=timeout)
 
     def leave(self, *, timeout: float = 5.0) -> None:
         """
-        Leave your alliance. Once the server accepts, :attr:`help_requests` is emptied.
+        Leave your alliance. Once the server accepts, :attr:`help.requests` is emptied.
 
         Client: ``AQICommand.executeCommand`` (bundle line 121556) calls
         ``CastleAllianceData.resetMyAlliance`` (bundle line 11620), which cleans the help list
@@ -326,5 +328,5 @@ class MemberManagementMixin(OwnAllianceMixin):
         Raises:
             NotInAllianceError: You are in no alliance (nothing is sent), or the server answered ``ALLI_NOT_FOUND``
         """
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             self.execute(QuitAllianceRequest(), timeout=timeout)

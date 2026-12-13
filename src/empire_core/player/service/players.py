@@ -41,7 +41,7 @@ class PlayersMixin(ServiceMixin):
         Args:
             player_id: A player's id: ``search_player_by_name(name).get_player().owner_id``,
                 an owner record's ``MapObject.owner_id`` from a map scan, or an
-                ``AllianceMember.player_id`` from ``client.alliance.get_members()``
+                ``AllianceMember.player_id`` from ``client.alliance.members.list()``
             timeout: Timeout in seconds
 
         Raises:

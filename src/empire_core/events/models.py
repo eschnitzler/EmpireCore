@@ -1,6 +1,6 @@
 """
 The running events as the state keeps them, the events that have a scoreboard, and a page of one
-as ``client.events.get_scores`` returns it.
+as ``client.events.scores.get`` returns it.
 """
 
 from __future__ import annotations

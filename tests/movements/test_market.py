@@ -489,7 +489,7 @@ class TestCollect:
     def test_collect_mine(self):
         assert CollectMineResourcesRequest(object_id=42).to_payload() == {"OID": 42}
         client = make_client()
-        client.castle.collect_mine(42)
+        client.castle.collections.collect_mine(42)
         assert conn(client).request_payloads == [("cmr", {"OID": 42})]
 
     def test_the_mine_reply(self):
@@ -512,7 +512,7 @@ class TestCollect:
         # C2SIsoResourceCartCollectVO: RT is the cart's index, wood 0, stone 1, food 2
         assert CollectResourceCartRequest(cart_type=ResourceCartType.FOOD).to_payload() == {"RT": 2}
         client = make_client()
-        client.castle.collect_resource_cart(ResourceCartType.STONE)
+        client.castle.collections.collect_cart(ResourceCartType.STONE)
         assert conn(client).request_payloads == [("rcc", {"RT": 1})]
 
     def test_the_cart_reply(self):

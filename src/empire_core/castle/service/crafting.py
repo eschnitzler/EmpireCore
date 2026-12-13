@@ -29,7 +29,7 @@ from empire_core.castle.models.crafting import (
     UnlockCraftingSlotsResponse,
 )
 from empire_core.gamedata import Currency
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import ConstructionItemRecipeId, CraftingRecipeId
@@ -39,13 +39,11 @@ logger = logging.getLogger(__name__)
 _Queue = TypeVar("_Queue", bound=CraftingQueue)
 
 
-class CraftingMixin(ServiceMixin):
-    # =========================================================================
-    # Crafting
-    # =========================================================================
+class CraftingService(BaseService):
+    """Refinery, toolsmith and construction item crafting. Reached as ``client.castle.crafting``."""
 
     @property
-    def crafting_queues(self) -> tuple[CraftingQueue, ...] | None:
+    def queues(self) -> tuple[CraftingQueue, ...] | None:
         """
         Every crafting queue known, as the last ``crin`` or crafting action left it; None until one arrived.
 
@@ -57,12 +55,12 @@ class CraftingMixin(ServiceMixin):
         queues = self.client.state.get_crafting_queues()
         return None if queues is None else tuple(self._laid_out(queue) for queue in queues)
 
-    def get_crafting_queues(self, *, timeout: float = 5.0) -> tuple[CraftingQueue, ...]:
+    def get_queues(self, *, timeout: float = 5.0) -> tuple[CraftingQueue, ...]:
         """
         The crafting queues of the refinery and toolsmith in every castle, as the crafting dialog asks for them.
 
         Each has every slot of its game-data row (:meth:`CraftingQueue.with_definition`). The reply also
-        reaches :attr:`crafting_queues`.
+        reaches :attr:`queues`.
 
         Raises:
             GameDataNotLoadedError: The game data cannot be loaded
@@ -73,17 +71,15 @@ class CraftingMixin(ServiceMixin):
         info = self.request(GetCraftingInfoRequest(), CraftingInfoResponse, timeout=timeout)
         return tuple(self._laid_out(queue) for queue in info.queues)
 
-    def start_crafting(
-        self, queue: CraftingQueue, recipe_id: CraftingRecipeId, *, timeout: float = 5.0
-    ) -> CraftingQueue:
+    def start(self, queue: CraftingQueue, recipe_id: CraftingRecipeId, *, timeout: float = 5.0) -> CraftingQueue:
         """
         Start a recipe in a crafting queue, paying its costs.
 
         The recipe must be one the queue's building crafts, with a free unlocked slot; the queue after
-        reaches :attr:`crafting_queues`.
+        reaches :attr:`queues`.
 
         Args:
-            queue: A queue of :attr:`crafting_queues` or :meth:`get_crafting_queues`
+            queue: A queue of :attr:`queues` or :meth:`get_queues`
             recipe_id: The crafting recipe, a key of ``GameData.crafting_recipes``
             timeout: Timeout in seconds
 
@@ -99,12 +95,12 @@ class CraftingMixin(ServiceMixin):
         )
         return self._laid_out(self.request(request, StartCraftingResponse, timeout=timeout))
 
-    def cancel_crafting(self, queue: CraftingQueue, slot: CraftingSlot, *, timeout: float = 5.0) -> CraftingQueue:
+    def cancel(self, queue: CraftingQueue, slot: CraftingSlot, *, timeout: float = 5.0) -> CraftingQueue:
         """
         Cancel the craft in one slot of a crafting queue.
 
         Args:
-            queue: A queue of :attr:`crafting_queues`
+            queue: A queue of :attr:`queues`
             slot: One of its ``production`` or ``queue`` slots
             timeout: Timeout in seconds
 
@@ -123,14 +119,14 @@ class CraftingMixin(ServiceMixin):
         )
         return self._laid_out(self.request(request, CancelCraftingResponse, timeout=timeout))
 
-    def move_crafting_slot(
+    def move_slot(
         self, queue: CraftingQueue, slot: CraftingSlot, to_index: int, *, timeout: float = 5.0
     ) -> CraftingQueue:
         """
         Move a waiting craft to another waiting slot.
 
         Args:
-            queue: A queue of :attr:`crafting_queues`
+            queue: A queue of :attr:`queues`
             slot: One of its ``queue`` slots
             to_index: Where the craft goes, from 0
             timeout: Timeout in seconds
@@ -150,7 +146,7 @@ class CraftingMixin(ServiceMixin):
         )
         return self._laid_out(self.request(request, MoveCraftingSlotResponse, timeout=timeout))
 
-    def skip_crafting(
+    def skip(
         self,
         queue: CraftingQueue,
         slot: CraftingSlot,
@@ -166,7 +162,7 @@ class CraftingMixin(ServiceMixin):
         up, and sends that price; the game data here has no crafting recipes to price it.
 
         Args:
-            queue: A queue of :attr:`crafting_queues`
+            queue: A queue of :attr:`queues`
             slot: One of its ``production`` or ``queue`` slots
             price: The rubies the skip costs
             spend_rubies: Allow spending them
@@ -190,7 +186,7 @@ class CraftingMixin(ServiceMixin):
         )
         return self._laid_out(self.request(request, SkipCraftingResponse, timeout=timeout, spend_rubies=spend_rubies))
 
-    def unlock_crafting_slot(self, queue: CraftingQueue, slot: CraftingSlot, *, timeout: float = 5.0) -> CraftingQueue:
+    def unlock_slot(self, queue: CraftingQueue, slot: CraftingSlot, *, timeout: float = 5.0) -> CraftingQueue:
         """
         Unlock a temporary slot of a crafting queue for coins.
 
@@ -198,7 +194,7 @@ class CraftingMixin(ServiceMixin):
         (``CraftingQueue.unlock_indices``).
 
         Args:
-            queue: A queue of :attr:`crafting_queues`
+            queue: A queue of :attr:`queues`
             slot: One of its locked temporary slots
             timeout: Timeout in seconds
 
@@ -231,7 +227,7 @@ class CraftingMixin(ServiceMixin):
             return queue
         return queue.with_definition(definition)
 
-    def get_construction_crafting(self, *, timeout: float = 5.0) -> ConstructionCraftingResponse:
+    def get_construction_queue(self, *, timeout: float = 5.0) -> ConstructionCraftingResponse:
         """
         The construction item being crafted and the time left; both None while nothing is crafted.
 
@@ -239,9 +235,7 @@ class CraftingMixin(ServiceMixin):
         """
         return self.request(GetConstructionCraftingRequest(), ConstructionCraftingResponse, timeout=timeout)
 
-    def craft_construction_item(
-        self, castle_id: int, recipe_id: ConstructionItemRecipeId, *, timeout: float = 5.0
-    ) -> None:
+    def craft_item(self, castle_id: int, recipe_id: ConstructionItemRecipeId, *, timeout: float = 5.0) -> None:
         """
         Craft a construction item from a recipe, paying its costs; one craft runs at a time.
 
@@ -260,9 +254,7 @@ class CraftingMixin(ServiceMixin):
         request = CraftConstructionItemRequest(recipe_id=recipe_id, kingdom=castle.kingdom_id, castle_id=castle_id)
         self.request(request, CraftConstructionItemResponse, timeout=timeout)
 
-    def skip_construction_crafting_time(
-        self, castle_id: int, minute_skip: Currency | str, *, timeout: float = 5.0
-    ) -> None:
+    def skip_item(self, castle_id: int, minute_skip: Currency | str, *, timeout: float = 5.0) -> None:
         """
         Shorten the running construction item craft with a minute skip.
 
@@ -285,7 +277,7 @@ class CraftingMixin(ServiceMixin):
         )
         self.request(request, SkipConstructionCraftingResponse, timeout=timeout)
 
-    def finish_construction_crafting(self, castle_id: int, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
+    def finish_item(self, castle_id: int, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
         """
         Finish the running construction item craft for rubies.
 

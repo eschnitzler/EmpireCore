@@ -31,7 +31,7 @@ def test_member_rows_are_read_by_position():
 
 def test_member_aqua_points_ask_with_your_alliance():
     client = make_client({"ama": xt_packet("ama", {"APH": [[8, "Member", 70, 1, 250, 3]]})}, state=player_state(301))
-    (member,) = client.alliance.get_member_cargo_points(timeout=0.2)
+    (member,) = client.alliance.treasury.get_member_cargo_points(timeout=0.2)
     assert member.cargo_points == 250
     assert conn(client).request_payloads == [("ama", {"AID": 301})]
 
@@ -39,7 +39,7 @@ def test_member_aqua_points_ask_with_your_alliance():
 def test_member_aqua_points_outside_an_alliance_are_not_asked():
     client = make_client(state=player_state())
     with pytest.raises(NotInAllianceError):
-        client.alliance.get_member_cargo_points()
+        client.alliance.treasury.get_member_cargo_points()
     assert conn(client).request_payloads == []
 
 
@@ -47,11 +47,11 @@ def test_aqua_points_reply_keeps_player_and_alliance_points():
     state = player_state(301)
     state.update_from_packet("ain", {"A": {"AID": 301, "N": "Guild", "AP": 5}})
     client = wired({"gap": xt_packet("gap", {"P": 40, "A": 900, "O": 12, "DP": 3})}, state)
-    assert client.player.cargo_points is None
-    result = client.player.get_cargo_points(timeout=0.2)
+    assert client.player.standing.cargo_points is None
+    result = client.player.standing.get_cargo_points(timeout=0.2)
     assert (result.player_points, result.alliance_points, result.building_id, result.gained_points) == (40, 900, 12, 3)
     assert conn(client).request_payloads == [("gap", {})]
-    assert client.player.cargo_points == 40
+    assert client.player.standing.cargo_points == 40
     own = client.alliance.own_alliance
     assert own is not None and own.cargo_points == 900
 
@@ -71,7 +71,7 @@ def test_donation_resources_ask_for_the_castle_and_apply_the_reply():
     state.castles = {castle.id: castle for castle in gcl_castles((12345, Kingdom.ICE), owner_id=7)}
     reply = {"grc": {"AID": 12345, "KID": 2, "W": 500, "HONEY": 3}, "sce": [["PTT", "4"], ["NEW_KEY", 2]]}
     client = wired({"gdr": xt_packet("gdr", reply)}, state)
-    result = client.alliance.get_donation_resources(12345, timeout=0.2)
+    result = client.alliance.treasury.get_donation_resources(12345, timeout=0.2)
     assert (sent := conn(client).request_payloads) == [("gdr", {"AID": 12345, "KID": 2})]
     assert list(sent[0][1]) == ["AID", "KID"]
     assert result.resources.wood == 500 and result.resources.honey == 3
@@ -84,7 +84,7 @@ def test_donation_resources_refusal_raises():
     state.castles = {castle.id: castle for castle in gcl_castles((12345, Kingdom.GREEN), owner_id=7)}
     client = make_client({"gdr": xt_packet("gdr", {}, error_code=1)}, state=state)
     with pytest.raises(CommandError):
-        client.alliance.get_donation_resources(12345, timeout=0.2)
+        client.alliance.treasury.get_donation_resources(12345, timeout=0.2)
 
 
 def test_laboratory_push_replaces_the_alliance_laboratories():

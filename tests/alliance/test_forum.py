@@ -25,7 +25,7 @@ def topic(topic_id=7, last=100):
 
 def test_topic_overview_is_typed_sorted_and_decodes_text():
     client = member_client({"gat": xt_packet("gat", {"TC": 9, "T": [topic(), topic(8, 200)]})})
-    result = client.alliance.get_forum_topics(timeout=1)
+    result = client.alliance.forum.get_topics(timeout=1)
     assert result.topic_count == 9
     assert [t.topic_id for t in result.topics] == [8, 7]
     assert result.topics[0].name == 'Plans "now"'
@@ -38,8 +38,8 @@ def test_topic_overview_is_typed_sorted_and_decodes_text():
 
 def test_empty_topics_and_unread_count():
     client = member_client({"gat": xt_packet("gat", {"TC": 0, "T": []}), "utc": xt_packet("utc", {"UTC": "3"})})
-    assert client.alliance.get_forum_topics().topics == []
-    assert client.alliance.get_unread_topic_count() == 3
+    assert client.alliance.forum.get_topics().topics == []
+    assert client.alliance.forum.get_unread_topic_count() == 3
     assert conn(client).request_payloads[-1] == ("utc", {})
 
 
@@ -53,12 +53,12 @@ def test_detail_posts_and_empty_replies():
     client = member_client(
         {"gtr": [xt_packet("gtr", payload), xt_packet("gtr", {"TN": "Empty", "CN": "Author", "RG": [0]})]}
     )
-    result = client.alliance.get_topic(7)
+    result = client.alliance.forum.get_topic(7)
     assert result.name == "A  plan "
     assert result.posts[0].reply_id == 2
     assert result.posts[0].text == "line\ntwo"
     assert result.posts[0].author_rank == 44
-    assert client.alliance.get_topic(8).posts == []
+    assert client.alliance.forum.get_topic(8).posts == []
     assert conn(client).request_payloads == [("gtr", {"TID": 7}), ("gtr", {"TID": 8})]
 
 
@@ -72,14 +72,14 @@ def test_malformed_rows_warn_and_keep_good_rows(caplog):
             ),
         }
     )
-    assert len(client.alliance.get_forum_topics().topics) == 1
-    assert len(client.alliance.get_topic(7).posts) == 1
+    assert len(client.alliance.forum.get_topics().topics) == 1
+    assert len(client.alliance.forum.get_topic(7).posts) == 1
     assert caplog.records
 
 
 @pytest.mark.parametrize(
     "command,method,args",
-    [("gat", "get_forum_topics", ()), ("gtr", "get_topic", (7,)), ("utc", "get_unread_topic_count", ())],
+    [("gat", "get_topics", ()), ("gtr", "get_topic", (7,)), ("utc", "get_unread_topic_count", ())],
 )
 def test_read_failures_propagate(command, method, args):
     for response, error in [
@@ -88,13 +88,13 @@ def test_read_failures_propagate(command, method, args):
     ]:
         client = member_client({command: response})
         with pytest.raises(error):
-            getattr(client.alliance, method)(*args, timeout=0.1)
+            getattr(client.alliance.forum, method)(*args, timeout=0.1)
 
 
 def test_wrong_shaped_overview_is_not_successful_empty_result():
     client = member_client({"gat": xt_packet("gat", {"TC": 2, "T": {}})})
     with pytest.raises(PacketError):
-        client.alliance.get_forum_topics()
+        client.alliance.forum.get_topics()
 
 
 @pytest.mark.parametrize(
@@ -114,13 +114,13 @@ def test_wrong_shaped_overview_is_not_successful_empty_result():
 )
 def test_exact_write_payloads(method, args, command, payload):
     client = member_client()
-    assert getattr(client.alliance, method)(*args, timeout=0.2) is None
+    assert getattr(client.alliance.forum, method)(*args, timeout=0.2) is None
     assert conn(client).request_payloads == [(command, payload)]
 
 
 def test_visibility_returns_echoed_topic():
     client = member_client({"acr": xt_packet("acr", {"gtr": {"TN": "New", "CN": "A", "RG": [0], "R": []}})})
-    result = client.alliance.set_topic_visibility(7, [ForumRankGroup.LEADER])
+    result = client.alliance.forum.set_topic_visibility(7, [ForumRankGroup.LEADER])
     assert result is not None and result.name == "New"
 
 
@@ -144,7 +144,7 @@ def test_write_failures_propagate(method, args, command):
     ]:
         client = member_client({command: response})
         with pytest.raises(error):
-            getattr(client.alliance, method)(*args, timeout=0.1)
+            getattr(client.alliance.forum, method)(*args, timeout=0.1)
 
 
 @pytest.mark.parametrize(
@@ -153,7 +153,7 @@ def test_write_failures_propagate(method, args, command):
 def test_create_checks_client_encoded_lengths(name, text):
     client = member_client()
     with pytest.raises(ValueError):
-        client.alliance.create_topic(name, text, [ForumRankGroup.LEADER])
+        client.alliance.forum.create_topic(name, text, [ForumRankGroup.LEADER])
     assert conn(client).request_payloads == []
 
 
@@ -161,7 +161,7 @@ def test_create_checks_client_encoded_lengths(name, text):
 def test_malformed_topic_text_drops_only_its_row_with_warning(bad, caplog):
     malformed = {**topic(), "N": bad}
     client = member_client({"gat": xt_packet("gat", {"TC": 2, "T": [malformed, topic(8)]})})
-    assert [entry.topic_id for entry in client.alliance.get_forum_topics().topics] == [8]
+    assert [entry.topic_id for entry in client.alliance.forum.get_topics().topics] == [8]
     assert "unreadable forum topics" in caplog.text
 
 
@@ -175,7 +175,7 @@ def test_malformed_post_text_drops_only_its_row_with_warning(bad, caplog):
             )
         }
     )
-    assert [entry.reply_id for entry in client.alliance.get_topic(7).posts] == [2]
+    assert [entry.reply_id for entry in client.alliance.forum.get_topic(7).posts] == [2]
     assert "unreadable forum posts" in caplog.text
 
 
@@ -183,7 +183,7 @@ def test_malformed_post_text_drops_only_its_row_with_warning(bad, caplog):
 def test_malformed_detail_title_is_a_typed_packet_failure(bad):
     client = member_client({"gtr": xt_packet("gtr", {"TN": bad, "CN": "Author", "RG": [0]})})
     with pytest.raises(PacketError):
-        client.alliance.get_topic(7)
+        client.alliance.forum.get_topic(7)
 
 
 @pytest.mark.parametrize("empty", [None, False, 0, ""])
@@ -197,6 +197,6 @@ def test_falsy_forum_text_remains_empty(empty):
             ),
         }
     )
-    assert client.alliance.get_forum_topics().topics[0].name == ""
-    detail = client.alliance.get_topic(7)
+    assert client.alliance.forum.get_topics().topics[0].name == ""
+    detail = client.alliance.forum.get_topic(7)
     assert detail.name == "" and detail.posts[0].text == ""

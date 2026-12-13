@@ -85,13 +85,13 @@ class TestDaimyoAreas:
     def test_get_needs_the_samurai_invasion(self):
         client = make_client(state=GameState())
         with pytest.raises(EventNotRunningError):
-            client.events.get_daimyo_areas()
+            client.events.daimyo.get_areas()
         assert conn(client).request_payloads == []
 
     def test_get_sends_an_empty_gda(self):
         client = samurai_client({"gda": xt_packet("gda", {"DC": [CASTLE_RANK_1]})})
 
-        areas = client.events.get_daimyo_areas()
+        areas = client.events.daimyo.get_areas()
 
         assert conn(client).request_payloads == [("gda", {})]
         assert areas.townships is None
@@ -99,7 +99,7 @@ class TestDaimyoAreas:
     def test_a_refusal_raises(self):
         client = samurai_client({"gda": xt_packet("gda", None, error_code=1)})
         with pytest.raises(CommandError):
-            client.events.get_daimyo_areas()
+            client.events.daimyo.get_areas()
 
 
 class TestDaimyoContracts:
@@ -135,7 +135,7 @@ class TestDaimyoContracts:
 
     def test_get_sends_an_empty_gdc(self):
         client = samurai_client({"gdc": xt_packet("gdc", {"DCC": []})})
-        client.events.get_daimyo_contracts()
+        client.events.daimyo.get_contracts()
         assert conn(client).request_payloads == [("gdc", {})]
 
 
@@ -175,7 +175,7 @@ class TestDaimyoWarEfforts:
 
     def test_get_sends_an_empty_gdw(self):
         client = samurai_client({"gdw": xt_packet("gdw", self.PAYLOAD)})
-        assert client.events.get_daimyo_war_efforts().castle_efforts[2] == 700
+        assert client.events.daimyo.get_war_efforts().castle_efforts[2] == 700
         assert conn(client).request_payloads == [("gdw", {})]
 
 
@@ -286,7 +286,7 @@ class TestSeasonMap:
         client = make_client(state=GameState())
         client._on_packet(xt_packet("sei", {"E": [{"EID": 2, "RS": 600, "UL": {"MID": 21, "UL": 1}}]}))
 
-        client.events.open_season_map(Event.THORN_KING)
+        client.events.seasons.open_map(Event.THORN_KING)
 
         assert any("%sje%" in frame and '"MID":21' in frame for frame in conn(client).sent)
         assert conn(client).requested == []
@@ -294,7 +294,7 @@ class TestSeasonMap:
     def test_the_event_must_run(self):
         client = make_client(state=GameState())
         with pytest.raises(EventNotRunningError):
-            client.events.open_season_map(Event.THORN_KING)
+            client.events.seasons.open_map(Event.THORN_KING)
 
 
 class TestDifficulty:
@@ -339,7 +339,7 @@ class TestPreviousRuns:
     def test_both_runs_are_read(self):
         client = make_client({"gpr": xt_packet("gpr", {"TS": {"ET": 3600, "TSID": 4}, "ABG": {"ET": 7200, "TSID": 2}})})
 
-        runs = client.events.get_previous_special_server_runs()
+        runs = client.events.special_servers.get_previous_runs()
 
         assert conn(client).request_payloads == [("gpr", {})]
         assert runs.outer_realms is not None and runs.horizon is not None

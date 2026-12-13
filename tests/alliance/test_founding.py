@@ -21,7 +21,7 @@ def founded_payload():
 @pytest.mark.parametrize("open_join", [True, False])
 def test_found_sends_normal_client_options_and_applies_membership(open_join):
     client = founding_client({"afo": xt_packet("afo", founded_payload())}, premium_seconds=60)
-    result = client.alliance.found("Guild", "  Back\\slash  ", "en", open_join=open_join, timeout=0.2)
+    result = client.alliance.membership.found("Guild", "  Back\\slash  ", "en", open_join=open_join, timeout=0.2)
     assert result.alliance_id == 301
     assert client.alliance.local_alliance_id == 301
     assert client.alliance.own_alliance is not None and client.alliance.own_alliance.name == "Guild"
@@ -34,13 +34,13 @@ def test_found_sends_normal_client_options_and_applies_membership(open_join):
 def test_found_requires_ruby_consent_without_safe_premium_exemption(premium_seconds):
     client = founding_client(premium_seconds=premium_seconds)
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.alliance.found("Guild", "Description", "en", timeout=0.2)
+        client.alliance.membership.found("Guild", "Description", "en", timeout=0.2)
     assert conn(client).requested == []
 
 
 def test_found_explicit_consent_keeps_normal_missing_resource_payment_disabled():
     client = founding_client({"afo": xt_packet("afo", founded_payload())})
-    assert client.alliance.found("Guild", "Description", "en", spend_rubies=True).alliance_id == 301
+    assert client.alliance.membership.found("Guild", "Description", "en", spend_rubies=True).alliance_id == 301
     assert conn(client).request_payloads[0][1]["PWR"] == 0
 
 
@@ -60,7 +60,7 @@ def test_found_malformed_reply_preserves_membership(payload):
         packet.command_id, packet.payload, packet.error_code
     )
     with pytest.raises(PacketError):
-        client.alliance.found("Guild", "Description", "en")
+        client.alliance.membership.found("Guild", "Description", "en")
     assert client.alliance.local_alliance_id is None and client.alliance.own_alliance is None
 
 
@@ -68,7 +68,7 @@ def test_found_malformed_reply_preserves_membership(payload):
 def test_found_failure_preserves_state(failure):
     client = founding_client({"afo": failure}, premium_seconds=60)
     with pytest.raises(type(failure)):
-        client.alliance.found("Guild", "Description", "en")
+        client.alliance.membership.found("Guild", "Description", "en")
     assert client.alliance.local_alliance_id is None and client.alliance.own_alliance is None
 
 
@@ -82,7 +82,7 @@ def test_found_does_not_replace_a_newer_membership():
 
     conn(client).on_packet = newer
     with pytest.raises(ReplyMismatchError):
-        client.alliance.found("Guild", "Description", "en")
+        client.alliance.membership.found("Guild", "Description", "en")
     assert client.alliance.local_alliance_id == 401
     assert client.alliance.own_alliance is not None and client.alliance.own_alliance.name == "Newer guild"
 
@@ -91,17 +91,17 @@ def test_found_existing_membership_or_invalid_text_sends_nothing():
     client = founding_client(premium_seconds=60)
     for name, description in [("bad!name", ""), ("a", ""), ("a" * 16, ""), ("Guild", "a" * 1001)]:
         with pytest.raises(ValueError):
-            client.alliance.found(name, description, "en")
+            client.alliance.membership.found(name, description, "en")
     client.state.update_from_packet("gal", {"AID": 301})
     with pytest.raises(ValueError, match="already"):
-        client.alliance.found("Guild", "", "en")
+        client.alliance.membership.found("Guild", "", "en")
     assert conn(client).requested == []
 
 
 def test_found_timeout_reply_cannot_later_apply_without_active_request():
     client = founding_client({"afo": EmpireTimeoutError("timeout")}, premium_seconds=60)
     with pytest.raises(EmpireTimeoutError):
-        client.alliance.found("Guild", "Description", "en")
+        client.alliance.membership.found("Guild", "Description", "en")
     client.state.update_from_packet("afo", founded_payload())
     assert client.alliance.local_alliance_id is None
 
@@ -111,7 +111,7 @@ def test_malformed_created_ids_do_not_turn_into_alliance_zero():
         {"afo": xt_packet("afo", {"A": {"AID": "bad"}, "gal": {"AID": "bad"}})}, premium_seconds=60
     )
     with pytest.raises(PacketError):
-        client.alliance.found("Guild", "Description", "en")
+        client.alliance.membership.found("Guild", "Description", "en")
     assert client.alliance.local_alliance_id is None
 
 
@@ -119,5 +119,5 @@ def test_malformed_created_ids_do_not_turn_into_alliance_zero():
 def test_invalid_timeout_cannot_bypass_paid_founding_consent(timeout):
     client = founding_client()
     with pytest.raises(ValueError, match="spend_rubies"):
-        client.alliance.found("Guild", "Description", "en", timeout=timeout)
+        client.alliance.membership.found("Guild", "Description", "en", timeout=timeout)
     assert conn(client).requested == []

@@ -377,7 +377,7 @@ class AreaState(StateBase):
 
         ``next_collect_seconds`` counted from :meth:`get_last_packet_time` ``("gsm")``:
         the client counts it down from then. Empty before any ``gsm`` and after the joined area is lost
-        (``gtwara``); refreshed by ``client.castle.join`` and ``client.castle.collect_mine``.
+        (``gtwara``); refreshed by ``client.castle.join`` and ``client.castle.collections.collect_mine``.
         """
         with self._lock:
             return dict(self.mines)
@@ -387,7 +387,7 @@ class AreaState(StateBase):
 
         ``remaining_seconds`` counts from :meth:`get_last_packet_time` ``("rci")``. Empty
         before any ``rci``; refreshed by ``client.castle.join`` and
-        ``client.castle.collect_resource_cart``.
+        ``client.castle.collections.collect_cart``.
         """
         with self._lock:
             return list(self.resource_carts)

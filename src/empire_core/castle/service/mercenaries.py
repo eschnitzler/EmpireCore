@@ -10,7 +10,7 @@ from empire_core.castle.models.mercenaries import (
 )
 from empire_core.enums import MercenaryMissionState
 from empire_core.protocol.js import js_truthy
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService
 
 # MercenaryConst.REFRESH_MISSION_COST (dll line 19511)
 _REFRESH_MISSION_RUBIES = 240
@@ -19,12 +19,15 @@ _REFRESH_MISSION_RUBIES = 240
 _COLLECT_MARGIN_SECONDS = 2
 
 
-class MercenaryCampMixin(ServiceMixin):
-    # =========================================================================
-    # Mercenary camp
-    # =========================================================================
+class MissionsService(BaseService):
+    """Mercenary camp missions. Reached as ``client.castle.missions``."""
 
-    def list_missions(self, *, timeout: float = 5.0) -> MercenaryMissionsResponse:
+    @property
+    def list(self) -> MercenaryMissionsResponse | None:
+        """The mercenary camp's missions, from the last ``mpe``; None until one arrived."""
+        return self.client.state.get_mercenary_missions()
+
+    def get(self, *, timeout: float = 5.0) -> MercenaryMissionsResponse:
         """
         The mercenary camp's missions, and when new ones come.
 
@@ -36,7 +39,7 @@ class MercenaryCampMixin(ServiceMixin):
         """
         return self.request(MercenaryPackageRequest(), MercenaryMissionsResponse, timeout=timeout)
 
-    def start_mission(self, mission_id: int, *, timeout: float = 5.0) -> None:
+    def start(self, mission_id: int, *, timeout: float = 5.0) -> None:
         """
         Start an open mercenary mission, paying its price in coins.
 
@@ -45,7 +48,7 @@ class MercenaryCampMixin(ServiceMixin):
         While one runs the client would first finish it for rubies; that is left out.
 
         Args:
-            mission_id: A ``MercenaryMission.mission_id`` from :meth:`list_missions`
+            mission_id: A ``MercenaryMission.mission_id`` from :meth:`get`
             timeout: Timeout in seconds, for each request
 
         Raises:
@@ -55,7 +58,7 @@ class MercenaryCampMixin(ServiceMixin):
         Client: ``CastleMercenaryMissionItem.startMission``, ``showStartAndRefreshButton`` and
         ``startMissionCallback`` (bundle lines 87377, 87361, 87379)
         """
-        missions = self.list_missions(timeout=timeout)
+        missions = self.get(timeout=timeout)
         mission = self._mission(missions, mission_id)
         if mission.current_state() != MercenaryMissionState.OPEN:
             raise ValueError(f"mercenary mission {mission_id} is not open")
@@ -63,7 +66,7 @@ class MercenaryCampMixin(ServiceMixin):
             raise ValueError("another mercenary mission runs or waits to be collected")
         self.execute(MercenaryPackageRequest(mission_id=mission_id), timeout=timeout)
 
-    def collect_mission(self, mission_id: int, *, timeout: float = 5.0) -> None:
+    def collect(self, mission_id: int, *, timeout: float = 5.0) -> None:
         """
         Collect a finished mercenary mission's rewards.
 
@@ -76,7 +79,7 @@ class MercenaryCampMixin(ServiceMixin):
         send; that window is not closed.
 
         Args:
-            mission_id: A ``MercenaryMission.mission_id`` from :meth:`list_missions`
+            mission_id: A ``MercenaryMission.mission_id`` from :meth:`get`
             timeout: Timeout in seconds, for each request
 
         Raises:
@@ -87,7 +90,7 @@ class MercenaryCampMixin(ServiceMixin):
         time without ``RD`` (bundle line 81134); ``CastleMercenarySkipMissionDialog.confirmSkip`` (bundle
         line 87459) sends the same id, ``MercenaryConst.getSkipC2Cost`` (dll line 19508)
         """
-        mission = self._mission(self.list_missions(timeout=timeout), mission_id)
+        mission = self._mission(self.get(timeout=timeout), mission_id)
         finished = mission.state == MercenaryMissionState.STARTED and (
             not js_truthy(mission.seconds) or mission.seconds_past_end() >= _COLLECT_MARGIN_SECONDS
         )
@@ -95,7 +98,7 @@ class MercenaryCampMixin(ServiceMixin):
             raise ValueError(f"mercenary mission {mission_id} is not collectable")
         self.execute(MercenaryPackageRequest(mission_id=mission_id), timeout=timeout)
 
-    def refresh_mission(self, mission_id: int, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
+    def refresh(self, mission_id: int, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
         """
         Swap an open mercenary mission for another, for ``REFRESH_MISSION_COST`` (240) rubies; see
         "Spending rubies" in the guides.
@@ -104,7 +107,7 @@ class MercenaryCampMixin(ServiceMixin):
         state: only an open mission is swapped, and only while no mission waits to be collected.
 
         Args:
-            mission_id: A ``MercenaryMission.mission_id`` from :meth:`list_missions`
+            mission_id: A ``MercenaryMission.mission_id`` from :meth:`get`
             spend_rubies: Allow the rubies it costs; without it nothing is sent
             timeout: Timeout in seconds, for each request
 
@@ -117,7 +120,7 @@ class MercenaryCampMixin(ServiceMixin):
         line 125166); ``MercenaryConst.REFRESH_MISSION_COST`` (dll line 19511)
         """
         self._require_spend_rubies(spend_rubies, f"refreshing a mission costs {_REFRESH_MISSION_RUBIES} rubies")
-        missions = self.list_missions(timeout=timeout)
+        missions = self.get(timeout=timeout)
         mission = self._mission(missions, mission_id)
         if mission.current_state() != MercenaryMissionState.OPEN:
             raise ValueError(f"mercenary mission {mission_id} is not open")

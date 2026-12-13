@@ -52,8 +52,8 @@ def test_player_point_reads_use_the_clients_data_and_send_nothing(stub_game_data
     client = make_client(state=state)
     client.game_data = _data(3)
 
-    assert client.player.spent_skill_points == 3
-    assert client.player.available_skill_points == 7
+    assert client.player.skills.spent_points == 3
+    assert client.player.skills.available_points == 7
     assert conn(client).request_payloads == []
     assert loads == []
 
@@ -62,8 +62,8 @@ def test_points_are_unknown_before_skills_arrive(stub_game_data_load):
     loads = stub_game_data_load(_data())
     client = make_client(state=logged_in_state())
 
-    assert client.player.spent_skill_points is None
-    assert client.player.available_skill_points is None
+    assert client.player.skills.spent_points is None
+    assert client.player.skills.available_points is None
     assert loads == []
 
 
@@ -73,7 +73,7 @@ def test_player_titles_use_cached_sections_and_client_tables():
     client = make_client(state=state)
     client.game_data = GameData.parse("test", {"titles": [{"titleID": "0", "type": "FAME", "threshold": "0"}]})
 
-    assert client.player.title_ids == [0]
+    assert client.player.titles.ids == [0]
     assert conn(client).request_payloads == []
 
 

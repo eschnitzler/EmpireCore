@@ -13,14 +13,14 @@ from tests.service_helpers import conn, gcl_castles, make_client, xt_packet
 
 def test_inventory_request_preserves_stacks_and_unknown_ids():
     client = make_client({"gii": xt_packet("gii", {"CI": [[1, 2], [99999999, 3]]})})
-    inventory = client.castle.get_construction_items(timeout=1.25)
+    inventory = client.castle.construction_items.get_inventory(timeout=1.25)
     assert [(s.construction_item_id, s.amount) for s in inventory.items] == [(1, 2), (99999999, 3)]
     assert conn(client).request_payloads == [("gii", {})]
 
 
 def test_empty_inventory_is_typed_and_read_only():
     client = make_client({"gii": xt_packet("gii", {"CI": []})})
-    inventory = client.castle.get_construction_items()
+    inventory = client.castle.construction_items.get_inventory()
     assert inventory.items == ()
     with pytest.raises(ValidationError):
         inventory.__setattr__("items", ())
@@ -28,7 +28,7 @@ def test_empty_inventory_is_typed_and_read_only():
 
 def test_malformed_inventory_entries_warn_and_cost_only_themselves(caplog):
     client = make_client({"gii": xt_packet("gii", {"CI": [[1, 2], None, [2], [3, "bad"], [99999999, 4]]})})
-    inventory = client.castle.get_construction_items()
+    inventory = client.castle.construction_items.get_inventory()
     assert [(s.construction_item_id, s.amount) for s in inventory.items] == [(1, 2), (99999999, 4)]
     assert "construction item" in caplog.text.lower()
 
@@ -39,7 +39,7 @@ def test_missing_or_wrong_inventory_is_not_an_empty_success(body):
 
     client = make_client({"gii": xt_packet("gii", body)})
     with pytest.raises(PacketError):
-        client.castle.get_construction_items()
+        client.castle.construction_items.get_inventory()
 
 
 @pytest.mark.parametrize(
@@ -48,28 +48,28 @@ def test_missing_or_wrong_inventory_is_not_an_empty_success(body):
 def test_inventory_failures_propagate(reply, error):
     client = make_client({"gii": reply})
     with pytest.raises(error):
-        client.castle.get_construction_items()
+        client.castle.construction_items.get_inventory()
 
 
 def test_inventory_state_only_changes_on_success_and_resets():
     state = GameState()
     try:
         service = CastleService(make_client(state=state))
-        assert service.construction_items is None
+        assert service.construction_items.inventory is None
         state.update_from_packet("gii", {"CI": [[1, 2]]})
-        snapshot = service.construction_items
+        snapshot = service.construction_items.inventory
         assert snapshot is not None
         assert snapshot.items[0].amount == 2
         state.update_from_packet("gii", {"CI": [[1, 9]]}, error_code=1)
-        assert service.construction_items is snapshot
+        assert service.construction_items.inventory is snapshot
         state.update_from_packet("gii", {"CI": None})
-        assert service.construction_items is snapshot
+        assert service.construction_items.inventory is snapshot
         state.update_from_packet("gii", {"CI": []})
-        empty = service.construction_items
+        empty = service.construction_items.inventory
         assert empty is not None and empty.items == ()
         assert snapshot.items[0].amount == 2
         state.reset()
-        assert service.construction_items is None
+        assert service.construction_items.inventory is None
     finally:
         state.shutdown()
 
@@ -111,11 +111,11 @@ def test_equip_modes_exact_context_and_reply_driven_state(action_client, mode, w
     from empire_core.castle import ConstructionItemMode
 
     client = action_client
-    result = client.castle.equip_construction_item(2001, 55, 99999999, 0, mode=ConstructionItemMode[mode])
+    result = client.castle.construction_items.equip(2001, 55, 99999999, 0, mode=ConstructionItemMode[mode])
     assert result.items[0].items[0].construction_item_id == 99999999
     assert result.items[0].items[0].remaining_seconds == 60
-    assert client.castle.placed_construction_items == result.items
-    assert client.castle.construction_items.items[0].amount == 1
+    assert client.castle.construction_items.placed == result.items
+    assert client.castle.construction_items.inventory.items[0].amount == 1
     assert conn(client).request_payloads == [
         ("jaa", {"CID": 2001, "KID": 2}),
         ("rpc", {"OID": 55, "CID": 99999999, "SID": 0, "M": wire, "KID": 2, "AID": 2001}),
@@ -125,9 +125,9 @@ def test_equip_modes_exact_context_and_reply_driven_state(action_client, mode, w
 
 def test_remove_uses_item_and_slot_and_replaces_entire_ci_list(action_client):
     client = action_client
-    result = client.castle.remove_construction_item(2001, 55, 1, 0)
+    result = client.castle.construction_items.remove(2001, 55, 1, 0)
     assert result.items == ()
-    assert client.castle.placed_construction_items == ()
+    assert client.castle.construction_items.placed == ()
     assert conn(client).request_payloads[1] == ("cri", {"OID": 55, "CID": 1, "SID": 0, "KID": 2, "AID": 2001})
 
 
@@ -135,7 +135,7 @@ def test_disassembly_resolves_rewards_and_refreshes_inventory(action_client):
     from empire_core.enums import CollectableKind
 
     client = action_client
-    result = client.castle.disassemble_construction_item(2001, 1, amount=2)
+    result = client.castle.construction_items.disassemble(2001, 1, amount=2)
     assert result.amount == 2
     assert result.reward_ids == (77, 99999999)
     assert [(reward.kind, reward.amount) for reward in result.rewards] == [(CollectableKind.RUBIES, 15)]
@@ -144,15 +144,15 @@ def test_disassembly_resolves_rewards_and_refreshes_inventory(action_client):
         ("dci", {"CID": 1, "KID": 2, "AID": 2001, "LFID": -1, "AMT": 2}),
         ("gii", {}),
     ]
-    assert client.castle.placed_construction_items[0].items[0].construction_item_id == 1
+    assert client.castle.construction_items.placed[0].items[0].construction_item_id == 1
 
 
 @pytest.mark.parametrize(
     "method, command, args",
     [
-        ("equip_construction_item", "rpc", (2001, 55, 1, 0)),
-        ("remove_construction_item", "cri", (2001, 55, 1, 0)),
-        ("disassemble_construction_item", "dci", (2001, 1)),
+        ("equip", "rpc", (2001, 55, 1, 0)),
+        ("remove", "cri", (2001, 55, 1, 0)),
+        ("disassemble", "dci", (2001, 1)),
     ],
 )
 @pytest.mark.parametrize("failure, error", [(1, CommandError), ("timeout", EmpireTimeoutError)])
@@ -160,9 +160,9 @@ def test_action_refusal_or_transport_does_not_mutate_or_refresh(action_client, m
     client = action_client
     conn(client).script[command] = xt_packet(command, error_code=1) if failure == 1 else EmpireTimeoutError("late")
     with pytest.raises(error):
-        getattr(client.castle, method)(*args)
-    assert client.castle.placed_construction_items[0].items[0].construction_item_id == 1
-    assert client.castle.construction_items is None
+        getattr(client.castle.construction_items, method)(*args)
+    assert client.castle.construction_items.placed[0].items[0].construction_item_id == 1
+    assert client.castle.construction_items.inventory is None
     assert conn(client).requested == ["jaa", command]
 
 
@@ -170,10 +170,10 @@ def test_refresh_failure_keeps_successful_placement_and_invalidates_inventory(ac
     client = action_client
     client.state.update_from_packet("gii", {"CI": [[1, 9]]})
     conn(client).script["gii"] = EmpireTimeoutError("late refresh")
-    result = client.castle.equip_construction_item(2001, 55, 99999999, 0)
+    result = client.castle.construction_items.equip(2001, 55, 99999999, 0)
     assert result.items[0].items[0].construction_item_id == 99999999
-    assert client.castle.placed_construction_items == result.items
-    assert client.castle.construction_items is None
+    assert client.castle.construction_items.placed == result.items
+    assert client.castle.construction_items.inventory is None
     assert "inventory" in caplog.text.lower()
 
 
@@ -195,52 +195,52 @@ def test_concurrent_area_change_rejects_untagged_action_response(action_client, 
 
     conn(client).on_packet = change_area
     with pytest.raises(ReplyMismatchError):
-        client.castle.equip_construction_item(2001, 55, 99999999, 0)
+        client.castle.construction_items.equip(2001, 55, 99999999, 0)
     if switch == "lost":
-        assert client.castle.placed_construction_items is None
+        assert client.castle.construction_items.placed is None
     else:
-        assert client.castle.placed_construction_items[0].items[0].construction_item_id == 1
+        assert client.castle.construction_items.placed[0].items[0].construction_item_id == 1
     assert "gii" not in conn(client).requested
 
 
 def test_delayed_bare_action_reply_cannot_change_joined_castle(action_client):
     client = action_client
     client.castle.join(2001)
-    old = client.castle.placed_construction_items
+    old = client.castle.construction_items.placed
     client.state.update_from_packet("rpc", PLACED)
-    assert client.castle.placed_construction_items == old
+    assert client.castle.construction_items.placed == old
     client.state.update_from_packet("nec", {"NCRS": 60, "LECT": 0, "CI": []})
-    assert client.castle.placed_construction_items == ()
+    assert client.castle.construction_items.placed == ()
     assert old[0].items[0].construction_item_id == 1
     client.state.reset()
-    assert client.castle.placed_construction_items is None
+    assert client.castle.construction_items.placed is None
 
 
 @pytest.mark.parametrize(
     "method, args, kwargs",
     [
-        ("equip_construction_item", (2001, 55, 1, -1), {}),
-        ("equip_construction_item", (2001, 55, 1, 0), {"mode": 3}),
-        ("remove_construction_item", (2001, 55, 1, -1), {}),
-        ("disassemble_construction_item", (2001, 1), {"amount": 0}),
+        ("equip", (2001, 55, 1, -1), {}),
+        ("equip", (2001, 55, 1, 0), {"mode": 3}),
+        ("remove", (2001, 55, 1, -1), {}),
+        ("disassemble", (2001, 1), {"amount": 0}),
     ],
 )
 def test_invalid_action_arguments_send_nothing(action_client, method, args, kwargs):
     client = action_client
     with pytest.raises(ValueError):
-        getattr(client.castle, method)(*args, **kwargs)
+        getattr(client.castle.construction_items, method)(*args, **kwargs)
     assert conn(client).requested == []
 
 
 def test_malformed_placed_items_warn_instead_of_silently_disappearing(action_client, caplog):
     client = action_client
     conn(client).script["rpc"] = xt_packet("rpc", {"CI": [{"OID": 55, "CIL": [{"CID": 1}, {"CID": []}]}]})
-    result = client.castle.equip_construction_item(2001, 55, 1, 0)
+    result = client.castle.construction_items.equip(2001, 55, 1, 0)
     assert len(result.items[0].items) == 1
     assert "placed construction item" in caplog.text.lower()
 
 
-@pytest.mark.parametrize("method, command", [("equip_construction_item", "rpc"), ("remove_construction_item", "cri")])
+@pytest.mark.parametrize("method, command", [("equip", "rpc"), ("remove", "cri")])
 @pytest.mark.parametrize("body", [{}, {"CI": None}, {"CI": {}}])
 def test_malformed_action_result_is_not_empty_placement(action_client, method, command, body):
     from empire_core.exceptions import PacketError
@@ -248,8 +248,8 @@ def test_malformed_action_result_is_not_empty_placement(action_client, method, c
     client = action_client
     conn(client).script[command] = xt_packet(command, body)
     with pytest.raises(PacketError):
-        getattr(client.castle, method)(2001, 55, 1, 0)
-    assert client.castle.placed_construction_items is None
+        getattr(client.castle.construction_items, method)(2001, 55, 1, 0)
+    assert client.castle.construction_items.placed is None
     assert "gii" not in conn(client).requested
 
 
@@ -257,42 +257,42 @@ def test_failed_action_then_delayed_packet_keeps_placement(action_client):
     client = action_client
     conn(client).script["rpc"] = EmpireTimeoutError("late")
     with pytest.raises(EmpireTimeoutError):
-        client.castle.equip_construction_item(2001, 55, 1, 0)
+        client.castle.construction_items.equip(2001, 55, 1, 0)
     client.state.update_from_packet("rpc", PLACED)
-    assert client.castle.placed_construction_items[0].items[0].construction_item_id == 1
+    assert client.castle.construction_items.placed[0].items[0].construction_item_id == 1
 
 
 def test_placement_snapshots_cannot_mutate_state(action_client):
     client = action_client
-    result = client.castle.equip_construction_item(2001, 55, 99999999, 0)
-    snapshot = client.castle.placed_construction_items
+    result = client.castle.construction_items.equip(2001, 55, 99999999, 0)
+    snapshot = client.castle.construction_items.placed
     snapshot[0].items[0].slot = 9
     result.items[0].items[0].slot = 8
-    assert client.castle.placed_construction_items[0].items[0].slot == 0
+    assert client.castle.construction_items.placed[0].items[0].slot == 0
 
 
 def test_disassembly_lost_and_found_and_default_amount(action_client):
     client = action_client
-    client.castle.disassemble_construction_item(2001, 1, lost_and_found_id=42)
+    client.castle.construction_items.disassemble(2001, 1, lost_and_found_id=42)
     assert conn(client).request_payloads[1] == ("dci", {"CID": 1, "KID": 2, "AID": 2001, "LFID": 42, "AMT": 1})
 
 
 def test_expiry_bad_ci_and_refusals_preserve_placement(action_client):
     client = action_client
     client.castle.join(2001)
-    before = client.castle.placed_construction_items
+    before = client.castle.construction_items.placed
     client.state.update_from_packet("nec", {"NCRS": 30, "CI": None})
-    assert client.castle.placed_construction_items == before
+    assert client.castle.construction_items.placed == before
     client.state.update_from_packet("nec", {"NCRS": 30, "CI": []}, error_code=1)
-    assert client.castle.placed_construction_items == before
+    assert client.castle.construction_items.placed == before
 
 
 @pytest.mark.parametrize(
     "method, args",
     [
-        ("equip_construction_item", (2001, 55, 1, 0)),
-        ("remove_construction_item", (2001, 55, 1, 0)),
-        ("disassemble_construction_item", (2001, 1)),
+        ("equip", (2001, 55, 1, 0)),
+        ("remove", (2001, 55, 1, 0)),
+        ("disassemble", (2001, 1)),
     ],
 )
 @pytest.mark.parametrize("wrong", ["castle", "kingdom"])
@@ -303,7 +303,7 @@ def test_wrong_join_response_prevents_the_action(action_client, method, args, wr
     joined = {**JOIN, "KID": 0} if wrong == "kingdom" else {**JOIN, "gca": {"A": [1, 10, 20, 2002, 1001], "CI": []}}
     conn(client).script["jaa"] = xt_packet("jaa", joined)
     with pytest.raises(ReplyMismatchError):
-        getattr(client.castle, method)(*args)
+        getattr(client.castle.construction_items, method)(*args)
     assert conn(client).requested == ["jaa"]
 
 
@@ -311,7 +311,7 @@ def test_wrong_join_response_prevents_the_action(action_client, method, args, wr
 def test_wrong_nested_placement_container_is_dropped_with_warning(action_client, caplog, bad):
     client = action_client
     conn(client).script["rpc"] = xt_packet("rpc", {"CI": [bad, {"OID": 56, "CIL": [{"CID": 1}]}]})
-    result = client.castle.equip_construction_item(2001, 56, 1, 0)
+    result = client.castle.construction_items.equip(2001, 56, 1, 0)
     assert [entry.object_id for entry in result.items] == [56]
     assert "placed construction item" in caplog.text.lower()
 
@@ -319,7 +319,7 @@ def test_wrong_nested_placement_container_is_dropped_with_warning(action_client,
 def test_inventory_amount_uses_collectable_floor_and_keeps_duplicate_rows():
     # ACollectableItemVO.amount (bundle 3575); addItem combines only with its optional flag (1740).
     client = make_client({"gii": xt_packet("gii", {"CI": [[1, 2.9], [1, -1.1]]})})
-    inventory = client.castle.get_construction_items()
+    inventory = client.castle.construction_items.get_inventory()
     assert [(stack.construction_item_id, stack.amount) for stack in inventory.items] == [(1, 2), (1, -2)]
 
 
@@ -333,13 +333,13 @@ def test_construction_waits_for_concurrent_area_commands(action_client, monkeypa
     locking = Connection("wss://example.invalid/")
     monkeypatch.setattr(conn(client), "command_lock", locking.command_lock)
     with locking.command_lock(area_command), ThreadPoolExecutor(max_workers=1) as executor:
-        future = executor.submit(client.castle.equip_construction_item, 2001, 55, 1, 0, timeout=0.01)
+        future = executor.submit(client.castle.construction_items.equip, 2001, 55, 1, 0, timeout=0.01)
         with pytest.raises(EmpireTimeoutError):
             future.result(timeout=1)
     assert conn(client).requested == []
 
 
-@pytest.mark.parametrize("method, command", [("equip_construction_item", "rpc"), ("remove_construction_item", "cri")])
+@pytest.mark.parametrize("method, command", [("equip", "rpc"), ("remove", "cri")])
 @pytest.mark.parametrize("expiry_after_reply", [True, False])
 def test_placement_follows_receive_order_with_expiry_push(action_client, method, command, expiry_after_reply):
     client = action_client
@@ -356,9 +356,9 @@ def test_placement_follows_receive_order_with_expiry_push(action_client, method,
             normal(xt_packet("nec", {"NCRS": 60, "LECT": 0, "CI": []}))
 
     conn(client).on_packet = with_expiry
-    result = getattr(client.castle, method)(2001, 55, 99999999, 0)
+    result = getattr(client.castle.construction_items, method)(2001, 55, 99999999, 0)
     assert result.items[0].items[0].construction_item_id == 99999999
-    snapshot = client.castle.placed_construction_items
+    snapshot = client.castle.construction_items.placed
     assert snapshot is not None
     if expiry_after_reply:
         assert snapshot == ()
@@ -369,9 +369,9 @@ def test_placement_follows_receive_order_with_expiry_push(action_client, method,
 @pytest.mark.parametrize(
     "method, command, args, body",
     [
-        ("equip_construction_item", "rpc", (2001, 55, 1, 0), {"CI": None}),
-        ("remove_construction_item", "cri", (2001, 55, 1, 0), {}),
-        ("disassemble_construction_item", "dci", (2001, 1), {"RIDS": None}),
+        ("equip", "rpc", (2001, 55, 1, 0), {"CI": None}),
+        ("remove", "cri", (2001, 55, 1, 0), {}),
+        ("disassemble", "dci", (2001, 1), {"RIDS": None}),
     ],
 )
 def test_accepted_malformed_action_invalidates_known_inventory(action_client, method, command, args, body):
@@ -381,37 +381,40 @@ def test_accepted_malformed_action_invalidates_known_inventory(action_client, me
     client.state.update_from_packet("gii", {"CI": [[1, 5]]})
     conn(client).script[command] = xt_packet(command, body)
     with pytest.raises(PacketError):
-        getattr(client.castle, method)(*args)
-    assert client.castle.construction_items is None
+        getattr(client.castle.construction_items, method)(*args)
+    assert client.castle.construction_items.inventory is None
     if command == "dci":
-        assert client.castle.placed_construction_items[0].items[0].construction_item_id == 1
+        assert client.castle.construction_items.placed[0].items[0].construction_item_id == 1
     else:
-        assert client.castle.placed_construction_items is None
+        assert client.castle.construction_items.placed is None
     assert conn(client).requested == ["jaa", command]
-    recovered = client.castle.get_construction_items()
+    recovered = client.castle.construction_items.get_inventory()
     assert recovered.items[0].amount == 1
-    assert client.castle.construction_items is recovered or client.castle.construction_items == recovered
+    assert (
+        client.castle.construction_items.inventory is recovered
+        or client.castle.construction_items.inventory == recovered
+    )
 
 
 @pytest.mark.parametrize(
     "method, command, args",
     [
-        ("equip_construction_item", "rpc", (2001, 55, 1, 0)),
-        ("remove_construction_item", "cri", (2001, 55, 1, 0)),
-        ("disassemble_construction_item", "dci", (2001, 1)),
+        ("equip", "rpc", (2001, 55, 1, 0)),
+        ("remove", "cri", (2001, 55, 1, 0)),
+        ("disassemble", "dci", (2001, 1)),
     ],
 )
 def test_refused_action_preserves_known_inventory(action_client, method, command, args):
     client = action_client
     client.state.update_from_packet("gii", {"CI": [[1, 5]]})
-    before = client.castle.construction_items
+    before = client.castle.construction_items.inventory
     conn(client).script[command] = xt_packet(command, error_code=1)
     with pytest.raises(CommandError):
-        getattr(client.castle, method)(*args)
-    assert client.castle.construction_items is before
+        getattr(client.castle.construction_items, method)(*args)
+    assert client.castle.construction_items.inventory is before
 
 
-@pytest.mark.parametrize("method, command", [("equip_construction_item", "rpc"), ("remove_construction_item", "cri")])
+@pytest.mark.parametrize("method, command", [("equip", "rpc"), ("remove", "cri")])
 @pytest.mark.parametrize("expiry_after_reply", [True, False])
 def test_accepted_malformed_placement_is_unknown_unless_newer_expiry_arrived(
     action_client, method, command, expiry_after_reply
@@ -431,11 +434,11 @@ def test_accepted_malformed_placement_is_unknown_unless_newer_expiry_arrived(
 
     conn(client).on_packet = with_expiry
     with pytest.raises(PacketError):
-        getattr(client.castle, method)(2001, 55, 1, 0)
-    assert client.castle.placed_construction_items == (() if expiry_after_reply else None)
+        getattr(client.castle.construction_items, method)(2001, 55, 1, 0)
+    assert client.castle.construction_items.placed == (() if expiry_after_reply else None)
 
 
-@pytest.mark.parametrize("method, command", [("equip_construction_item", "rpc"), ("remove_construction_item", "cri")])
+@pytest.mark.parametrize("method, command", [("equip", "rpc"), ("remove", "cri")])
 def test_accepted_malformed_placement_preserves_newer_join(action_client, method, command):
     from empire_core.exceptions import PacketError
 
@@ -450,24 +453,24 @@ def test_accepted_malformed_placement_preserves_newer_join(action_client, method
 
     conn(client).on_packet = with_join
     with pytest.raises(PacketError):
-        getattr(client.castle, method)(2001, 55, 1, 0)
-    assert client.castle.placed_construction_items[0].items[0].construction_item_id == 1
+        getattr(client.castle.construction_items, method)(2001, 55, 1, 0)
+    assert client.castle.construction_items.placed[0].items[0].construction_item_id == 1
 
 
 def test_construction_space_push_and_inventory_capacity():
     state = GameState()
     try:
         service = CastleService(make_client(state=state))
-        assert service.construction_item_space is None
+        assert service.construction_items.space is None
         state.update_from_packet("csp", {"C": -4})
-        snapshot = service.construction_item_space
+        snapshot = service.construction_items.space
         assert snapshot is not None and snapshot.space_left == -4
         state.update_from_packet("csp", {"C": "bad"})
         state.update_from_packet("csp", {"C": 90}, error_code=1)
-        snapshot = service.construction_item_space
+        snapshot = service.construction_items.space
         assert snapshot is not None and snapshot.space_left == -4
         state.update_from_packet("gii", {"CI": [[1, 3]]})
-        snapshot = service.construction_item_space
+        snapshot = service.construction_items.space
         assert snapshot is not None and snapshot.space_left == 4997
     finally:
         state.shutdown()
@@ -478,13 +481,13 @@ def test_expired_items_exact_list_payload_and_seen_request(action_client):
     conn(client).script["aec"] = xt_packet(
         "aec", [{"AID": 2001, "KID": 2, "CIL": [{"CID": 99999999, "B": 17, "OID": 55}]}]
     )
-    result = client.castle.get_expired_construction_items()
+    result = client.castle.construction_items.get_expired()
     assert result.areas[0].items[0].construction_item_id == 99999999
-    assert client.castle.expired_construction_items == result
-    client.castle.mark_expired_construction_items_seen(2001)
+    assert client.castle.construction_items.expired == result
+    client.castle.construction_items.mark_expired_seen(2001)
     assert conn(client).request_payloads == [("aec", {}), ("mec", {"AID": 2001})]
     # Viewing the list does not remove its expired records in the client.
-    assert client.castle.expired_construction_items == result
+    assert client.castle.construction_items.expired == result
 
 
 @pytest.mark.parametrize("payload", [{}, {"CIL": []}, [None], [{"AID": 2001, "KID": 2, "CIL": [{}]}]])
@@ -494,8 +497,8 @@ def test_expired_malformed_is_not_fabricated_empty(action_client, payload):
     client = action_client
     conn(client).script["aec"] = xt_packet("aec", payload)
     with pytest.raises(PacketError):
-        client.castle.get_expired_construction_items()
-    assert client.castle.expired_construction_items is None
+        client.castle.construction_items.get_expired()
+    assert client.castle.construction_items.expired is None
 
 
 def test_move_construction_slot_reorders_build_queue(action_client):
@@ -504,7 +507,7 @@ def test_move_construction_slot_reorders_build_queue(action_client):
         xt_packet("scl", {"OIDL": [55, 66, -1, -2], "SSC": 1}),
         xt_packet("scl", {"OIDL": [66, 55, -1, -2], "SSC": 1}),
     ]
-    result = client.castle.move_construction_slot(2001, 0, 1)
+    result = client.castle.buildings.move_slot(2001, 0, 1)
     assert result.building_object_ids == [66, 55]
     assert ("mci", {"OID": 55, "NS": 1}) in conn(client).request_payloads
 
@@ -514,7 +517,7 @@ def test_move_rejects_free_locked_and_invalid_slots(action_client, old, new):
     client = action_client
     conn(client).script["scl"] = xt_packet("scl", {"OIDL": [55, 66, -1, -2], "SSC": 1})
     with pytest.raises(ValueError):
-        client.castle.move_construction_slot(2001, old, new)
+        client.castle.buildings.move_slot(2001, old, new)
     assert "mci" not in conn(client).requested
 
 
@@ -546,9 +549,9 @@ def test_booster_uses_explicit_inventory_selection_and_placement(action_client):
 
     client = action_client
     setup_booster(client)
-    result = client.castle.boost_construction_item(2001, 55, 1, 0, consumable=CurrencyId(2000))
+    result = client.castle.construction_items.boost(2001, 55, 1, 0, consumable=CurrencyId(2000))
     assert result.items[0].items[0].construction_item_id == 2
-    assert client.castle.placed_construction_items == result.items
+    assert client.castle.construction_items.placed == result.items
     assert conn(client).request_payloads[-1] == (
         "ubc",
         {"OID": 55, "SUC": 2000, "SID": 0, "KID": 2, "AID": 2001, "CID": 1},
@@ -561,14 +564,14 @@ def test_booster_refuses_ineligible_item_or_missing_inventory(action_client, cha
 
     setup_booster(action_client, **changes)
     with pytest.raises(ValueError):
-        action_client.castle.boost_construction_item(2001, 55, 1, 0, consumable=CurrencyId(2000))
+        action_client.castle.construction_items.boost(2001, 55, 1, 0, consumable=CurrencyId(2000))
     assert "ubc" not in conn(action_client).requested
 
 
 @pytest.mark.parametrize("consumable", [0, 1, 999999])
 def test_booster_rejects_other_currencies_without_sending(action_client, consumable):
     with pytest.raises(ValueError):
-        action_client.castle.boost_construction_item(2001, 55, 1, 0, consumable=consumable)
+        action_client.castle.construction_items.boost(2001, 55, 1, 0, consumable=consumable)
     assert conn(action_client).requested == []
 
 
@@ -578,7 +581,7 @@ def test_booster_requires_exact_equipped_item(action_client, item, slot, object_
 
     setup_booster(action_client)
     with pytest.raises(ValueError):
-        action_client.castle.boost_construction_item(2001, object_id, item, slot, consumable=CurrencyId(2000))
+        action_client.castle.construction_items.boost(2001, object_id, item, slot, consumable=CurrencyId(2000))
     assert "ubc" not in conn(action_client).requested
 
 
@@ -590,8 +593,8 @@ def test_booster_malformed_reply_never_fabricates_placement(action_client, body)
     setup_booster(action_client)
     conn(action_client).script["ubc"] = xt_packet("ubc", body)
     with pytest.raises(PacketError):
-        action_client.castle.boost_construction_item(2001, 55, 1, 0, consumable=CurrencyId(2000))
-    assert action_client.castle.placed_construction_items is None
+        action_client.castle.construction_items.boost(2001, 55, 1, 0, consumable=CurrencyId(2000))
+    assert action_client.castle.construction_items.placed is None
 
 
 @pytest.mark.parametrize(
@@ -603,9 +606,9 @@ def test_booster_failure_and_delayed_reply_keep_existing_placement(action_client
     setup_booster(action_client)
     conn(action_client).script["ubc"] = reply
     with pytest.raises(error):
-        action_client.castle.boost_construction_item(2001, 55, 1, 0, consumable=CurrencyId(2000))
+        action_client.castle.construction_items.boost(2001, 55, 1, 0, consumable=CurrencyId(2000))
     action_client.state.update_from_packet("ubc", PLACED)
-    assert action_client.castle.placed_construction_items[0].items[0].construction_item_id == 1
+    assert action_client.castle.construction_items.placed[0].items[0].construction_item_id == 1
 
 
 @pytest.mark.parametrize("wrong", ["castle", "kingdom"])
@@ -617,7 +620,7 @@ def test_booster_wrong_join_refuses_mutation(action_client, wrong):
     joined = {**JOIN, "KID": 0} if wrong == "kingdom" else {**JOIN, "gca": {"A": [1, 10, 20, 2002, 1001], "CI": []}}
     conn(action_client).script["jaa"] = xt_packet("jaa", joined)
     with pytest.raises(ReplyMismatchError):
-        action_client.castle.boost_construction_item(2001, 55, 1, 0, consumable=CurrencyId(2000))
+        action_client.castle.construction_items.boost(2001, 55, 1, 0, consumable=CurrencyId(2000))
     assert conn(action_client).requested == ["jaa"]
 
 
@@ -636,11 +639,11 @@ def test_booster_placement_respects_receive_order(action_client, expiry_after_re
             normal(xt_packet("nec", {"NCRS": 60, "LECT": 0, "CI": []}))
 
     conn(action_client).on_packet = with_expiry
-    action_client.castle.boost_construction_item(2001, 55, 1, 0, consumable=CurrencyId(2000))
+    action_client.castle.construction_items.boost(2001, 55, 1, 0, consumable=CurrencyId(2000))
     if expiry_after_reply:
-        assert action_client.castle.placed_construction_items == ()
+        assert action_client.castle.construction_items.placed == ()
     else:
-        assert action_client.castle.placed_construction_items[0].items[0].construction_item_id == 2
+        assert action_client.castle.construction_items.placed[0].items[0].construction_item_id == 2
 
 
 @pytest.mark.parametrize("rows,expected", [([[1, 2.9], [1, -1.1]], 4998), ([[1, "2"], [2, 3]], 4977)])
@@ -661,7 +664,7 @@ def test_queue_move_rejects_malformed_queue_read(action_client, stage):
     good = xt_packet("scl", {"OIDL": [55, 66], "SSC": 1})
     conn(action_client).script["scl"] = [xt_packet("scl", {})] if stage == "before" else [good, xt_packet("scl", {})]
     with pytest.raises(PacketError):
-        action_client.castle.move_construction_slot(2001, 0, 1)
+        action_client.castle.buildings.move_slot(2001, 0, 1)
     assert ("mci" in conn(action_client).requested) == (stage == "after")
 
 
@@ -684,11 +687,11 @@ def test_booster_reply_cannot_overwrite_a_changed_castle_context(action_client, 
 
     conn(action_client).on_packet = change_area
     with pytest.raises(ReplyMismatchError):
-        action_client.castle.boost_construction_item(2001, 55, 1, 0, consumable=CurrencyId(2000))
+        action_client.castle.construction_items.boost(2001, 55, 1, 0, consumable=CurrencyId(2000))
     if switch == "lost":
-        assert action_client.castle.placed_construction_items is None
+        assert action_client.castle.construction_items.placed is None
     else:
-        assert action_client.castle.placed_construction_items[0].items[0].construction_item_id == 1
+        assert action_client.castle.construction_items.placed[0].items[0].construction_item_id == 1
 
 
 @pytest.mark.parametrize("command", ["aec", "mec", "mci"])
@@ -701,12 +704,12 @@ def test_remaining_construction_failures_propagate(action_client, command, failu
     conn(client).script["scl"] = xt_packet("scl", {"OIDL": [55, 66]})
     with pytest.raises(CommandError if failure == "refused" else EmpireTimeoutError):
         if command == "aec":
-            client.castle.get_expired_construction_items()
+            client.castle.construction_items.get_expired()
         elif command == "mec":
-            client.castle.mark_expired_construction_items_seen(2001)
+            client.castle.construction_items.mark_expired_seen(2001)
         else:
-            client.castle.move_construction_slot(2001, 0, 1)
-    assert client.castle.expired_construction_items is None
+            client.castle.buildings.move_slot(2001, 0, 1)
+    assert client.castle.construction_items.expired is None
 
 
 @pytest.mark.parametrize("entry", [{"position": 0, "object_id": 55}, [55]])
@@ -718,7 +721,7 @@ def test_queue_move_rejects_normalized_containers_on_wire(action_client, entry, 
     bad = xt_packet("scl", {"OIDL": [entry, 66], "SSC": 1})
     conn(action_client).script["scl"] = [bad] if stage == "before" else [good, bad]
     with pytest.raises(PacketError):
-        action_client.castle.move_construction_slot(2001, 0, 1)
+        action_client.castle.buildings.move_slot(2001, 0, 1)
     assert ("mci" in conn(action_client).requested) == (stage == "after")
 
 
@@ -728,7 +731,7 @@ def test_queue_move_preserves_client_scalar_number_conversion(action_client, sou
         xt_packet("scl", {"OIDL": [source, "66"]}),
         xt_packet("scl", {"OIDL": ["66", source]}),
     ]
-    result = action_client.castle.move_construction_slot(2001, 0, 1)
+    result = action_client.castle.buildings.move_slot(2001, 0, 1)
     assert result.building_object_ids == [66, expected]
     assert ("mci", {"OID": expected, "NS": 1}) in conn(action_client).request_payloads
 
@@ -737,5 +740,5 @@ def test_queue_move_preserves_client_scalar_number_conversion(action_client, sou
 def test_queue_move_client_zero_conversion_cannot_identify_a_building(action_client, source):
     conn(action_client).script["scl"] = xt_packet("scl", {"OIDL": [source, 66]})
     with pytest.raises(ValueError):
-        action_client.castle.move_construction_slot(2001, 0, 1)
+        action_client.castle.buildings.move_slot(2001, 0, 1)
     assert "mci" not in conn(action_client).requested

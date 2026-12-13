@@ -102,7 +102,7 @@ from .models import (
     UpgradeGeneralStarsRequest,
     read_equipment_reward,
 )
-from .service import CommandersService, EquipmentService
+from .service import CommandersService, EquipmentService, GeneralsService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import (
@@ -122,6 +122,7 @@ if TYPE_CHECKING:
     )
 
 __all__ = [
+    "GeneralsService",
     "BoughtEquipmentResponse",
     "BoughtGemsResponse",
     "BoughtRelic",

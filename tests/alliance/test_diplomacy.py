@@ -59,7 +59,7 @@ class TestChangeDiplomacy:
         state = own_state()
         client = wired(state, "adp", adp_reply({"AID": 301, "ADL": NEUTRAL}))
 
-        client.alliance.change_diplomacy(55, DiplomacyStatus.NEUTRAL)
+        client.alliance.diplomacy.change(55, DiplomacyStatus.NEUTRAL)
 
         assert statuses(state) == [(55, 1)]
 
@@ -67,7 +67,7 @@ class TestChangeDiplomacy:
         state = own_state()
         client = wired(state, "adp", adp_reply({"AID": 401, "ADL": NEUTRAL}))
 
-        response = client.alliance.change_diplomacy(55, DiplomacyStatus.NEUTRAL)
+        response = client.alliance.diplomacy.change(55, DiplomacyStatus.NEUTRAL)
 
         assert response.other_alliance is not None and response.other_alliance.alliance_id == 55
         held = state.get_own_alliance()
@@ -79,7 +79,7 @@ class TestChangeDiplomacy:
         state = own_state()
         client = wired(state, "adp", reply)
 
-        client.alliance.change_diplomacy(55, DiplomacyStatus.NEUTRAL)
+        client.alliance.diplomacy.change(55, DiplomacyStatus.NEUTRAL)
 
         assert statuses(state) == [(55, 0)]
 
@@ -88,7 +88,7 @@ class TestChangeDiplomacy:
         state.own_alliance = None
         client = wired(state, "adp", adp_reply({"AID": 301, "N": "Mine", "ADL": NEUTRAL}))
 
-        client.alliance.change_diplomacy(55, DiplomacyStatus.NEUTRAL)
+        client.alliance.diplomacy.change(55, DiplomacyStatus.NEUTRAL)
 
         held = state.get_own_alliance()
         assert held is not None and held.name == "Mine"
@@ -100,7 +100,7 @@ class TestChangeDiplomacy:
         client = wired(state, "adp", adp_reply({"AID": 301, "ADL": NEUTRAL}), error_code=1)
 
         with pytest.raises(CommandError):
-            client.alliance.change_diplomacy(55, DiplomacyStatus.NEUTRAL)
+            client.alliance.diplomacy.change(55, DiplomacyStatus.NEUTRAL)
 
         assert state.get_own_alliance() == before
 
@@ -109,7 +109,7 @@ class TestChangeDiplomacy:
         client = wired(state, "adp", adp_reply({"AID": 301, "ADL": NEUTRAL}), then=lambda: rejoin(state))
 
         with pytest.raises(ReplyMismatchError):
-            client.alliance.change_diplomacy(55, DiplomacyStatus.NEUTRAL)
+            client.alliance.diplomacy.change(55, DiplomacyStatus.NEUTRAL)
 
         held = state.get_own_alliance()
         assert held is not None and held.name == "New membership"
@@ -124,7 +124,7 @@ class TestChangeDiplomacy:
             then=lambda: state.update_from_packet("afa", {"CF": 77, "HF": 88}),
         )
 
-        client.alliance.change_diplomacy(55, DiplomacyStatus.NEUTRAL)
+        client.alliance.diplomacy.change(55, DiplomacyStatus.NEUTRAL)
 
         held = state.get_own_alliance()
         assert held is not None and (held.glory_points, held.highest_glory_points) == (77, 88)
@@ -137,7 +137,7 @@ class TestSetAutoWar:
         state = own_state(AW=1 - aw)
         client = wired(state, "saw", {"AW": aw})
 
-        assert client.alliance.set_auto_war(enabled) is enabled
+        assert client.alliance.diplomacy.set_auto_war(enabled) is enabled
 
         held = state.get_own_alliance()
         assert held is not None and held.auto_war is enabled
@@ -147,7 +147,7 @@ class TestSetAutoWar:
         state = own_state(AW=1)
         client = wired(state, "saw", {})
 
-        assert client.alliance.set_auto_war(True) is False
+        assert client.alliance.diplomacy.set_auto_war(True) is False
 
         held = state.get_own_alliance()
         assert held is not None and held.auto_war is False
@@ -157,7 +157,7 @@ class TestSetAutoWar:
         client = wired(state, "saw", {"AW": 1}, error_code=1)
 
         with pytest.raises(CommandError):
-            client.alliance.set_auto_war(True)
+            client.alliance.diplomacy.set_auto_war(True)
 
         held = state.get_own_alliance()
         assert held is not None and held.auto_war is False
@@ -167,7 +167,7 @@ class TestSetAutoWar:
         client = wired(state, "saw", {"AW": 1}, then=lambda: rejoin(state))
 
         with pytest.raises(ReplyMismatchError):
-            client.alliance.set_auto_war(True)
+            client.alliance.diplomacy.set_auto_war(True)
 
         held = state.get_own_alliance()
         assert held is not None and held.name == "New membership" and held.auto_war is False
@@ -178,7 +178,7 @@ class TestSetAutoWar:
             state, "saw", {"AW": 1}, then=lambda: state.update_from_packet("ain", {"A": {"AID": 301, "AW": 0}})
         )
 
-        client.alliance.set_auto_war(True)
+        client.alliance.diplomacy.set_auto_war(True)
 
         held = state.get_own_alliance()
         assert held is not None and held.auto_war is False
@@ -188,6 +188,6 @@ class TestSetAutoWar:
         state.own_alliance = None
         client = wired(state, "saw", {"AW": 1})
 
-        assert client.alliance.set_auto_war(True) is True
+        assert client.alliance.diplomacy.set_auto_war(True) is True
 
         assert state.get_own_alliance() is None

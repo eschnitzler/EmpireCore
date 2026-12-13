@@ -74,7 +74,7 @@ class TestTrainingPrograms:
     def test_get_sends_an_empty_gtp(self):
         client = make_client({"gtp": xt_packet("gtp", GTP)})
 
-        programs = client.player.get_training_programs()
+        programs = client.player.training.get_programs()
 
         assert conn(client).request_payloads == [("gtp", {})]
         assert programs.ruby_rerolls == 0
@@ -95,29 +95,29 @@ class TestActivate:
     @pytest.mark.parametrize("slot_id", [1, 2])
     def test_coin_and_event_currency_slots_need_no_consent(self, slot_id):
         client = make_client()
-        client.player.activate_training_program(slot_id)
+        client.player.training.activate(slot_id)
         assert conn(client).request_payloads == [("atp", {"S": slot_id})]
 
     def test_the_ruby_slot_needs_consent(self):
         client = make_client()
         with pytest.raises(ValueError, match="spend_rubies"):
-            client.player.activate_training_program(3)
+            client.player.training.activate(3)
         assert conn(client).request_payloads == []
 
-        client.player.activate_training_program(3, spend_rubies=True)
+        client.player.training.activate(3, spend_rubies=True)
         assert conn(client).request_payloads == [("atp", {"S": 3})]
 
     def test_a_refusal_raises(self):
         client = make_client({"atp": xt_packet("atp", None, error_code=1)})
         with pytest.raises(CommandError):
-            client.player.activate_training_program(1)
+            client.player.training.activate(1)
 
 
 class TestProlong:
     def test_needs_consent(self):
         client = school_client()
         with pytest.raises(ValueError, match="spend_rubies"):
-            client.player.prolong_training_program()
+            client.player.training.prolong()
         assert conn(client).request_payloads == []
 
     @pytest.mark.parametrize(
@@ -128,7 +128,7 @@ class TestProlong:
     def test_the_refusal_names_the_price_the_client_shows(self, prolonged, price):
         client = school_client({**GTP, "PC": prolonged})
         with pytest.raises(ValueError, match=f"costs {price} rubies"):
-            client.player.prolong_training_program()
+            client.player.training.prolong()
         assert conn(client).request_payloads == []
 
     def test_a_price_row_without_rubies_is_not_quoted(self):
@@ -137,11 +137,11 @@ class TestProlong:
             "test", {"rerollCosts": [{"id": "41", "type": "prolongTraining", "rerollCount": "1"}]}
         )
         with pytest.raises(ValueError, match="prolonging a training program costs rubies"):
-            client.player.prolong_training_program()
+            client.player.training.prolong()
 
     def test_sends_an_empty_ptp(self):
         client = school_client()
-        client.player.prolong_training_program(spend_rubies=True)
+        client.player.training.prolong(spend_rubies=True)
         assert conn(client).request_payloads == [("ptp", {})]
 
 
@@ -152,13 +152,13 @@ class TestReroll:
 
     def test_the_event_currency_reroll_needs_no_consent(self):
         client = school_client()
-        client.player.reroll_training_programs([1, 3])
+        client.player.training.reroll([1, 3])
         assert conn(client).request_payloads == [("rtp", {"P": 0, "LS": [1, 3]})]
 
     def test_the_premium_reroll_needs_consent(self):
         client = school_client()
         with pytest.raises(ValueError, match="spend_rubies"):
-            client.player.reroll_training_programs(premium=True)
+            client.player.training.reroll(premium=True)
         assert conn(client).request_payloads == []
 
     @pytest.mark.parametrize("ruby_rerolls", [0, 5, 12])
@@ -166,7 +166,7 @@ class TestReroll:
         # hardRerollCosts: ruby reroll RCHC + 1; every officers' school row costs 350 rubies
         client = school_client({**GTP, "RCHC": ruby_rerolls})
         with pytest.raises(ValueError, match="costs 350 rubies"):
-            client.player.reroll_training_programs(premium=True)
+            client.player.training.reroll(premium=True)
         assert conn(client).request_payloads == []
 
     @pytest.mark.parametrize(("ruby_rerolls", "price"), [(0, 100), (1, 200), (5, 300)])
@@ -183,17 +183,17 @@ class TestReroll:
             },
         )
         with pytest.raises(ValueError, match=f"costs {price} rubies"):
-            client.player.reroll_training_programs(premium=True)
+            client.player.training.reroll(premium=True)
         assert conn(client).request_payloads == []
 
     def test_consent_alone_sends_no_premium_reroll(self):
         client = school_client()
-        client.player.reroll_training_programs(spend_rubies=True)
+        client.player.training.reroll(spend_rubies=True)
         assert conn(client).request_payloads == [("rtp", {"P": 0, "LS": []})]
 
     def test_the_premium_reroll_with_consent(self):
         client = school_client()
-        client.player.reroll_training_programs(premium=True, spend_rubies=True)
+        client.player.training.reroll(premium=True, spend_rubies=True)
         assert conn(client).request_payloads == [("rtp", {"P": 1, "LS": []})]
 
 

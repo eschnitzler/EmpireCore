@@ -129,7 +129,7 @@ class MercenaryPackageRequest(BaseRequest):
 
     ``MID`` -1 lists the missions. A mission's id starts an open mission, collects a collectable one, and
     finishes a running one at once for rubies (``CastleMercenarySkipMissionDialog.confirmSkip``, bundle
-    line 87459); ``client.castle.start_mission`` and ``collect_mission`` send it only for the first two.
+    line 87459); ``client.castle.missions.start`` and ``missions.collect`` send it only for the first two.
 
     Client: ``C2SMercenaryPackageVO`` (bundle line 28889); -1 from ``CastleMercenaryData.onNewMissions``
     and ``CastleMercenaryOverviewDialog.showLoaded`` (bundle lines 28851, 51996), a mission's id from

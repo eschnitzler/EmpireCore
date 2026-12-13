@@ -672,7 +672,7 @@ class UnlockProductionSlotRequest(BaseRequest):
 
 class UnlockProductionSlotResponse(BaseResponse):
     """
-    The production list after an ``ups``; the slots it lists reach ``client.player.boosts``.
+    The production list after an ``ups``; the slots it lists reach ``client.player.boosters.current``.
 
     Command: ups
     Payload: {"spl": {...}, "gcu": {...}, "boi": {...}}

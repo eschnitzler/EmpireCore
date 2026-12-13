@@ -20,13 +20,18 @@ from typing import TYPE_CHECKING
 
 from empire_core.alliance.models.chat import ChatMessageData
 from empire_core.alliance.models.info import AllianceInfo
-from empire_core.alliance.service.bookmarks import BookmarksMixin
-from empire_core.alliance.service.communication import AllianceHelpUpdate, CommunicationMixin
-from empire_core.alliance.service.diplomacy import DiplomacyMixin
-from empire_core.alliance.service.horizon import HorizonMixin
-from empire_core.alliance.service.management import MemberManagementMixin
-from empire_core.alliance.service.own import OwnAllianceMixin
-from empire_core.alliance.service.settings import AllianceSettingsMixin
+from empire_core.alliance.service.bookmarks import AllianceBookmarksService
+from empire_core.alliance.service.communication import (
+    AllianceForumService,
+    AllianceHelpService,
+    AllianceHelpUpdate,
+    CommunicationMixin,
+)
+from empire_core.alliance.service.diplomacy import AllianceDiplomacyService, AllianceTreasuryService, NewsletterMixin
+from empire_core.alliance.service.horizon import AllianceHorizonService
+from empire_core.alliance.service.management import AllianceMembershipService
+from empire_core.alliance.service.own import AllianceMembersService, OwnAllianceMixin
+from empire_core.alliance.service.settings import AllianceGiftsMixin, AllianceSettingsService
 from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
@@ -34,12 +39,9 @@ if TYPE_CHECKING:
 
 
 class AllianceService(
-    AllianceSettingsMixin,
-    MemberManagementMixin,
-    DiplomacyMixin,
-    HorizonMixin,
+    AllianceGiftsMixin,
+    NewsletterMixin,
     CommunicationMixin,
-    BookmarksMixin,
     OwnAllianceMixin,
     BaseService,
 ):
@@ -56,7 +58,7 @@ class AllianceService(
         client.alliance.send_chat("Hello alliance!")
 
         # Help every request on the alliance help list
-        client.alliance.help_all()
+        client.alliance.help.all()
 
         # Subscribe to incoming messages
         def on_message(response: AllianceChatMessageResponse):
@@ -67,6 +69,15 @@ class AllianceService(
 
     def __init__(self, client: EmpireClient) -> None:
         super().__init__(client)
+        self.bookmarks = AllianceBookmarksService(client)
+        self.forum = AllianceForumService(client)
+        self.help = AllianceHelpService(client)
+        self.settings = AllianceSettingsService(client)
+        self.diplomacy = AllianceDiplomacyService(client)
+        self.treasury = AllianceTreasuryService(client)
+        self.horizon = AllianceHorizonService(client)
+        self.membership = AllianceMembershipService(client)
+        self.members = AllianceMembersService(client)
 
         self.on_response("acm", self._handle_chat_message)
         for command in ("ahl", "ahh", "ahd", "ahf"):
@@ -83,4 +94,16 @@ class AllianceService(
         return self.client.state.get_alliance_chat()
 
 
-__all__ = ["AllianceHelpUpdate", "AllianceService"]
+__all__ = [
+    "AllianceHelpUpdate",
+    "AllianceService",
+    "AllianceBookmarksService",
+    "AllianceForumService",
+    "AllianceHelpService",
+    "AllianceSettingsService",
+    "AllianceDiplomacyService",
+    "AllianceTreasuryService",
+    "AllianceHorizonService",
+    "AllianceMembershipService",
+    "AllianceMembersService",
+]

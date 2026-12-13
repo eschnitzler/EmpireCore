@@ -30,14 +30,35 @@ from empire_core.alliance.models.forge import (
 from empire_core.alliance.models.info import AllianceInfo
 from empire_core.alliance.service.own import OwnAllianceMixin, _echoed
 from empire_core.enums import DiplomacyStatus
+from empire_core.services.base import BaseService
 
 
-class DiplomacyMixin(OwnAllianceMixin):
-    # =========================================================================
-    # Diplomacy, Newsletter and Donations
-    # =========================================================================
+class NewsletterMixin(OwnAllianceMixin):
+    def send_newsletter(self, subject: str, text: str, *, timeout: float = 5.0) -> None:
+        """
+        Send the alliance newsletter to every member.
 
-    def change_diplomacy(
+        Args:
+            subject: The subject (the client's field takes 20 characters)
+            text: The text; the client does not send an empty one
+
+        Raises:
+            ValueError: ``text`` is empty
+            NotInAllianceError: You are in no alliance (nothing is sent), or the server answered ``ALLI_NOT_FOUND``
+        """
+        if not text:
+            raise ValueError("a newsletter needs text")
+        with self._own_alliance():
+            self.execute(SendNewsletterRequest.create(subject, text), timeout=timeout)
+
+
+class AllianceDiplomacyService(BaseService):
+    """Change diplomatic relations and automatic war declarations.
+
+    Reached as ``client.alliance.diplomacy``.
+    """
+
+    def change(
         self, alliance_id: int, new_status: DiplomacyStatus, tribute: int = 0, *, timeout: float = 5.0
     ) -> ChangeDiplomacyResponse:
         """
@@ -61,10 +82,12 @@ class DiplomacyMixin(OwnAllianceMixin):
         """
         request = ChangeDiplomacyRequest(alliance_id=alliance_id, new_status=new_status, tribute=tribute)
         with self.client.connection.command_lock(request.command, timeout=timeout):
-            own_id = self._require_local_alliance_id()
+            own_id = self.client.alliance._require_local_alliance_id()
             revision = self.client.state.membership_revision
-            with self._own_alliance():
-                response, payload = self._request_membership(request, ChangeDiplomacyResponse, timeout=timeout)
+            with self.client.alliance._own_alliance():
+                response, payload = self.client.alliance._request_membership(
+                    request, ChangeDiplomacyResponse, timeout=timeout
+                )
             self.client.state.apply_alliance_settings(
                 {"A": payload.get("AS")},
                 membership_revision=revision,
@@ -74,7 +97,7 @@ class DiplomacyMixin(OwnAllianceMixin):
             )
             return response
 
-    def refuse_diplomacy(self, alliance_id: int, *, timeout: float = 5.0) -> AllianceInfo | None:
+    def refuse(self, alliance_id: int, *, timeout: float = 5.0) -> AllianceInfo | None:
         """
         Refuse another alliance's diplomacy request or peace offer.
 
@@ -89,7 +112,7 @@ class DiplomacyMixin(OwnAllianceMixin):
         Client: ``ARDCommand.executeCommand`` (bundle line 121574) reads the reply's ``A``;
         ``CastleAllianceDialogDiplomacy`` opens the dialogs that refuse (bundle lines 69323, 69352)
         """
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             response = self.request(
                 RefuseDiplomacyRequest(alliance_id=alliance_id), RefuseDiplomacyResponse, timeout=timeout
             )
@@ -111,31 +134,23 @@ class DiplomacyMixin(OwnAllianceMixin):
         """
         request = SetAutoWarRequest(auto_war=1 if enabled else 0)
         with self.client.connection.command_lock(request.command, timeout=timeout):
-            own_id = self._require_local_alliance_id()
+            own_id = self.client.alliance._require_local_alliance_id()
             revision = self.client.state.membership_revision
-            with self._own_alliance():
-                response, payload = self._request_membership(request, SetAutoWarResponse, timeout=timeout)
+            with self.client.alliance._own_alliance():
+                response, payload = self.client.alliance._request_membership(
+                    request, SetAutoWarResponse, timeout=timeout
+                )
             self.client.state.apply_auto_war(
                 response.auto_war, membership_revision=revision, alliance_id=own_id, payload=payload
             )
             return response.auto_war
 
-    def send_newsletter(self, subject: str, text: str, *, timeout: float = 5.0) -> None:
-        """
-        Send the alliance newsletter to every member.
 
-        Args:
-            subject: The subject (the client's field takes 20 characters)
-            text: The text; the client does not send an empty one
+class AllianceTreasuryService(BaseService):
+    """Manage donations, cargo points and the alliance forge.
 
-        Raises:
-            ValueError: ``text`` is empty
-            NotInAllianceError: You are in no alliance (nothing is sent), or the server answered ``ALLI_NOT_FOUND``
-        """
-        if not text:
-            raise ValueError("a newsletter needs text")
-        with self._own_alliance():
-            self.execute(SendNewsletterRequest.create(subject, text), timeout=timeout)
+    Reached as ``client.alliance.treasury``.
+    """
 
     def donate(
         self, castle_id: int, donation: AllianceDonation, *, spend_rubies: bool = False, timeout: float = 5.0
@@ -166,7 +181,7 @@ class DiplomacyMixin(OwnAllianceMixin):
         self._require_spend_rubies(
             spend_rubies, f"donating {donation.rubies} rubies spends them" if donation.rubies > 0 else None
         )
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             return self.request(request, DonateResponse, timeout=timeout, spend_rubies=spend_rubies)
 
     def get_donation_resources(self, castle_id: int, *, timeout: float = 5.0) -> DonationResourcesResponse:
@@ -185,7 +200,7 @@ class DiplomacyMixin(OwnAllianceMixin):
         request = GetDonationResourcesRequest(
             castle_id=castle_id, kingdom=self._require_own_castle(castle_id).kingdom_id
         )
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             return self.request(request, DonationResourcesResponse, timeout=timeout)
 
     def get_member_cargo_points(self, *, timeout: float = 5.0) -> list[AllianceMemberCargoPoints]:
@@ -195,8 +210,8 @@ class DiplomacyMixin(OwnAllianceMixin):
         Client: ``CastleEilandRankingDialogPlayer.requestHighscoreData`` (bundle line 98145) asks with
         your alliance's id
         """
-        alliance_id = self._require_local_alliance_id()
-        with self._own_alliance():
+        alliance_id = self.client.alliance._require_local_alliance_id()
+        with self.client.alliance._own_alliance():
             return self.request(
                 AllianceMemberCargoPointsRequest(alliance_id=alliance_id),
                 AllianceMemberCargoPointsResponse,
@@ -225,7 +240,7 @@ class DiplomacyMixin(OwnAllianceMixin):
         ``CastleAllianceDialogForgeHigh`` (bundle lines 69578-69599), which allows every craft and prices it
         by the alliance's uses of the day
         """
-        alliance_id = self._require_local_alliance_id()
+        alliance_id = self.client.alliance._require_local_alliance_id()
         alliance = self.client.state.get_own_alliance()
         if alliance is None or alliance.alliance_id != alliance_id:
             raise ValueError("your alliance's details have not arrived; read them with get_alliance_info first")
@@ -242,7 +257,7 @@ class DiplomacyMixin(OwnAllianceMixin):
             if pay_with_rubies
             else None,
         )
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             return self.request(
                 ForgeCraftRequest(pay_with_rubies=pay_with_rubies),
                 ForgeCraftResponse,

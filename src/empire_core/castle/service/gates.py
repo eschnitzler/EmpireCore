@@ -10,13 +10,15 @@ from empire_core.castle.models.gates import (
     open_gate_rubies,
 )
 from empire_core.enums import MapItemType, OpenGateDuration, OpenGateRefusal
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService
 
 _MIN_LEVEL = 5
 
 
-class OpenGateMixin(ServiceMixin):
-    def open_gate_quote(self, castle_id: int) -> OpenGateQuote:
+class GatesService(BaseService):
+    """Open Gate protection for a castle. Reached as ``client.castle.gates``."""
+
+    def quote(self, castle_id: int) -> OpenGateQuote:
         """
         What opening one of your castles' gate would cost now, and whether the client offers it; nothing is sent.
 
@@ -51,7 +53,7 @@ class OpenGateMixin(ServiceMixin):
             refusal=refusal,
         )
 
-    def open_gate(
+    def open(
         self, castle_id: int, duration: OpenGateDuration, *, spend_rubies: bool = False, timeout: float = 5.0
     ) -> OpenGateResponse:
         """
@@ -60,12 +62,12 @@ class OpenGateMixin(ServiceMixin):
         client's extend button does. Each opening this week raises the castle's next price.
 
         The reply updates the castle's Open Gate and your rubies in state. A timeout is not retried:
-        the purchase may still have gone through, so read :meth:`open_gate_quote` before trying again.
+        the purchase may still have gone through, so read :meth:`quote` before trying again.
 
         Args:
             castle_id: One of your castles, a ``Castle.id`` from ``client.state.get_castles()``
             duration: How long
-            spend_rubies: Allow the rubies it costs; :meth:`open_gate_quote` has the price before discounts
+            spend_rubies: Allow the rubies it costs; :meth:`quote` has the price before discounts
             timeout: Timeout in seconds
 
         Raises:
@@ -79,7 +81,7 @@ class OpenGateMixin(ServiceMixin):
         Client: ``CastleStartOpenGateDialog.onClick`` (bundle line 35154); ``MOSCommand.executeCommand``
         (bundle line 125119) shows ``error_openGate_eilandProtection`` for ``INVALID_PARAMETER_VALUE``
         """
-        quote = self.open_gate_quote(castle_id)
+        quote = self.quote(castle_id)
         if quote.refusal is not None:
             raise ValueError(f"the client offers no Open Gate for castle {castle_id}: {quote.refusal.value}")
         self._require_spend_rubies(
@@ -89,7 +91,7 @@ class OpenGateMixin(ServiceMixin):
         request = OpenGateRequest(castle_id=quote.castle_id, kingdom=quote.kingdom, duration=duration)
         return self.request(request, OpenGateResponse, timeout=timeout, spend_rubies=spend_rubies)
 
-    def close_gate(self, castle_id: int, *, timeout: float = 5.0) -> OpenGateResponse:
+    def close(self, castle_id: int, *, timeout: float = 5.0) -> OpenGateResponse:
         """
         Close one of your castles' open gate; nothing is refunded.
 

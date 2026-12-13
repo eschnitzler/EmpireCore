@@ -12,24 +12,31 @@ from empire_core.castle.models.research import (
 )
 from empire_core.enums import CollectableKind
 from empire_core.gamedata import Currency, Research
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService
 
 
-class ResearchMixin(ServiceMixin):
-    # =========================================================================
-    # Research
-    # =========================================================================
+class ResearchService(BaseService):
+    """Research progress, costs and timers. Reached as ``client.castle.research``."""
 
-    def get_research(self, *, timeout: float = 5.0) -> ResearchInfoResponse:
+    @property
+    def info(self) -> ResearchInfoResponse:
+        """Your finished and running research, from the last ``rei``.
+
+        Raises:
+            StateNotLoadedError: No login has brought it
         """
-        Read your research; the reply also reaches :attr:`research`.
+        return self.client.state.get_research()
+
+    def get(self, *, timeout: float = 5.0) -> ResearchInfoResponse:
+        """
+        Read your research; the reply also reaches :attr:`info`.
 
         Client: ``CastleResearchDialog.showLoaded`` (bundle line 16731) sends ``C2SResearchInfoVO``;
         ``REICommand.executeCommand`` (bundle line 126899)
         """
         return self.request(ResearchInfoRequest(), ResearchInfoResponse, timeout=timeout)
 
-    def start_research(self, research: Research | int, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
+    def start(self, research: Research | int, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
         """
         Start a research, paying what it costs.
 
@@ -63,7 +70,7 @@ class ResearchMixin(ServiceMixin):
             raise ValueError(f"research {research!r} costs {rubies} rubies; pass spend_rubies=True")
         self.execute(StartResearchRequest(research_id=research), timeout=timeout, spend_rubies=spend_rubies)
 
-    def skip_research(self, minute_skip: Currency | str, *, timeout: float = 5.0) -> None:
+    def skip(self, minute_skip: Currency | str, *, timeout: float = 5.0) -> None:
         """
         Shorten the running research with a minute skip from your inventory.
 
@@ -83,7 +90,7 @@ class ResearchMixin(ServiceMixin):
         self._require_minute_skip(minute_skip)
         self.execute(SkipResearchRequest(minute_skip=minute_skip), timeout=timeout)
 
-    def finish_research(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
+    def finish(self, *, spend_rubies: bool = False, timeout: float = 5.0) -> None:
         """
         Finish the running research now, for rubies; see "Spending rubies" in the guides.
 

@@ -20,7 +20,7 @@ STATE_ONLY = {
     "get_packet_times": "freshness of every packet kind",
     "get_event": "typed per event by overloads; client.events.running holds them all",
     "get_away_commanders": "client.commanders.travelling_commanders reads it as roster rows",
-    "get_crafting_queues": "client.castle.crafting_queues lays the slots out from the game data",
+    "get_crafting_queues": "client.castle.crafting.queues lays the slots out from the game data",
 }
 
 
@@ -62,7 +62,9 @@ def test_each_property_hands_out_what_state_holds() -> None:
     from tests.service_helpers import logged_in_state, make_client
 
     client = make_client(state=logged_in_state())
-    services = {k.__name__: s for s in vars(client).values() if isinstance(s, BaseService) for k in type(s).__mro__}
+    areas = [s for s in vars(client).values() if isinstance(s, BaseService)]
+    groups = [s for area in areas for s in vars(area).values() if isinstance(s, BaseService)]
+    services = {k.__name__: s for s in [*areas, *groups] for k in type(s).__mro__}
     for path in [*PACKAGE.glob("*/service.py"), *PACKAGE.glob("*/service/*.py")]:
         for cls in [n for n in ast.parse(path.read_text()).body if isinstance(n, ast.ClassDef)]:
             for node in cls.body:

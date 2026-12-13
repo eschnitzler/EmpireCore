@@ -47,7 +47,7 @@ def test_the_request_keys_follow_the_client_order():
 
 def test_get_reads_the_well():
     client = replying({"L": 2, "RT": -1})
-    well = client.castle.get_wishing_well()
+    well = client.castle.wishing_well.get()
     assert (well.level, well.is_ready_to_start) == (2, True)
     assert conn(client).request_payloads == [("rww", {"PWR": 0, "_PO": -1, "WOP": "UD"})]
 
@@ -64,54 +64,54 @@ def test_a_reply_updates_the_state_and_a_refused_one_does_not():
 def test_start_needs_spend_rubies():
     client = make_client()
     with pytest.raises(ValueError, match="entry rubies"):
-        client.castle.start_wishing_well()
+        client.castle.wishing_well.start()
     assert conn(client).request_payloads == []
 
 
 def test_start_sends_s_with_consent():
     client = replying({"L": 2, "RT": 7200})
-    assert client.castle.start_wishing_well(spend_rubies=True).is_running
+    assert client.castle.wishing_well.start(spend_rubies=True).is_running
     assert conn(client).request_payloads == [("rww", {"PWR": 0, "_PO": -1, "WOP": "S"})]
 
 
 def test_finish_names_the_price_of_the_running_well():
     client = make_client(state=logged_in_state(rww={"L": 1, "RT": 3600}))
     with pytest.raises(ValueError, match=r"costs (29|30) rubies"):
-        client.castle.finish_wishing_well()
+        client.castle.wishing_well.finish()
     assert conn(client).request_payloads == []
 
 
 def test_finish_without_a_known_well_still_needs_consent():
     client = make_client(state=GameState())
     with pytest.raises(ValueError, match="costs rubies"):
-        client.castle.finish_wishing_well()
+        client.castle.wishing_well.finish()
     assert conn(client).request_payloads == []
 
 
 def test_finish_sends_sk_with_consent():
     client = replying({"L": 1, "RT": 0})
-    assert client.castle.finish_wishing_well(spend_rubies=True).is_ready_to_collect
+    assert client.castle.wishing_well.finish(spend_rubies=True).is_ready_to_collect
     assert conn(client).request_payloads == [("rww", {"PWR": 0, "_PO": -1, "WOP": "SK"})]
 
 
 def test_collect_needs_no_consent():
     client = replying({"L": 1, "RT": -1})
-    assert client.castle.collect_wishing_well().is_ready_to_start
+    assert client.castle.wishing_well.collect().is_ready_to_start
     assert conn(client).request_payloads == [("rww", {"PWR": 0, "_PO": -1, "WOP": "C"})]
 
 
 @pytest.mark.parametrize(("spend_rubies", "flag"), [(False, 0), (True, 1)])
 def test_upgrade_pays_missing_resources_only_with_consent(spend_rubies, flag):
     client = replying({"L": 3, "RT": -1})
-    assert client.castle.upgrade_wishing_well(spend_rubies=spend_rubies).level == 3
+    assert client.castle.wishing_well.upgrade(spend_rubies=spend_rubies).level == 3
     assert conn(client).request_payloads == [("rww", {"PWR": flag, "_PO": -1, "WOP": "U"})]
 
 
 def test_a_refusal_raises_and_leaves_state():
     client = replying({"W": 10, "S": 10}, error_code=GGEError.NOT_ENOUGH_RESOURCES)
     with pytest.raises(CommandError):
-        client.castle.upgrade_wishing_well()
-    assert client.castle.wishing_well is None
+        client.castle.wishing_well.upgrade()
+    assert client.castle.wishing_well.status is None
 
 
 def test_the_level_row_follows_the_last_reply():
@@ -119,9 +119,9 @@ def test_the_level_row_follows_the_last_reply():
     client.game_data = GameData.parse(
         "test", {"wishingwells": [{"wodID": 603, "level": "2", "entryCosts": "2000", "costWishingWellCoin": "1"}]}
     )
-    assert client.castle.wishing_well_level is None
+    assert client.castle.wishing_well.level is None
     client.state.update_from_packet("rww", {"L": 2, "RT": -1})
-    level = client.castle.wishing_well_level
+    level = client.castle.wishing_well.level
     assert level is not None and (level.wishing_well_id, level.entry_rubies, level.lucky_pennies) == (603, 2000, 1)
     client.state.update_from_packet("rww", {"L": 3, "RT": -1})
-    assert client.castle.wishing_well_level is None
+    assert client.castle.wishing_well.level is None

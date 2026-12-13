@@ -28,22 +28,79 @@ from empire_core.castle.models.tax import (
 )
 from empire_core.castle.models.villages import (
     BuyPrivateVillageRequest,
+    GetVillageListRequest,
     PrivateVillage,
     RemovePrivateVillageRequest,
     UpgradePrivateVillageRequest,
+    VillageListResponse,
 )
-from empire_core.services.base import ServiceMixin
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import PrivateVillageType
 
 
-class EconomyMixin(ServiceMixin):
-    # =========================================================================
-    # Brewery
-    # =========================================================================
+class VillagesService(BaseService):
+    """Villages and private resource villages. Reached as ``client.castle.villages``."""
 
-    def get_brewery_production(
+    @property
+    def list(self) -> VillageListResponse | None:
+        """Your villages and private resource villages, from the last ``kgv``; None until one arrived."""
+        return self.client.state.get_villages()
+
+    def get(self, *, timeout: float = 5.0) -> VillageListResponse:
+        """
+        Ask for your villages and private resource villages; the reply also updates :attr:`list`.
+
+        Client: ``CastleListVillagesOverviewDialog.getData`` (bundle line 108009) sends
+        ``C2SKingdomGetVillageListVO``
+        """
+        return self.request(GetVillageListRequest(), VillageListResponse, timeout=timeout)
+
+    def buy(self, village_type_id: PrivateVillageType, *, timeout: float = 5.0) -> None:
+        """
+        Buy a private resource village with resource village tokens.
+
+        Args:
+            village_type_id: The village, e.g. ``PrivateVillageType.ICE_PRIVATE_WOOD_VILLAGE_L1``
+
+        Client: ``PrivateResourceVillageBuyDialog.onConfirm`` (bundle line 81673) sends
+        ``C2SBuyPrivateResourceVillageVO`` once ``APrivateResourceVillageActionDialog.onClick`` (bundle line
+        36219) found the tokens; ``BPVCommand.exec`` (bundle line 126459)
+        """
+        self.execute(BuyPrivateVillageRequest(village_type_id=village_type_id), timeout=timeout)
+
+    def upgrade(self, village: PrivateVillage, *, timeout: float = 5.0) -> None:
+        """
+        Upgrade one of your private resource villages to the next level, with resource village tokens.
+
+        Args:
+            village: The village, a row of :attr:`list` or :meth:`get`; its id and the type of
+                its current level are sent
+
+        Client: ``PrivateResourceVillageUpgradeDialog.onConfirm`` (bundle line 81600) sends
+        ``C2SUpgradePrivateResourceVillageVO``; ``UPVCommand.exec`` (bundle line 126489)
+        """
+        request = UpgradePrivateVillageRequest(village_type_id=village.village_type_id, village_id=village.village_id)
+        self.execute(request, timeout=timeout)
+
+    def remove(self, village: PrivateVillage, *, timeout: float = 5.0) -> None:
+        """
+        Remove one of your private resource villages; it is gone for good, its tokens are not returned.
+
+        Args:
+            village: The village, a row of :attr:`list` or :meth:`get`
+
+        Client: ``PrivateResourceVillageDestroyDialog.onConfirm`` (bundle line 81568) sends
+        ``C2SRemovePrivateResourceVillageVO``; ``RPVCommand.exec`` (bundle line 126474)
+        """
+        self.execute(RemovePrivateVillageRequest(village_id=village.village_id), timeout=timeout)
+
+
+class BreweryService(BaseService):
+    """Brewery production and mead priority. Reached as ``client.castle.brewery``."""
+
+    def get_production(
         self, castle_id: int, brewery: BuildingRow, *, timeout: float = 5.0
     ) -> BreweryProductionResponse:
         """
@@ -65,7 +122,7 @@ class EconomyMixin(ServiceMixin):
         )
         return self.request(request, BreweryProductionResponse, timeout=timeout)
 
-    def set_brewery_production(
+    def set_production(
         self,
         castle_id: int,
         brewery: BuildingRow,
@@ -115,66 +172,28 @@ class EconomyMixin(ServiceMixin):
         kingdom = self._require_own_castle(castle_id).kingdom_id
         self.execute(SetMeadPriorityRequest(kingdom_id=kingdom, castle_id=castle_id, enabled=enabled), timeout=timeout)
 
-    # =========================================================================
-    # Private resource villages
-    # =========================================================================
 
-    def buy_private_village(self, village_type_id: PrivateVillageType, *, timeout: float = 5.0) -> None:
-        """
-        Buy a private resource village with resource village tokens.
+class TaxService(BaseService):
+    """Tax collection and the tax collector. Reached as ``client.castle.tax``."""
 
-        Args:
-            village_type_id: The village, e.g. ``PrivateVillageType.ICE_PRIVATE_WOOD_VILLAGE_L1``
+    @property
+    def info(self) -> TaxInfo | None:
+        """The tax collection, from the last ``txi``; None until one arrived."""
+        return self.client.state.get_tax()
 
-        Client: ``PrivateResourceVillageBuyDialog.onConfirm`` (bundle line 81673) sends
-        ``C2SBuyPrivateResourceVillageVO`` once ``APrivateResourceVillageActionDialog.onClick`` (bundle line
-        36219) found the tokens; ``BPVCommand.exec`` (bundle line 126459)
-        """
-        self.execute(BuyPrivateVillageRequest(village_type_id=village_type_id), timeout=timeout)
-
-    def upgrade_private_village(self, village: PrivateVillage, *, timeout: float = 5.0) -> None:
-        """
-        Upgrade one of your private resource villages to the next level, with resource village tokens.
-
-        Args:
-            village: The village, a row of :attr:`villages` or :meth:`get_villages`; its id and the type of
-                its current level are sent
-
-        Client: ``PrivateResourceVillageUpgradeDialog.onConfirm`` (bundle line 81600) sends
-        ``C2SUpgradePrivateResourceVillageVO``; ``UPVCommand.exec`` (bundle line 126489)
-        """
-        request = UpgradePrivateVillageRequest(village_type_id=village.village_type_id, village_id=village.village_id)
-        self.execute(request, timeout=timeout)
-
-    def remove_private_village(self, village: PrivateVillage, *, timeout: float = 5.0) -> None:
-        """
-        Remove one of your private resource villages; it is gone for good, its tokens are not returned.
-
-        Args:
-            village: The village, a row of :attr:`villages` or :meth:`get_villages`
-
-        Client: ``PrivateResourceVillageDestroyDialog.onConfirm`` (bundle line 81568) sends
-        ``C2SRemovePrivateResourceVillageVO``; ``RPVCommand.exec`` (bundle line 126474)
-        """
-        self.execute(RemovePrivateVillageRequest(village_id=village.village_id), timeout=timeout)
-
-    # =========================================================================
-    # Tax
-    # =========================================================================
-
-    def get_tax_info(self, *, timeout: float = 5.0) -> TaxInfo:
+    def get(self, *, timeout: float = 5.0) -> TaxInfo:
         """
         Read the tax collection status.
 
         Example:
-            tax = client.castle.get_tax_info()
+            tax = client.castle.tax.get()
             print(tax.status, tax.remaining_seconds, tax.expected_income)
 
         Client: ``C2SGetTaxInfoVO`` (bundle line 37186), ``TXICommand`` (bundle line 128792)
         """
         return self.request(GetTaxInfoRequest(), TaxInfoResponse, timeout=timeout).tax
 
-    def start_tax(self, tax_type: int, *, spend_rubies: bool = False, timeout: float = 5.0) -> StartTaxResponse:
+    def start(self, tax_type: int, *, spend_rubies: bool = False, timeout: float = 5.0) -> StartTaxResponse:
         """
         Start a tax collection.
 
@@ -211,7 +230,7 @@ class EconomyMixin(ServiceMixin):
             StartTaxRequest(tax_type=tax_type), StartTaxResponse, timeout=timeout, spend_rubies=spend_rubies
         )
 
-    def collect_tax(self, *, timeout: float = 5.0) -> CollectTaxResponse:
+    def collect(self, *, timeout: float = 5.0) -> CollectTaxResponse:
         """
         Collect the tax.
 
@@ -231,7 +250,7 @@ class EconomyMixin(ServiceMixin):
         """
         return self.request(CollectTaxRequest(), CollectTaxResponse, timeout=timeout)
 
-    def bribe_tax_collector(
+    def bribe_collector(
         self, *, spend_rubies: bool = False, private_offer_id: int = -1, timeout: float = 5.0
     ) -> BribeTaxCollectorResponse:
         """

@@ -33,7 +33,7 @@ def test_the_skip_sends_kst_and_its_reply_updates_the_kingdoms():
     conn(client).on_packet = client._on_packet
     client.movements.skip_kingdom_transfer(Kingdom.ICE, KingdomTransferType.UNITS, spend_rubies=True)
     assert conn(client).request_payloads == [("kst", {"KID": 2, "TT": 1})]
-    kingdoms = client.castle.kingdoms
+    kingdoms = client.castle.kingdoms.info
     assert kingdoms is not None and kingdoms.unit_transfers == ()
 
 

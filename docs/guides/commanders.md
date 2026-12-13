@@ -84,7 +84,7 @@ if client.commanders.premium_commander_is_free():
 
 The count uses the latest `vip` block. If it lacks VIP points, time or the
 number of commanders used today, the library assumes zero free uses until
-a complete block arrives. You can refresh it with `client.player.get_vip_status()`.
+a complete block arrives. You can refresh it with `client.player.standing.get_vip_status()`.
 The player snapshot still retains fields omitted by a partial update.
 
 The server sends no `vip` with a send's reply. Without a premium account, the

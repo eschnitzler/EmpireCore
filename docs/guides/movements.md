@@ -346,7 +346,7 @@ from empire_core.enums import Kingdom, KingdomTransferType
 from empire_core.gamedata import Currency
 
 client.movements.transfer_goods_to_kingdom(castle_id, Kingdom.ICE, {Resource.WOOD: 1000})
-kingdoms = client.castle.kingdoms
+kingdoms = client.castle.kingdoms.info
 for transfer in kingdoms.goods_transfers if kingdoms else ():
     print(transfer.kingdom_id, transfer.remaining_seconds())
 
@@ -384,7 +384,7 @@ speed = lowest_travel_speed([data.get_unit(Unit.SWORDMAN), data.get_unit(Unit.BO
 horse = data.get_horse(Horse.WARHORSE_STABLE1)
 seconds = attack_travel_time(speed, 42.5, MapItemType.CASTLE, player_level=70, horse=horse)
 
-overloader = client.player.boosts.booster(BoosterId.CARAVAN_OVERLOADER)
+overloader = client.player.boosters.current.booster(BoosterId.CARAVAN_OVERLOADER)
 per_carriage = resources_per_carriage(overloader.level if overloader else 0)
 ```
 

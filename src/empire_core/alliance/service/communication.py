@@ -37,6 +37,7 @@ from empire_core.alliance.models.help import (
 from empire_core.alliance.service.own import OwnAllianceMixin
 from empire_core.enums import ForumRankGroup, HelpType
 from empire_core.protocol.base import BaseResponse
+from empire_core.services.base import BaseService
 from empire_core.utils.callbacks import Event
 
 AllianceHelpUpdate = (
@@ -45,68 +46,6 @@ AllianceHelpUpdate = (
 
 
 class CommunicationMixin(OwnAllianceMixin):
-    def create_topic(self, name: str, text: str, visible_ranks: list[ForumRankGroup], *, timeout: float = 5.0) -> None:
-        """Create a forum topic with explicit visibility groups and an opening post.
-
-        Titles must encode to 2–38 characters and posts to 2–2000. Server permission
-        refusals raise CommandError. No created id is returned by the client handler.
-        """
-        forum_text(name, 38)
-        forum_text(text, 2000)
-        with self._own_alliance():
-            self.execute(CreateForumTopicRequest(name=name, text=text, visible_ranks=visible_ranks), timeout=timeout)
-
-    def reply(self, topic_id: int, text: str, *, timeout: float = 5.0) -> None:
-        """Post a reply to a forum topic; permission refusals raise CommandError."""
-        forum_text(text, 2000)
-        with self._own_alliance():
-            self.execute(ReplyToForumTopicRequest(topic_id=topic_id, text=text), timeout=timeout)
-
-    def delete_topic(self, topic_id: int, *, timeout: float = 5.0) -> None:
-        """Delete a forum topic; permission refusals raise CommandError."""
-        with self._own_alliance():
-            self.execute(DeleteForumTopicRequest(topic_id=topic_id), timeout=timeout)
-
-    def delete_reply(self, topic_id: int, reply_id: int, *, timeout: float = 5.0) -> None:
-        """Delete a forum post; permission refusals raise CommandError."""
-        with self._own_alliance():
-            self.execute(DeleteForumReplyRequest(topic_id=topic_id, reply_id=reply_id), timeout=timeout)
-
-    def set_topic_visibility(
-        self, topic_id: int, visible_ranks: list[ForumRankGroup], *, timeout: float = 5.0
-    ) -> GetForumTopicResponse | None:
-        """Change the rank groups that can see a topic, returning its details when echoed."""
-        with self._own_alliance():
-            return self.request(
-                SetForumVisibilityRequest(topic_id=topic_id, visible_ranks=visible_ranks),
-                SetForumVisibilityResponse,
-                timeout=timeout,
-            ).topic
-
-    def get_forum_topics(self, *, timeout: float = 5.0) -> GetForumTopicsResponse:
-        """Get visible forum topics, newest post first, and the total including hidden topics."""
-        with self._own_alliance():
-            return self.request(GetForumTopicsRequest(), GetForumTopicsResponse, timeout=timeout)
-
-    def get_topic(self, topic_id: int, *, timeout: float = 5.0) -> GetForumTopicResponse:
-        """Open a forum topic and its posts. Opening it may mark it read on the server.
-
-        Client: ``CastleForumViewTopic.requestTopicData`` sends ``gtr`` (bundle line 33651);
-        ``GTRCommand.executeCommand`` (bundle line 121768) reads the topic, with
-        unread counts delivered separately by ``UTCCommand`` (bundle line 121785).
-        """
-        with self._own_alliance():
-            return self.request(GetForumTopicRequest(topic_id=topic_id), GetForumTopicResponse, timeout=timeout)
-
-    def get_unread_topic_count(self, *, timeout: float = 5.0) -> int:
-        """Request the number of unread forum topics."""
-        with self._own_alliance():
-            return self.request(GetUnreadTopicCountRequest(), GetUnreadTopicCountResponse, timeout=timeout).count
-
-    # =========================================================================
-    # Chat Operations
-    # =========================================================================
-
     def send_chat(self, message: str) -> None:
         """
         Send a message to alliance chat.
@@ -143,6 +82,7 @@ class CommunicationMixin(OwnAllianceMixin):
         return self.request(AllianceChatLogRequest(), AllianceChatLogResponse, timeout=timeout).chat_log
 
     on_chat_message = Event[AllianceChatMessageResponse]()
+
     """
     Register a callback for incoming alliance chat messages.
 
@@ -170,25 +110,11 @@ class CommunicationMixin(OwnAllianceMixin):
         if isinstance(response, AllianceChatMessageResponse):
             self._fire(self.on_chat_message, response)
 
-    # =========================================================================
-    # Help Operations
-    # =========================================================================
-
-    @property
-    def help_requests(self) -> list[AllianceHelpRequest]:
-        """
-        The alliance help list as the login data and the pushes since left it; nothing is sent.
-
-        The login data's ``ahl`` section fills it, and so does an ahl push; ahh replaces or adds a
-        request by ``LID``, ahd removes one, and leaving your alliance empties it. It is kept when
-        the session drops, as the client keeps it.
-        """
-        return self.client.state.get_alliance_help()
-
     on_help_update = Event[AllianceHelpUpdate]()
+
     """
     Call ``callback`` with the login data's ahl section and each ahl, ahh, ahd and ahf push,
-    after :attr:`help_requests` is updated.
+    after :attr:`help.requests` is updated.
 
     Detach it again with ``on_help_update.remove(callback)``, a no-op if it is not registered.
     """
@@ -199,19 +125,102 @@ class CommunicationMixin(OwnAllianceMixin):
         if isinstance(response, AllianceHelpUpdate):
             self._fire(self.on_help_update, response)
 
-    def help_member(self, request: AllianceHelpRequest | int) -> None:
+
+class AllianceForumService(BaseService):
+    """Read and moderate alliance forum topics and replies.
+
+    Reached as ``client.alliance.forum``.
+    """
+
+    def create_topic(self, name: str, text: str, visible_ranks: list[ForumRankGroup], *, timeout: float = 5.0) -> None:
+        """Create a forum topic with explicit visibility groups and an opening post.
+
+        Titles must encode to 2–38 characters and posts to 2–2000. Server permission
+        refusals raise CommandError. No created id is returned by the client handler.
+        """
+        forum_text(name, 38)
+        forum_text(text, 2000)
+        with self.client.alliance._own_alliance():
+            self.execute(CreateForumTopicRequest(name=name, text=text, visible_ranks=visible_ranks), timeout=timeout)
+
+    def reply(self, topic_id: int, text: str, *, timeout: float = 5.0) -> None:
+        """Post a reply to a forum topic; permission refusals raise CommandError."""
+        forum_text(text, 2000)
+        with self.client.alliance._own_alliance():
+            self.execute(ReplyToForumTopicRequest(topic_id=topic_id, text=text), timeout=timeout)
+
+    def delete_topic(self, topic_id: int, *, timeout: float = 5.0) -> None:
+        """Delete a forum topic; permission refusals raise CommandError."""
+        with self.client.alliance._own_alliance():
+            self.execute(DeleteForumTopicRequest(topic_id=topic_id), timeout=timeout)
+
+    def delete_reply(self, topic_id: int, reply_id: int, *, timeout: float = 5.0) -> None:
+        """Delete a forum post; permission refusals raise CommandError."""
+        with self.client.alliance._own_alliance():
+            self.execute(DeleteForumReplyRequest(topic_id=topic_id, reply_id=reply_id), timeout=timeout)
+
+    def set_topic_visibility(
+        self, topic_id: int, visible_ranks: list[ForumRankGroup], *, timeout: float = 5.0
+    ) -> GetForumTopicResponse | None:
+        """Change the rank groups that can see a topic, returning its details when echoed."""
+        with self.client.alliance._own_alliance():
+            return self.request(
+                SetForumVisibilityRequest(topic_id=topic_id, visible_ranks=visible_ranks),
+                SetForumVisibilityResponse,
+                timeout=timeout,
+            ).topic
+
+    def get_topics(self, *, timeout: float = 5.0) -> GetForumTopicsResponse:
+        """Get visible forum topics, newest post first, and the total including hidden topics."""
+        with self.client.alliance._own_alliance():
+            return self.request(GetForumTopicsRequest(), GetForumTopicsResponse, timeout=timeout)
+
+    def get_topic(self, topic_id: int, *, timeout: float = 5.0) -> GetForumTopicResponse:
+        """Open a forum topic and its posts. Opening it may mark it read on the server.
+
+        Client: ``CastleForumViewTopic.requestTopicData`` sends ``gtr`` (bundle line 33651);
+        ``GTRCommand.executeCommand`` (bundle line 121768) reads the topic, with
+        unread counts delivered separately by ``UTCCommand`` (bundle line 121785).
+        """
+        with self.client.alliance._own_alliance():
+            return self.request(GetForumTopicRequest(topic_id=topic_id), GetForumTopicResponse, timeout=timeout)
+
+    def get_unread_topic_count(self, *, timeout: float = 5.0) -> int:
+        """Request the number of unread forum topics."""
+        with self.client.alliance._own_alliance():
+            return self.request(GetUnreadTopicCountRequest(), GetUnreadTopicCountResponse, timeout=timeout).count
+
+
+class AllianceHelpService(BaseService):
+    """Read help requests, help members and request help for your castle.
+
+    Reached as ``client.alliance.help``.
+    """
+
+    @property
+    def requests(self) -> list[AllianceHelpRequest]:
+        """
+        The alliance help list as the login data and the pushes since left it; nothing is sent.
+
+        The login data's ``ahl`` section fills it, and so does an ahl push; ahh replaces or adds a
+        request by ``LID``, ahd removes one, and leaving your alliance empties it. It is kept when
+        the session drops, as the client keeps it.
+        """
+        return self.client.state.get_alliance_help()
+
+    def member(self, request: AllianceHelpRequest | int) -> None:
         """
         Help one request on the help list.
 
         The client has no handler for an ahc answer, so none is waited for.
 
         Args:
-            request: An :class:`AllianceHelpRequest` from :attr:`help_requests`, or its ``list_id``
+            request: An :class:`AllianceHelpRequest` from :attr:`requests`, or its ``list_id``
         """
         list_id = request.list_id if isinstance(request, AllianceHelpRequest) else request
         self.send(HelpMemberRequest(list_id=list_id))
 
-    def help_all(self) -> None:
+    def all(self) -> None:
         """
         Help every request on the help list.
 
@@ -219,7 +228,7 @@ class CommunicationMixin(OwnAllianceMixin):
         """
         self.send(HelpAllRequest())
 
-    def request_build_help(self, building_id: int, *, timeout: float = 5.0) -> None:
+    def request_build(self, building_id: int, *, timeout: float = 5.0) -> None:
         """
         Ask the alliance to help build a building.
 
@@ -228,7 +237,7 @@ class CommunicationMixin(OwnAllianceMixin):
         """
         self.execute(AskHelpRequest.build(building_id), timeout=timeout)
 
-    def request_repair_help(self, building_id: int, *, timeout: float = 5.0) -> None:
+    def request_repair(self, building_id: int, *, timeout: float = 5.0) -> None:
         """
         Ask the alliance to help repair a building.
 
@@ -237,7 +246,7 @@ class CommunicationMixin(OwnAllianceMixin):
         """
         self.execute(AskHelpRequest.repair(building_id), timeout=timeout)
 
-    def request_recruit_help(self, recruit_id: int, help_type: HelpType, *, timeout: float = 5.0) -> None:
+    def request_recruit(self, recruit_id: int, help_type: HelpType, *, timeout: float = 5.0) -> None:
         """
         Ask the alliance to help with a recruitment.
 
@@ -247,7 +256,7 @@ class CommunicationMixin(OwnAllianceMixin):
         """
         self.execute(AskHelpRequest.recruit(recruit_id, help_type), timeout=timeout)
 
-    def request_heal_help(self, hospital_entry_id: int, hospital_list_id: int, *, timeout: float = 5.0) -> None:
+    def request_heal(self, hospital_entry_id: int, hospital_list_id: int, *, timeout: float = 5.0) -> None:
         """
         Ask the alliance to help heal wounded units.
 

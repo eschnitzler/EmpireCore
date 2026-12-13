@@ -74,11 +74,11 @@ class TestGetLootBoxes:
         # RewardHubMainDialogMysteryBoxes.show sends C2SGetLootBoxesStatus, with no fields
         client = _client({"gls": xt_packet("gls", {"ALL": [{"ID": 5, "AMT": 9}], "KEY": [{"ID": 1, "AMT": 2}]})})
 
-        boxes = client.player.get_loot_boxes()
+        boxes = client.player.loot_boxes.get()
 
         assert conn(client).request_payloads == [("gls", {})]
         assert [(box.loot_box_id, box.amount) for box in boxes.loot_boxes] == [(LootBox(5), 9)]
-        kept = client.player.loot_boxes
+        kept = client.player.loot_boxes.current
         assert kept is not None and kept.loot_boxes == boxes.loot_boxes
         # parse_GLS keeps the key progress of the types a gls leaves out
         assert [(int(keys.loot_box_type_id), keys.keys) for keys in kept.key_progress] == [(1, 2), (2, 1)]
@@ -88,11 +88,11 @@ class TestOpenLootBox:
     def test_a_common_key_opens_one_box_and_keeps_the_new_key_progress(self):
         client = _client({"ole": xt_packet("ole", OPENED)})
 
-        opened = client.player.open_loot_box(LootBox(5))
+        opened = client.player.loot_boxes.open(LootBox(5))
 
         assert conn(client).request_payloads == [("ole", {"LID": 5, "CID": 5000, "ALL": 0})]
         assert opened.key_progress == 6
-        boxes = client.player.loot_boxes
+        boxes = client.player.loot_boxes.current
         assert boxes is not None
         assert boxes.keys(LootBoxType.MYSTERY_BOX) == 6 and boxes.keys(2) == 1
         # OLECommand does not lower the box count; the server's gls does
@@ -102,16 +102,16 @@ class TestOpenLootBox:
         ids_only = {key: value for key, value in OPENED.items() if key != "LTRR"}
         client = _client({"ole": xt_packet("ole", ids_only)})
 
-        opened = client.player.open_loot_box(LootBox(5))
+        opened = client.player.loot_boxes.open(LootBox(5))
 
         assert [(c.kind, c.amount) for c in opened.rewards] == [(CollectableKind.RUBIES, 15)]
 
     def test_all_boxes_open_with_the_common_key_only(self):
         client = _client({"ole": xt_packet("ole", OPENED)}, sce=[["RMBK", 3]])
 
-        client.player.open_loot_box(LootBox(5), open_all=True)
+        client.player.loot_boxes.open(LootBox(5), open_all=True)
         with pytest.raises(ValueError, match="common key"):
-            client.player.open_loot_box(LootBox(5), MysteryBoxKey.RARE, open_all=True)
+            client.player.loot_boxes.open(LootBox(5), MysteryBoxKey.RARE, open_all=True)
 
         assert conn(client).request_payloads == [("ole", {"LID": 5, "CID": 5000, "ALL": 1})]
 
@@ -119,8 +119,8 @@ class TestOpenLootBox:
         client = _client({"ole": xt_packet("ole", OPENED)}, sce=[["RMBK", 1]])
 
         with pytest.raises(ValueError, match="EPIC"):
-            client.player.open_loot_box(LootBox(5), MysteryBoxKey.EPIC)
-        client.player.open_loot_box(LootBox(5), MysteryBoxKey.RARE)
+            client.player.loot_boxes.open(LootBox(5), MysteryBoxKey.EPIC)
+        client.player.loot_boxes.open(LootBox(5), MysteryBoxKey.RARE)
 
         assert conn(client).request_payloads == [("ole", {"LID": 5, "CID": 5001, "ALL": 0})]
 
@@ -128,9 +128,9 @@ class TestOpenLootBox:
         client = _client({"ole": xt_packet("ole", {}, error_code=1)})
 
         with pytest.raises(CommandError):
-            client.player.open_loot_box(LootBox(5))
+            client.player.loot_boxes.open(LootBox(5))
 
-        boxes = client.player.loot_boxes
+        boxes = client.player.loot_boxes.current
         assert boxes is not None and boxes.keys(LootBoxType.MYSTERY_BOX) == 4
 
 

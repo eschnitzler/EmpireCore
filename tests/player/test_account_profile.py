@@ -96,18 +96,18 @@ class TestCoatOfArms:
         client = _client({"cem": xt_packet("cem", reply)})
         _feed_state(client)
 
-        response = client.player.change_coat_of_arms(OwnerCrest.model_validate(GEM))
+        response = client.player.account.change_coat_of_arms(OwnerCrest.model_validate(GEM))
 
         assert conn(client).requested == ["cem"]
         assert response.coat_of_arms is not None and response.coat_of_arms.symbol1 == 3
-        assert client.player.coat_of_arms == response.coat_of_arms
+        assert client.player.account.coat_of_arms == response.coat_of_arms
 
     def test_an_active_create_emblem_quest_sends_the_avatar_first(self):
         client = _client()
         client.state.update_from_packet("qli", {"QL": [{"QID": 1200, "P": [0]}]})
         assert client.state.get_quests()
 
-        client.player.change_coat_of_arms(OwnerCrest.model_validate(GEM))
+        client.player.account.change_coat_of_arms(OwnerCrest.model_validate(GEM))
 
         assert [request_payload(frame) for frame in conn(client).sent] == [
             {"CAE": {"BGT": 1, "BGC1": 30512, "BGC2": 39783, "SPT": 2, "S1": 3, "SC1": 1644825, "S2": 4, "SC2": 0}}
@@ -148,23 +148,23 @@ class TestCoatOfArmsSymbols:
 
     def test_a_coin_symbol_needs_no_consent(self):
         client = _client()
-        client.player.unlock_symbol(Symbol(39))
+        client.player.account.unlock_symbol(Symbol(39))
         assert conn(client).request_payloads == [("bus", {"CSI": 39})]
 
     def test_a_ruby_symbol_needs_consent(self):
         client = _client()
         with pytest.raises(ValueError, match="500 rubies"):
-            client.player.unlock_symbol(Symbol(60))
+            client.player.account.unlock_symbol(Symbol(60))
         assert conn(client).request_payloads == []
 
-        client.player.unlock_symbol(Symbol(60), spend_rubies=True)
+        client.player.account.unlock_symbol(Symbol(60), spend_rubies=True)
         assert conn(client).request_payloads == [("bus", {"CSI": 60})]
 
     @pytest.mark.parametrize("symbol_id", [3, 999])
     def test_only_a_premium_symbol_is_bought(self, symbol_id):
         client = _client()
         with pytest.raises(ValueError, match="no premium symbol"):
-            client.player.unlock_symbol(Symbol(symbol_id))
+            client.player.account.unlock_symbol(Symbol(symbol_id))
 
 
 class TestName:
@@ -181,35 +181,37 @@ class TestName:
     def test_the_first_change_is_free(self):
         client = _client({"gnci": xt_packet("gnci", {"PNCC": 0, "PNCD": 0})})
 
-        client.player.change_player_name("New 100%")
+        client.player.account.change_name("New 100%")
 
         assert conn(client).request_payloads == [("gnci", {}), ("cpne", {"PN": "New 100&percnt;"})]
 
     def test_a_paid_change_needs_consent(self):
         client = _client({"gnci": [xt_packet("gnci", {"PNCC": 1, "PNCD": 0})] * 2})
         with pytest.raises(ValueError, match="10000 rubies"):
-            client.player.change_player_name("New")
+            client.player.account.change_name("New")
         assert [command for command, _ in conn(client).request_payloads] == ["gnci"]
 
-        client.player.change_player_name("New", spend_rubies=True)
+        client.player.account.change_name("New", spend_rubies=True)
         assert conn(client).request_payloads[-1] == ("cpne", {"PN": "New"})
 
     def test_the_cooldown_refuses(self):
         client = _client({"gnci": xt_packet("gnci", {"PNCC": 0, "PNCD": 4e9})})
         with pytest.raises(ValueError, match="may change again"):
-            client.player.change_player_name("New")
+            client.player.account.change_name("New")
 
     def test_a_refused_name_raises(self):
         refusal = xt_packet("cpne", None, error_code=GGEError.NAME_ALREADY_IN_USE)
         client = _client({"gnci": xt_packet("gnci", {"PNCC": 0}), "cpne": refusal})
         with pytest.raises(CommandError):
-            client.player.change_player_name("Taken")
+            client.player.account.change_name("Taken")
 
     def test_the_state_keeps_the_info(self):
         client = _client({"gnci": xt_packet("gnci", {"PNCC": 3, "PNCD": 5})})
         _feed_state(client)
-        client.player.get_player_name_change_info()
-        assert client.player.player_name_change_info == PlayerNameChangeInfoResponse(name_changes=3, cooldown_ends_at=5)
+        client.player.account.get_name_change_info()
+        assert client.player.account.name_change_info == PlayerNameChangeInfoResponse(
+            name_changes=3, cooldown_ends_at=5
+        )
 
 
 class TestEmail:
@@ -225,16 +227,16 @@ class TestEmail:
     def test_the_email_requests(self):
         client = _client()
 
-        client.player.change_email("me@example.com")
-        client.player.cancel_email_change()
-        client.player.resend_verification_link(VerificationLink.ACCOUNT_VERIFICATION)
+        client.player.account.change_email("me@example.com")
+        client.player.account.cancel_email_change()
+        client.player.account.resend_verification_link(VerificationLink.ACCOUNT_VERIFICATION)
 
         assert conn(client).request_payloads == [("rmc", {"PMA": "me@example.com"}), ("cmc", {}), ("rsm", {"T": 0})]
 
     def test_a_refused_email_raises(self):
         client = _client({"rmc": xt_packet("rmc", None, error_code=GGEError.INVALID_EMAIL)})
         with pytest.raises(CommandError):
-            client.player.change_email("nope")
+            client.player.account.change_email("nope")
 
     def test_the_resent_link_is_read(self):
         assert parse_response("rsm", {"T": 1}).link is VerificationLink.EMAIL_CHANGE  # type: ignore[union-attr]
@@ -250,7 +252,7 @@ class TestPassword:
     def test_a_change_logs_in_again_with_the_new_password(self):
         client = _client()
 
-        client.player.change_password("secret", "better1")
+        client.player.account.change_password("secret", "better1")
 
         assert conn(client).request_payloads == [("scp", {"OPW": "secret", "NPW": "better1"})]
         assert client.password is not None and client.password.get_secret_value() == "better1"
@@ -258,14 +260,14 @@ class TestPassword:
     def test_a_wrong_password_raises_and_keeps_the_login_password(self):
         client = _client({"scp": xt_packet("scp", None, error_code=GGEError.INVALID_PASSWORD)})
         with pytest.raises(CommandError):
-            client.player.change_password("wrong", "better1")
+            client.player.account.change_password("wrong", "better1")
         assert client.password is not None and client.password.get_secret_value() == "secret"
 
     @pytest.mark.parametrize("password", ["abc", "with%sign", "   "])
     def test_a_password_the_client_refuses_is_not_sent(self, password):
         client = _client()
         with pytest.raises(ValueError, match="password"):
-            client.player.change_password("secret", password)
+            client.player.account.change_password("secret", password)
         assert conn(client).request_payloads == []
 
     def test_the_reply_reads_the_confirmation(self):
@@ -274,7 +276,7 @@ class TestPassword:
 
     def test_the_migration_password(self):
         client = _client()
-        client.player.set_migration_password("better1")
+        client.player.account.set_migration_password("better1")
         assert conn(client).request_payloads == [("spslms", {"NPW": "better1"})]
         assert client.password is not None and client.password.get_secret_value() == "secret"
 
@@ -295,11 +297,11 @@ class TestCredentials:
         client = _client({"scd": xt_packet("scd", {"PNT": 0, "PWT": 0, "MLT": 1})})
         _feed_state(client)
 
-        status = client.player.set_credentials(password="better1")
+        status = client.player.account.set_credentials(password="better1")
 
         assert conn(client).request_payloads == [("scd", {"PN": "", "MAIL": "", "PW": "better1"})]
         assert status == CredentialsStatus(email_is_temporary=True)
-        assert client.player.credentials_status == status
+        assert client.player.account.credentials_status == status
         assert client.password is not None and client.password.get_secret_value() == "better1"
 
     def test_the_login_data_keeps_the_status(self):
@@ -322,7 +324,7 @@ class TestDeletion:
     def test_the_push_is_kept(self):
         client = _client()
         client.state.update_from_packet("psd", {"D": 1.8e9})
-        assert client.player.account_deletion == AccountDeletion(deleted_at=1.8e9)
+        assert client.player.account.deletion == AccountDeletion(deleted_at=1.8e9)
 
 
 class TestGifts:

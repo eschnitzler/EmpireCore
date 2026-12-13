@@ -283,7 +283,7 @@ class MessagesService(BaseService):
         Args:
             message_id: A battle log's ``MessageInfo.message_id``
             player_ids: The recipients. The client offers the members of your alliance
-                other than you, ``AllianceMember.player_id`` from ``client.alliance.get_local_members()``
+                other than you, ``AllianceMember.player_id`` from ``client.alliance.members.list_local()``
 
         Raises:
             ValueError: no recipients

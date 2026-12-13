@@ -58,7 +58,7 @@ class TestService:
         client = make_client({"mpe": xt_packet("mpe", mpe(mission(1, 0)))}, state=GameState())  # type: ignore[arg-type]
         conn(client).on_packet = client._on_packet
 
-        missions = client.castle.list_missions()
+        missions = client.castle.missions.get()
 
         assert conn(client).request_payloads == [("mpe", {"MID": -1})]
         assert [m.mission_id for m in missions.missions] == [1]
@@ -69,7 +69,7 @@ class TestService:
         listed = xt_packet("mpe", mpe(mission(1, 0), mission(2, 0)))
         client = make_client({"mpe": [listed, xt_packet("mpe", mpe(mission(1, 0), mission(2, 1, rd=3600)))]})
 
-        client.castle.start_mission(2)
+        client.castle.missions.start(2)
 
         assert conn(client).request_payloads == [("mpe", {"MID": -1}), ("mpe", {"MID": 2})]
 
@@ -89,7 +89,7 @@ class TestService:
         client = make_client({"mpe": xt_packet("mpe", mpe(*missions))})
 
         with pytest.raises(ValueError):
-            client.castle.start_mission(mission_id)
+            client.castle.missions.start(mission_id)
 
         assert conn(client).request_payloads == [("mpe", {"MID": -1})]
 
@@ -100,7 +100,7 @@ class TestService:
     def test_collect_mission_collects_a_finished_mission(self, finished: dict[str, Any]):
         client = make_client({"mpe": [xt_packet("mpe", mpe(finished)), xt_packet("mpe", mpe())]})
 
-        client.castle.collect_mission(4)
+        client.castle.missions.collect(4)
 
         assert conn(client).request_payloads == [("mpe", {"MID": -1}), ("mpe", {"MID": 4})]
 
@@ -113,7 +113,7 @@ class TestService:
         client = make_client({"mpe": xt_packet("mpe", mpe(not_finished))})
 
         with pytest.raises(ValueError):
-            client.castle.collect_mission(4)
+            client.castle.missions.collect(4)
 
         assert conn(client).request_payloads == [("mpe", {"MID": -1})]
 
@@ -125,4 +125,4 @@ class TestService:
     def test_a_refused_start_raises(self):
         client = make_client({"mpe": [xt_packet("mpe", mpe(mission(1, 0))), xt_packet("mpe", error_code=21)]})
         with pytest.raises(CommandError):
-            client.castle.start_mission(1)
+            client.castle.missions.start(1)

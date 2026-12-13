@@ -148,7 +148,7 @@ class InventoryState(StateBase):
     def set_loot_box_keys(self, keys: LootBoxKeys) -> None:
         """Set one loot box type's key progress, as an ``ole`` reply's ``KBS`` does.
 
-        ``client.player.open_loot_box`` calls it. Nothing is set before a ``gls`` arrived.
+        ``client.player.loot_boxes.open`` calls it. Nothing is set before a ``gls`` arrived.
 
         Client: ``OLECommand.executeCommand`` (bundle line 124819) calls ``CastleLootboxData.setKeyProgress``
         """

@@ -25,6 +25,7 @@ from empire_core.enums import AllianceBuffType, CollectableKind
 from empire_core.exceptions import PacketError
 from empire_core.map.models.owners import AllianceCrest
 from empire_core.protocol.base import BaseRequest
+from empire_core.services.base import BaseService
 
 if TYPE_CHECKING:
     from empire_core.gamedata import AllianceCrestColor, AllianceCrestLayout
@@ -50,7 +51,36 @@ _CUSTOMIZABLE_BUFFS = frozenset(
 )
 
 
-class AllianceSettingsMixin(OwnAllianceMixin):
+class AllianceGiftsMixin(OwnAllianceMixin):
+    @property
+    def gifts(self) -> list[AllianceGift]:
+        """Your unexpired alliance gifts, soonest expiration first; received through pushes."""
+        return self.client.state.get_alliance_gifts()
+
+    def collect_gift(self, gift_id: int, *, timeout: float = 5.0) -> CollectAllianceGiftResponse:
+        """Collect a gift and return the unpacked rewards.
+
+        Client: AllianceGiftScrollItem.onMouseClick (bundle 105236),
+        AGCCommand (121823) and CastleAllianceGiftData.parse_AGC (131937–131939).
+        """
+        alliance_id = self._require_local_alliance_id()
+        revision = self.client.state.membership_revision
+        with self._own_alliance():
+            response = self.request(
+                CollectAllianceGiftRequest(gift_id=gift_id), CollectAllianceGiftResponse, timeout=timeout
+            )
+        self.client.state.apply_alliance_gift_collection(
+            response.gift_id, membership_revision=revision, alliance_id=alliance_id
+        )
+        return response
+
+
+class AllianceSettingsService(BaseService):
+    """Change alliance settings and upgrades.
+
+    Reached as ``client.alliance.settings``.
+    """
+
     def upgrade(
         self,
         building_type: AllianceBuffType | int,
@@ -77,7 +107,7 @@ class AllianceSettingsMixin(OwnAllianceMixin):
         rows = {row.level: row for row in data.alliance_buffs.values() if row.series_id == building_type}
         if not rows:
             raise ValueError(f"unknown alliance buff series {building_type}")
-        alliance_id = self._require_local_alliance_id()
+        alliance_id = self.client.alliance._require_local_alliance_id()
         revision = self.client.state.membership_revision
         with self.client.connection.command_lock("aug", timeout=timeout):
             preflight_sequence = self.client.state.alliance_upgrade_sequence()
@@ -85,7 +115,7 @@ class AllianceSettingsMixin(OwnAllianceMixin):
                 self.client.connection.command_lock("ain", timeout=timeout),
                 self.client.state.alliance_info_read(alliance_id),
             ):
-                preflight, preflight_payload = self._request_membership(
+                preflight, preflight_payload = self.client.alliance._request_membership(
                     GetAllianceInfoRequest(alliance_id=alliance_id), GetAllianceInfoResponse, timeout=timeout
                 )
             details = _echoed(preflight.alliance, "ain")
@@ -131,8 +161,8 @@ class AllianceSettingsMixin(OwnAllianceMixin):
             self.client.state.require_alliance_upgrade_preflight(
                 preflight_sequence, membership_revision=revision, alliance_id=alliance_id
             )
-            with self._own_alliance():
-                response, payload = self._request_membership(
+            with self.client.alliance._own_alliance():
+                response, payload = self.client.alliance._request_membership(
                     AllianceUpgradeRequest(building_type=building_type, level=level),
                     AllianceUpgradeResponse,
                     timeout=timeout,
@@ -180,11 +210,11 @@ class AllianceSettingsMixin(OwnAllianceMixin):
         AllianceConst.RENAME_COST_C2 (dll line 18805).
         """
         alliance_name(name)
-        alliance_id = self._require_local_alliance_id()
+        alliance_id = self.client.alliance._require_local_alliance_id()
         revision = self.client.state.membership_revision
         with self.client.connection.command_lock("acn", timeout=timeout):
             if not spend_rubies:
-                details = self.get_alliance_info(alliance_id, timeout=timeout)
+                details = self.client.alliance.get_alliance_info(alliance_id, timeout=timeout)
                 self._require_spend_rubies(
                     spend_rubies,
                     f"renaming the alliance costs {ALLIANCE_RENAME_RUBIES} rubies"
@@ -219,7 +249,7 @@ class AllianceSettingsMixin(OwnAllianceMixin):
         Client: AllianceCrestCreationDialog.update/doSave (bundle 45205–45211),
         C2SSetAllianceEmblemVO (69672–69674), SAECommand (122004).
         """
-        alliance_id = self._require_local_alliance_id()
+        alliance_id = self.client.alliance._require_local_alliance_id()
         revision = self.client.state.membership_revision
         data = self._require_game_data()
         layout = data.alliance_crest_layouts.get(layout_id)
@@ -228,11 +258,11 @@ class AllianceSettingsMixin(OwnAllianceMixin):
         if len(color_ids) != layout.color_count or any(color not in data.alliance_crest_colors for color in color_ids):
             raise ValueError("the crest needs one known colour for each layout colour")
         if layout.max_duration > 0:
-            details = self.get_alliance_info(alliance_id, timeout=timeout)
+            details = self.client.alliance.get_alliance_info(alliance_id, timeout=timeout)
             if not any(row.layout_id == layout_id and row.seconds_left > 0 for row in details.crest_layouts):
                 raise ValueError("the temporary crest layout is not currently held")
         self.client.state.apply_alliance_settings({}, membership_revision=revision, alliance_id=alliance_id)
-        with self._own_alliance():
+        with self.client.alliance._own_alliance():
             self.client.state.apply_alliance_settings({}, membership_revision=revision, alliance_id=alliance_id)
             self.request(
                 SetAllianceEmblemRequest(layout_id=layout_id, color_ids=color_ids),
@@ -253,12 +283,12 @@ class AllianceSettingsMixin(OwnAllianceMixin):
     ) -> AllianceInfo:
         with self.client.connection.command_lock(request.command, timeout=timeout):
             alliance_id, revision = membership or (
-                self._require_local_alliance_id(),
+                self.client.alliance._require_local_alliance_id(),
                 self.client.state.membership_revision,
             )
-            with self._own_alliance():
+            with self.client.alliance._own_alliance():
                 self.client.state.apply_alliance_settings({}, membership_revision=revision, alliance_id=alliance_id)
-                response, payload = self._request_membership(
+                response, payload = self.client.alliance._request_membership(
                     request, response_type, timeout=timeout, spend_rubies=spend_rubies
                 )
             alliance = _echoed(response.alliance, request.command)
@@ -272,25 +302,3 @@ class AllianceSettingsMixin(OwnAllianceMixin):
                 payload=payload,
             )
             return alliance
-
-    @property
-    def gifts(self) -> list[AllianceGift]:
-        """Your unexpired alliance gifts, soonest expiration first; received through pushes."""
-        return self.client.state.get_alliance_gifts()
-
-    def collect_gift(self, gift_id: int, *, timeout: float = 5.0) -> CollectAllianceGiftResponse:
-        """Collect a gift and return the unpacked rewards.
-
-        Client: AllianceGiftScrollItem.onMouseClick (bundle 105236),
-        AGCCommand (121823) and CastleAllianceGiftData.parse_AGC (131937–131939).
-        """
-        alliance_id = self._require_local_alliance_id()
-        revision = self.client.state.membership_revision
-        with self._own_alliance():
-            response = self.request(
-                CollectAllianceGiftRequest(gift_id=gift_id), CollectAllianceGiftResponse, timeout=timeout
-            )
-        self.client.state.apply_alliance_gift_collection(
-            response.gift_id, membership_revision=revision, alliance_id=alliance_id
-        )
-        return response

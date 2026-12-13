@@ -73,7 +73,7 @@ class TestService:
     def test_get_achievements(self):
         client = make_client({"vli": xt_packet("vli", {"AVP": 30, "FA": [1], "RA": []})})
 
-        reply = client.player.get_achievements()
+        reply = client.player.standing.get_achievements()
 
         assert conn(client).request_payloads == [("vli", {})]
         assert isinstance(reply, AchievementsResponse) and reply.achievement_points == 30
@@ -81,7 +81,7 @@ class TestService:
     def test_get_title_ranks(self):
         client = make_client({"uar": xt_packet("uar", UAR)})
 
-        reply = client.player.get_title_ranks()
+        reply = client.player.titles.get_ranks()
 
         assert conn(client).request_payloads == [("uar", {})]
         assert isinstance(reply, TitleRanksResponse) and reply.storm_islands_title.title_id is Title.STORM_LORD
@@ -89,7 +89,7 @@ class TestService:
     def test_assign_title(self):
         client = make_client({"apt": xt_packet("apt", {"TI": 50, "PN": "Ally"})})
 
-        reply = client.player.assign_title(Title.STORM_LORD, "Ally")
+        reply = client.player.titles.assign(Title.STORM_LORD, "Ally")
 
         assert conn(client).request_payloads == [("apt", {"TI": 50, "PN": "Ally"})]
         assert reply.player_name == "Ally"
@@ -98,14 +98,14 @@ class TestService:
         client = make_client()
 
         with pytest.raises(ValueError):
-            client.player.assign_title(Title.STORM_LORD, "")
+            client.player.titles.assign(Title.STORM_LORD, "")
 
         assert conn(client).request_payloads == []
 
     def test_revoke_title_sends_an_empty_name(self):
         client = make_client()
 
-        client.player.revoke_title(Title.STORM_LORD)
+        client.player.titles.revoke(Title.STORM_LORD)
 
         assert conn(client).request_payloads == [("apt", {"TI": 50, "PN": ""})]
 
@@ -114,7 +114,7 @@ class TestService:
         client = make_client({"apt": xt_packet("apt", {}, error_code=error)})
 
         with pytest.raises(CommandError) as raised:
-            client.player.assign_title(Title.STORM_LORD, "Ally")
+            client.player.titles.assign(Title.STORM_LORD, "Ally")
 
         assert raised.value.error is error
 

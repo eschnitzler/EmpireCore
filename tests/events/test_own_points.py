@@ -1,4 +1,4 @@
-"""Tests for client.events.get_own_points and the pep models."""
+"""Tests for client.events.scores.get_own_points and the pep models."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ class TestGetOwnPoints:
         reply = {"EID": 60, "OR": [12], "OP": [3400], "PT": [9000]}
         client = _running({"pep": xt_packet("pep", reply)}, {"EID": 60, "LID": 2})
 
-        points = client.events.get_own_points(Event.NOBILITY_CONTEST)
+        points = client.events.scores.get_own_points(Event.NOBILITY_CONTEST)
 
         assert conn(client).request_payloads == [("pep", {"EID": 60})]
         assert (points.own_ranks, points.own_points, points.max_points) == ([12], [3400], [9000])
@@ -84,7 +84,7 @@ class TestGetOwnPoints:
         parts = {"FB": {"OP": 0}, "FR": {"OP": 0}, "A": {"OP": 0}}
         client = _running({"pep": xt_packet("pep", reply)}, {"EID": 85, **parts})
 
-        points = client.events.get_own_points(Event.BERIMOND_INVASION)
+        points = client.events.scores.get_own_points(Event.BERIMOND_INVASION)
 
         assert points.own_points == [10, 20, 30]
         event = client.state.get_event(Event.BERIMOND_INVASION)
@@ -98,7 +98,7 @@ class TestGetOwnPoints:
         reply = {"EID": 89, "OR": [4], "OP": [15]}
         client = _running({"pep": xt_packet("pep", reply)}, {"EID": 89})
 
-        points = client.events.get_own_points(Event.WHEEL_OF_UNIMAGINABLE_AFFLUENCE)
+        points = client.events.scores.get_own_points(Event.WHEEL_OF_UNIMAGINABLE_AFFLUENCE)
 
         assert (points.own_ranks, points.own_points) == ([4], [15])
 
@@ -110,9 +110,9 @@ class TestGetOwnPoints:
         client = _running({}, {"EID": 138}, {"EID": 125})
 
         with pytest.raises(EventHasNoPointsError, match=r"event 138 \(RAIDBOSS_SHOP_EVENT\)") as raised:
-            client.events.get_own_points(Event.RAIDBOSS_SHOP_EVENT)
+            client.events.scores.get_own_points(Event.RAIDBOSS_SHOP_EVENT)
         with pytest.raises(EventHasNoPointsError, match="event 9999 keeps"):
-            client.events.get_own_points(9999)
+            client.events.scores.get_own_points(9999)
         assert raised.value.event_id == 138
         assert conn(client).request_payloads == []
 
@@ -120,17 +120,17 @@ class TestGetOwnPoints:
         client = _running({}, {"EID": 60})
 
         with pytest.raises(EventNotRunningError):
-            client.events.get_own_points(Event.BATTLE_FOR_BERIMOND)
+            client.events.scores.get_own_points(Event.BATTLE_FOR_BERIMOND)
         assert conn(client).request_payloads == []
 
     def test_a_reply_for_another_event_is_left_to_its_waiter(self):
         client = _running({"pep": xt_packet("pep", {"EID": 3, "OR": [1], "OP": [5]})}, {"EID": 60})
 
         with pytest.raises(EmpireTimeoutError):
-            client.events.get_own_points(Event.NOBILITY_CONTEST)
+            client.events.scores.get_own_points(Event.NOBILITY_CONTEST)
 
     def test_a_refusal_raises(self):
         client = _running({"pep": xt_packet("pep", {}, error_code=1)}, {"EID": 60})
 
         with pytest.raises(CommandError):
-            client.events.get_own_points(Event.NOBILITY_CONTEST)
+            client.events.scores.get_own_points(Event.NOBILITY_CONTEST)

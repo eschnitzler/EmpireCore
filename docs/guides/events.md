@@ -70,7 +70,7 @@ what the rewards give, as typed collectables. Both load the game data.
 `KingdomsLeagueEvent` gives its `end_reward_bands()`, `promotion_rewards(rank_id)` and
 `event_rewards(event, rank_id)`, with or without the season pass. `OuterRealmsEvent` gives its
 `rank_rewards()` and `daily_task_rewards(points)`, and the reply of
-`client.events.get_outer_realms_ranks()` the `daily_rank_points()` of your daily rank. The Grand
+`client.events.special_servers.get_outer_realms_ranks()` the `daily_rank_points()` of your daily rank. The Grand
 Tournament and Rift Raid give their `division_round()`, and a `RiftRaidStatus` its boss `level()`
 and `stage()`.
 
@@ -82,7 +82,7 @@ for points, rewards in zip(row.needed_points, row.rewards()):
 ```
 
 Your points arrive in the server's `pep` pushes as you score, and
-`client.events.get_own_points(event)` asks for them (see [Your own rank and
+`client.events.scores.get_own_points(event)` asks for them (see [Your own rank and
 points](#your-own-rank-and-points)). A later entry
 for a running event is read over it the way the game reads it: a field it
 leaves out mostly keeps its value, but the samurai and Berimond invasions build
@@ -105,7 +105,7 @@ you back when an event starts, ends, or a packet updates the events.
 ## An event's scores
 
 ```python
-scores = client.events.get_scores(Event.BATTLE_FOR_BERIMOND)
+scores = client.events.scores.get(Event.BATTLE_FOR_BERIMOND)
 
 print(scores.league_id, scores.total)  # the league shown, and how many are ranked
 for row in scores.scores:
@@ -116,10 +116,10 @@ By default you get the page that holds your own score, where the game's dialogs
 open. Other pages:
 
 ```python
-client.events.get_scores(Event.BATTLE_FOR_BERIMOND, rank=1)            # the top of your league
-client.events.get_scores(Event.BATTLE_FOR_BERIMOND, name="Someone")    # around a name
-client.events.get_scores(Event.BATTLE_FOR_BERIMOND, league_id=3)       # the top of another league
-client.events.get_scores(Event.NOMAD_INVASION_72, alliance=True)  # the alliance board
+client.events.scores.get(Event.BATTLE_FOR_BERIMOND, rank=1)            # the top of your league
+client.events.scores.get(Event.BATTLE_FOR_BERIMOND, name="Someone")    # around a name
+client.events.scores.get(Event.BATTLE_FOR_BERIMOND, league_id=3)       # the top of another league
+client.events.scores.get(Event.NOMAD_INVASION_72, alliance=True)  # the alliance board
 ```
 
 Berimond's leagues are its lists: 1 blue, 2 red, 3 and 4 the legendary blue
@@ -135,7 +135,7 @@ board gives besides. Player rows on most boards carry `player_id`, `level`,
 
 ## Your own rank and points
 
-`client.events.get_own_points(event)` asks the server for your rank and points
+`client.events.scores.get_own_points(event)` asks the server for your rank and points
 in a running event, as the game does when an event's dialog opens. Only some
 events keep them, `POINT_EVENTS` (in `empire_core.events`), the ones whose game
 model has a rank and points:
@@ -155,7 +155,7 @@ Any other event (the shops, sales and skins, the Imperial Patronage) raises
 unanswered (seen live); one that is not running raises `EventNotRunningError`.
 
 ```python
-points = client.events.get_own_points(Event.SAMURAI_INVASION)
+points = client.events.scores.get_own_points(Event.SAMURAI_INVASION)
 print(points.own_ranks, points.own_points)   # [yours, your alliance's]
 
 event = client.state.get_event(Event.SAMURAI_INVASION)  # updated by the same reply
@@ -183,7 +183,7 @@ tournament, `score` and `alliance_points` on the raid boss.
 ## Which events have a board
 
 `EVENT_SCOREBOARDS` (in `empire_core.events`) maps each event with a board to
-its `Scoreboard`, the boards its dialogs open; `client.events.scoreboard(event)`
+its `Scoreboard`, the boards its dialogs open; `client.events.scores.scoreboard(event)`
 reads one, and raises `ValueError`, naming the events that have one, for an
 event without.
 
@@ -205,28 +205,28 @@ Berimond Invasion has a player board per faction; name the one you want:
 ```python
 from empire_core.enums import RankingType
 
-client.events.get_scores(Event.BERIMOND_INVASION, list_type=RankingType.BERIMOND_INVASION_PLAYER_GERBRANDT)
+client.events.scores.get(Event.BERIMOND_INVASION, list_type=RankingType.BERIMOND_INVASION_PLAYER_GERBRANDT)
 ```
 
 The top of every board of every running event:
 
 ```python
-for event in client.events.running_score_events:
-    for board in client.events.scoreboard(event).lists:
-        top = client.events.get_scores(event, list_type=board, rank=1)
+for event in client.events.scores.running:
+    for board in client.events.scores.scoreboard(event).lists:
+        top = client.events.scores.get(event, list_type=board, rank=1)
         print(event.name, board.name, [row.points for row in top.scores[:3]])
 ```
 
 The nomad and samurai invasions have only an alliance board in the game. Events
 the game shows no board for are not listed: the Wheel of Fortune and the gacha
-events show only your own rank (`get_own_points` reads it), and the colossus uses a command of its own. The
+events show only your own rank (`scores.get_own_points` reads it), and the colossus uses a command of its own. The
 Kingdom's League, the alliance Grand Tournament and raid boss events, the
 tournaments and the Outer Realms and Beyond the Horizon boards are not covered
 yet; the `client.ranking` calls reach their lists directly.
 
 ## Entering the Outer Realms or Beyond the Horizon
 
-After picking a castle with `client.events.select_special_server_castle(...)`,
+After picking a castle with `client.events.special_servers.select_castle(...)`,
 or when you already own one, enter on a new client:
 
 ```python
@@ -259,7 +259,7 @@ main client during one.
 
 Your league is the one the event's model holds (for the invasions, the one of
 that board's part), and league 1 when the server named none, as in the game;
-`client.events.league_id(event_id, part)` reads it, and raises
+`client.events.scores.league_id(event_id, part)` reads it, and raises
 `EventNotRunningError` for an event that is not running. The donation board
 has no league.
 
@@ -283,11 +283,11 @@ The minigame calls update the event they play, as the game does:
 
 | Call | Event | Rubies |
 |---|---|---|
-| `spin_wheel_of_fortune(wheel)`, `change_wheel_of_fortune_mode()` | the Wheels of Fortune | no, tickets |
-| `buy_wheel_of_fortune_jackpot()`, `increase_wheel_of_fortune_win_class()` | `WHEEL_OF_FORTUNE` | `spend_rubies` |
+| `wheel.spin(wheel)`, `wheel.change_mode()` | the Wheels of Fortune | no, tickets |
+| `wheel.buy_jackpot()`, `wheel.increase_win_class()` | `WHEEL_OF_FORTUNE` | `spend_rubies` |
 | `pull_gacha(event, pulls)` | the gacha events | `spend_rubies` (the price is in game data the library does not load) |
 | `donate_to_colossus(castle_id, wood=, stone=)`, `donate_to_gold_colossus(coins)` | the colossi | no |
-| `get_imperial_patronage_progress()`, `donate_items({item_id: amount})`, `donated_points` | `IMPERIAL_PATRONAGE` | `donate_items` needs `spend_rubies` (an item can be rubies, in game data the library does not load) |
+| `imperial_patronage.get_progress()`, `imperial_patronage.donate({item_id: amount})`, `imperial_patronage.donated_points` | `IMPERIAL_PATRONAGE` | `imperial_patronage.donate` needs `spend_rubies` (an item can be rubies, in game data the library does not load) |
 | `give_marauder_packages(castle_id, ...)` | `MARAUDERS_CONTEST` | no; returns your points |
 | `buy_artifact_pieces(event, pieces)` | the Traveling Knights event | `spend_rubies` |
 | `validate_shady_lady_target()`, `skip_shady_lady_target()` | `SHADY_LADY` | the skip needs `spend_rubies` |
@@ -337,7 +337,7 @@ effects.
 from empire_core import EventNotRunningError
 
 try:
-    client.events.get_scores(Event.SAMURAI_INVASION, alliance=True)
+    client.events.scores.get(Event.SAMURAI_INVASION, alliance=True)
 except EventNotRunningError:
     print("not running")
 ```

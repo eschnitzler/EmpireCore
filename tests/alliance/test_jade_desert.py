@@ -31,7 +31,7 @@ class TestEntryConditions:
     def test_asked_with_no_payload(self):
         client = make_client({"bgc": xt_packet("bgc", {"ENCO": []})})
 
-        conditions = client.alliance.get_horizon_entry_conditions(timeout=0.2)
+        conditions = client.alliance.horizon.get_entry_conditions(timeout=0.2)
 
         assert conditions.conditions == [] and conditions.missing_buildings == []
         assert conn(client).request_payloads == [("bgc", {})]
@@ -51,7 +51,7 @@ class TestEntryConditions:
     def test_a_refusal_raises(self):
         client = make_client({"bgc": xt_packet("bgc", error_code=1)})
         with pytest.raises(CommandError):
-            client.alliance.get_horizon_entry_conditions(timeout=0.2)
+            client.alliance.horizon.get_entry_conditions(timeout=0.2)
 
 
 class TestJadePhase:
@@ -99,12 +99,12 @@ class TestJadePhase:
 
     def test_the_push_is_kept_on_state_and_read_on_the_alliance(self):
         client = make_client(state=GameState())
-        assert client.alliance.jade_phase is None
+        assert client.alliance.horizon.jade_phase is None
 
         client.state.update_from_packet("abgi", {"JP": 1, "JPT": 600})
         client.state.update_from_packet("abgi", {"JPP": 25})
 
-        phase = client.alliance.jade_phase
+        phase = client.alliance.horizon.jade_phase
         assert phase is not None and phase.phase is JadeScoringPhase.PHASE_1
         assert phase.phase_2_starts_at is not None and phase.phase_2_condition_percent == 25
 
@@ -118,7 +118,7 @@ class TestCitadels:
     def test_own_and_enemy_citadels(self):
         client = make_client({"jci": xt_packet("jci", {"CI": CITADEL, "ECI": [CITADEL, None, "bad"]})})
 
-        citadels = client.alliance.get_citadels(timeout=0.2)
+        citadels = client.alliance.horizon.get_citadels(timeout=0.2)
 
         assert conn(client).request_payloads == [("jci", {})]
         own = citadels.own
@@ -129,28 +129,28 @@ class TestCitadels:
 
     def test_no_own_citadel(self):
         client = make_client({"jci": xt_packet("jci", {})})
-        citadels = client.alliance.get_citadels(timeout=0.2)
+        citadels = client.alliance.horizon.get_citadels(timeout=0.2)
         assert citadels.own is None and citadels.enemies == []
 
     def test_upgrade_sends_nothing_else(self):
         client = make_client({"ujc": xt_packet("ujc", {})})
-        client.alliance.upgrade_citadel(timeout=0.2)
+        client.alliance.horizon.upgrade_citadel(timeout=0.2)
         assert conn(client).request_payloads == [("ujc", {})]
 
     def test_a_refused_upgrade_raises(self):
         client = make_client({"ujc": xt_packet("ujc", error_code=1)})
         with pytest.raises(CommandError):
-            client.alliance.upgrade_citadel(timeout=0.2)
+            client.alliance.horizon.upgrade_citadel(timeout=0.2)
 
     def test_conversion_names_the_restored_statuettes(self):
         client = make_client({"cjs": xt_packet("cjs", {})})
-        client.alliance.convert_jade_statuettes(25, timeout=0.2)
+        client.alliance.horizon.convert_jade_statuettes(25, timeout=0.2)
         assert conn(client).request_payloads == [("cjs", {"AMT": 25})]
 
     def test_nothing_to_convert_is_not_sent(self):
         client = make_client()
         with pytest.raises(ValueError):
-            client.alliance.convert_jade_statuettes(0)
+            client.alliance.horizon.convert_jade_statuettes(0)
         assert conn(client).request_payloads == []
 
 
@@ -158,7 +158,7 @@ class TestOasisSettlements:
     def test_settlement_state(self):
         client = make_client({"jtci": xt_packet("jtci", SETTLEMENT)})
 
-        settlement = client.alliance.get_oasis_settlement(50, 60, timeout=0.2)
+        settlement = client.alliance.horizon.get_oasis_settlement(50, 60, timeout=0.2)
 
         assert conn(client).request_payloads == [("jtci", {"TX": 50, "TY": 60, "KID": 0})]
         assert (settlement.x, settlement.y, settlement.level, settlement.remaining) == (50, 60, 2, 48000)
@@ -197,7 +197,7 @@ class TestOasisSettlements:
     def test_send_a_trade(self):
         client = make_client({"jtr": xt_packet("jtr", TRADE_REPLY)})
 
-        reply = client.alliance.send_oasis_trade(
+        reply = client.alliance.horizon.send_oasis_trade(
             1, 2, 50, 60, {620: 10}, {OasisTradeId(10): 3, OasisTradeId(11): 0}, 5, kingdom=Kingdom.GREEN, timeout=0.2
         )
 
@@ -209,19 +209,19 @@ class TestOasisSettlements:
 
     def test_the_premium_commander_is_sent_as_0_with_the_flag(self):
         client = make_client({"jtr": xt_packet("jtr", TRADE_REPLY)})
-        client.alliance.send_oasis_trade(1, 2, 50, 60, {620: 10}, {OasisTradeId(10): 1}, -14, spend_rubies=True)
+        client.alliance.horizon.send_oasis_trade(1, 2, 50, 60, {620: 10}, {OasisTradeId(10): 1}, -14, spend_rubies=True)
         payload = conn(client).request_payloads[0][1]
         assert (payload["LID"], payload["BPC"]) == (0, 1)
 
     def test_the_premium_commander_needs_consent(self):
         client = make_client()
         with pytest.raises(PremiumCommanderCostError):
-            client.alliance.send_oasis_trade(1, 2, 50, 60, {620: 10}, {OasisTradeId(10): 1}, -14)
+            client.alliance.horizon.send_oasis_trade(1, 2, 50, 60, {620: 10}, {OasisTradeId(10): 1}, -14)
         assert conn(client).request_payloads == []
 
     def test_feathers_send_no_horse(self):
         client = make_client({"jtr": xt_packet("jtr", TRADE_REPLY)})
-        client.alliance.send_oasis_trade(
+        client.alliance.horizon.send_oasis_trade(
             1, 2, 50, 60, {620: 1}, {OasisTradeId(10): 1}, 5, horse_booster_id=Horse.COURSER_STABLE1, feathers=True
         )
         payload = conn(client).request_payloads[0][1]
@@ -231,12 +231,12 @@ class TestOasisSettlements:
         # CastlePostTradeHorseDialog.getBoostCostC2: a horse costs rubies unless paid with feathers
         client = with_horses(make_client({"jtr": xt_packet("jtr", TRADE_REPLY)}))
         with pytest.raises(ValueError, match="spend_rubies=True"):
-            client.alliance.send_oasis_trade(
+            client.alliance.horizon.send_oasis_trade(
                 1, 2, 50, 60, {620: 1}, {OasisTradeId(10): 1}, 5, horse_booster_id=RUBY_HORSE
             )
         assert conn(client).request_payloads == []
 
-        client.alliance.send_oasis_trade(
+        client.alliance.horizon.send_oasis_trade(
             1, 2, 50, 60, {620: 1}, {OasisTradeId(10): 1}, 5, horse_booster_id=RUBY_HORSE, spend_rubies=True
         )
         payload = conn(client).request_payloads[0][1]
@@ -245,13 +245,13 @@ class TestOasisSettlements:
     def test_no_trade_is_not_sent(self):
         client = make_client()
         with pytest.raises(ValueError, match="trade"):
-            client.alliance.send_oasis_trade(1, 2, 50, 60, {620: 10}, {OasisTradeId(10): 0}, 5)
+            client.alliance.horizon.send_oasis_trade(1, 2, 50, 60, {620: 10}, {OasisTradeId(10): 0}, 5)
         assert conn(client).request_payloads == []
 
     def test_a_refused_trade_raises(self):
         client = make_client({"jtr": xt_packet("jtr", error_code=1)})
         with pytest.raises(CommandError):
-            client.alliance.send_oasis_trade(1, 2, 50, 60, {620: 10}, {OasisTradeId(10): 1}, 5, timeout=0.2)
+            client.alliance.horizon.send_oasis_trade(1, 2, 50, 60, {620: 10}, {OasisTradeId(10): 1}, 5, timeout=0.2)
 
     def test_the_reply_is_a_sent_movement_kept_on_state(self):
         reply = parse_response("jtr", TRADE_REPLY)

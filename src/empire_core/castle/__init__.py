@@ -285,7 +285,24 @@ from .models import (
     open_gate_rubies,
     wishing_well_skip_rubies,
 )
-from .service import CastleService
+from .service import (
+    BreweryService,
+    BuildingsService,
+    CastleService,
+    CollectionsService,
+    ConstructionItemsService,
+    CraftingService,
+    DecorationsService,
+    FusionForgeService,
+    GatesService,
+    KingdomsService,
+    LandmarksService,
+    MissionsService,
+    ResearchService,
+    TaxService,
+    VillagesService,
+    WishingWellService,
+)
 
 if TYPE_CHECKING:
     from empire_core.gamedata import (
@@ -510,6 +527,21 @@ __all__ = [
     "TaxInfo",
     "TaxInfoResponse",
     "CastleService",
+    "BreweryService",
+    "BuildingsService",
+    "CollectionsService",
+    "ConstructionItemsService",
+    "CraftingService",
+    "DecorationsService",
+    "FusionForgeService",
+    "GatesService",
+    "KingdomsService",
+    "LandmarksService",
+    "MissionsService",
+    "ResearchService",
+    "TaxService",
+    "VillagesService",
+    "WishingWellService",
     "WishingWellOption",
     "WishingWellRequest",
     "WishingWellResponse",
