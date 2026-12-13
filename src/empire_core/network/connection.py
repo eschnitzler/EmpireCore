@@ -574,10 +574,26 @@ class Connection:
         """Register a waiter for the next reply under ``cmd_id`` that ``accepts`` takes (see :meth:`request`)."""
         waiter = ResponseWaiter(accepts=accepts)
         with self._waiters_lock:
-            if cmd_id not in self._waiters:
-                self._waiters[cmd_id] = []
-            self._waiters[cmd_id].append(waiter)
+            waiters = self._waiters.setdefault(cmd_id, [])
+            # Checked requests skip _settle_owed_replies and may never receive a reply to trigger pruning.
+            self._prune_expired(cmd_id, waiters)
+            waiters.append(waiter)
         return waiter
+
+    def _prune_expired(self, cmd_id: str, waiters: list[ResponseWaiter]) -> None:
+        """Drop expired late replies while holding _waiters_lock."""
+        if cmd_id in self._owing:
+            now = time.monotonic()
+            waiters[:] = [w for w in waiters if w.owed_until is None or w.owed_until > now]
+            if all(w.owed_until is None for w in waiters):
+                self._owing.discard(cmd_id)
+
+    def _remove_waiter(self, cmd_id: str, waiter: ResponseWaiter) -> None:
+        """Remove a cancelled or matched waiter while holding _waiters_lock."""
+        waiters = self._waiters[cmd_id]
+        waiters.remove(waiter)
+        if waiter.owed_until is not None and all(w.owed_until is None for w in waiters):
+            self._owing.discard(cmd_id)
 
     def wait_for_result(self, cmd_id: str, waiter: ResponseWaiter, timeout: float = 5.0) -> Packet:
         """Wait for the reply a waiter from :meth:`create_waiter` receives, then drop the waiter.
@@ -610,7 +626,7 @@ class Connection:
         with self._waiters_lock:
             if cmd_id in self._waiters:
                 try:
-                    self._waiters[cmd_id].remove(waiter)
+                    self._remove_waiter(cmd_id, waiter)
                     if not self._waiters[cmd_id]:
                         del self._waiters[cmd_id]
                 except ValueError:
@@ -907,17 +923,13 @@ class Connection:
             # Check waiters (request/response pattern)
             with self._waiters_lock:
                 waiters_list = self._waiters.get(cmd_id)
-                if waiters_list and cmd_id in self._owing:
-                    now = time.monotonic()
-                    waiters_list[:] = [w for w in waiters_list if w.owed_until is None or w.owed_until > now]
-                    if all(w.owed_until is None for w in waiters_list):
-                        self._owing.discard(cmd_id)
-                if waiters_list:
+                if waiters_list is not None:
+                    self._prune_expired(cmd_id, waiters_list)
                     waiter = self._taker(waiters_list, packet)
                     if waiter is not None:
-                        waiters_list.remove(waiter)
-                if waiters_list is not None and not waiters_list:
-                    del self._waiters[cmd_id]
+                        self._remove_waiter(cmd_id, waiter)
+                    if not waiters_list:
+                        del self._waiters[cmd_id]
 
             # Get subscriber callbacks (copy the list)
             with self._subscribers_lock:

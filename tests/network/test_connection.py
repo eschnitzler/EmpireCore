@@ -452,6 +452,35 @@ class TestLateReplies:
         sending_conn._route_packet(make_packet("gui", '{"own": 1}'))
         assert caller.answer().payload == {"own": 1}
 
+    def test_repeated_checked_timeouts_prune_expired_waiters_without_replies(self, sending_conn, monkeypatch):
+        now = 100.0
+        monkeypatch.setattr("empire_core.network.connection.time.monotonic", lambda: now)
+        for oid in range(5):
+            time_out(sending_conn, "gdi", timeout=0.001, accepts=about(oid))
+            assert len(sending_conn._waiters["gdi"]) == 1
+            sending_conn._route_packet(make_packet("other"))
+            now += 1
+        current = sending_conn.create_waiter("gdi", accepts=about(5))
+        assert sending_conn._waiters["gdi"] == [current]
+        assert "gdi" not in sending_conn._owing
+
+    def test_registration_keeps_live_waiters_and_unexpired_late_replies(self, sending_conn, monkeypatch):
+        now = 100.0
+        monkeypatch.setattr("empire_core.network.connection.time.monotonic", lambda: now)
+        expired = sending_conn.create_waiter("gdi", accepts=about(1))
+        sending_conn._owe_reply("gdi", expired, window=1)
+        owed = sending_conn.create_waiter("gdi", accepts=about(2))
+        sending_conn._owe_reply("gdi", owed, window=2)
+        live = sending_conn.create_waiter("gdi", accepts=about(3))
+
+        now += 1
+        current = sending_conn.create_waiter("gdi", accepts=about(4))
+        assert sending_conn._waiters["gdi"] == [owed, live, current]
+        assert "gdi" in sending_conn._owing
+        sending_conn._route_packet(Packet.from_bytes(b"%xt%gdi%1%114%%"))
+        assert sending_conn._waiters["gdi"] == [live, current]
+        assert "gdi" not in sending_conn._owing
+
     def test_after_a_lost_checked_reply_only_that_request_times_out(self, sending_conn):
         lid0 = lambda packet: packet.payload.get("LID") == 0  # noqa: E731
         time_out(sending_conn, "spl", timeout=0.3, accepts=lid0)
