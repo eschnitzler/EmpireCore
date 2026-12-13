@@ -14,7 +14,7 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from pydantic import ConfigDict, Field, ValidationInfo, field_validator, model_validator
+from pydantic import ConfigDict, Field, JsonValue, ValidationInfo, field_validator, model_validator
 
 from empire_core.enums import GrandNobilityPrizeSkin, PopupType, QuestConditionType, RewardGrantType
 from empire_core.gamedata import Collectable, CollectableRows, CurrencyId, EnumOrInt, RewardId
@@ -491,7 +491,12 @@ class Popup(EmpireModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True)
 
     popup_id: EnumOrInt[PopupType] = Field(validation_alias="POP", default=0, description="The popup")
-    value: Any = Field(validation_alias="VAL", default=None, description="What the popup's dialog reads, as sent")
+    value: JsonValue = Field(
+        validation_alias="VAL",
+        default=None,
+        description="JSON handed to the dialog by CastlePopUpHelper.displayPopUp (bundle line 12928). "
+        "See details for the supported dialogs.",
+    )
     finished_quest_id: EnumOrInt["QuestId"] | None = Field(
         default=None, description="The quest a quest-finished popup names (its VAL's QID); None for any other popup"
     )
