@@ -619,3 +619,22 @@ green before your change proves nothing about your change.
 9. **Redact credentials before logging** — Frames can carry passwords. Anything that logs raw wire data must go through the redaction helpers, at any log level
 10. **Use descriptive names** — Python names should be readable, aliases handle the wire format
 11. **Anything public is forever-ish** — Re-export it from `empire_core/__init__.py` and treat deep-module paths as internal. Removing or renaming an exported name is a breaking change and needs the footer above
+
+### Optional live smoke check
+
+Use a dedicated test account. This logs in, reads castles, boosters and
+movements, checks session reuse, then disconnects. The account registry
+uses the first available active account tagged `test` and also reads
+`EMPIRE_ACCOUNT_*` variables. An existing login may be disconnected.
+No live step runs in pytest or CI.
+
+```bash
+uv run python -m scripts.check_live --accounts accounts.json
+```
+
+To observe an existing movement, add `--samples 20` for 20 reads spaced
+15 seconds apart. The check never starts a movement or buys a booster.
+It reports outbound and return durations only for your own movement with
+the same ID and a known, unchanged return-speed booster level. A missing
+booster record means the level is unknown. A pair of times alone cannot
+establish a general formula.
