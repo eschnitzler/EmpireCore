@@ -554,12 +554,24 @@ release version and changelog are derived from them.
 > now means only "no candidates".
 > ```
 
-### Versioning before 1.0
+### Public API and versioning
 
-The library stays on 0.x until its most important features are implemented and
-stable; only then does it go 1.0. Until then a breaking change bumps the minor
-version (`major_on_zero = false` in `pyproject.toml`), ships without a
-deprecation alias, and is announced only by its `BREAKING CHANGE:` footer.
+From 1.0 onward, a fix increments the patch version and a backwards-compatible
+feature increments the minor version. An incompatible change needs a major
+release and a migration guide. Document the replacement before removing a
+public name. Keep the old call working throughout the current major series.
+
+This covers exports in `empire_core.__all__` and the public first-level
+modules listed in `tests/test_public_api.py`, including service calls,
+keyword arguments and documented return shapes. Preserve generated enum
+names when the game changes a label. Review the generator's rename and
+removal report before merging an update. Server availability, game balance,
+and the contents of a live response can change outside our release cycle.
+
+The release workflow selects versions from conventional commits. Keep
+`pyproject.toml` and `uv.lock` at the last published version until it runs.
+Use `semantic-release --strict version --print-tag` on a local master branch
+to preview the next tag without publishing.
 
 If you change dependencies, run `uv lock` and commit `uv.lock` with the
 change; CI installs with `--locked` and will reject a stale lockfile.

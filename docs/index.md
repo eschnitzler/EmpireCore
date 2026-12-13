@@ -61,12 +61,13 @@ Attack from Redmane, landing in 1742s
 
 </div>
 
-!!! warning "EmpireCore is in alpha"
+!!! tip "Upgrading from 0.68"
 
-    The API is not stable yet, and a minor release may break it; the
-    [changelog](changelog.md) lists every change that does. EmpireCore talks to
-    the live game servers, so use it at your own risk and with the game's terms
-    of service in mind.
+    Check the [1.0 migration guide](upgrading-1.0.md) for grouped service calls and
+    cached properties. The public Python API follows semantic versioning.
+    Game data and server behavior can change independently.
+
+EmpireCore connects to live servers. Follow the game's terms of service.
 
 <div class="ec-stats">
   <div><strong>16 services</strong><span>castle, army, attack, spy, map and more</span></div>
