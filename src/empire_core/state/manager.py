@@ -79,7 +79,8 @@ _PLAYER_SECTIONS = frozenset({"gpi", "gxp", "gcu", "vip", "gal", "gcl", "gho", "
 # Pushes whose payload is the body of the gbd section of the same name, applied only on success:
 # GPICommand, GXPCommand, GCUCommand, GALCommand, GCLCommand, GHOCommand, UAPCommand, GPCCommand, GMSCommand
 # (split.js lines 652152, 652270, 651581, 651059, 651531, 651753, 652788, 628980, 619878); VIPCommand below
-_SECTION_PUSHES = frozenset({"gpi", "gxp", "gcu", "vip", "gal", "gcl", "gho", "uap", "gpc", "gms"})
+# SCECommand (bundle line 129774) carries a list of pairs.
+_SECTION_PUSHES = frozenset({"sce", "gpi", "gxp", "gcu", "vip", "gal", "gcl", "gho", "uap", "gpc", "gms"})
 
 # Replies and pushes whose payload is the body of a gbd section, applied only on success:
 # GLICommand, SKLCommand, AINCommand, ACNCommand, CALCommand, ACLCommand (bundle lines 123977,
@@ -477,7 +478,6 @@ class GameState(
         "glu": "_handle_glu",
         "mir": "_handle_mir",
         "fjf": "_handle_fjf",
-        "sce": "_handle_sce",
         "sei": "_handle_sei",
         "see": "_handle_see",
         "tei": "_handle_tei",
@@ -609,9 +609,8 @@ class GameState(
             if not ok and cmd_id in _SUCCESS_ONLY:
                 pass
             elif cmd_id in _SECTION_PUSHES:
-                # An unreadable frame arrives as {"raw": ...}
-                if isinstance(payload, dict) and "raw" not in payload:
-                    self._packet_times[cmd_id] = time.time()
+                # An unreadable frame arrives as {"raw": ...}. Only sce carries a list.
+                if cmd_id == "sce" or (isinstance(payload, dict) and "raw" not in payload):
                     self._handle_gbd({cmd_id: payload})
             elif cmd_id in _WHOLE_SECTIONS:
                 # Stamped only when applied: not for an unreadable frame, a block that does not
@@ -665,7 +664,6 @@ class GameState(
         before ``ain`` and ``tei`` before ``sei``.
         """
         self._apply_faction_protection(self._parse_player_sections(login))
-        self._parse_special_currencies(login)
         previous_alliance_id = self.local_player.AID if self.local_player is not None else None
         membership = self._parse_alliance_info(login)
         self._apply_gal_reset(
@@ -674,6 +672,7 @@ class GameState(
         skipped = {
             section
             for section, applied in (
+                ("sce", self._parse_special_currencies(login)),
                 ("ain", self._parse_own_alliance(login)),
                 ("acl", self._parse_chat_history(login.alliance_chat)),
                 ("ahl", self._parse_alliance_help(login)),

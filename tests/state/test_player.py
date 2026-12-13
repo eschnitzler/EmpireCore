@@ -9,6 +9,7 @@ import pytest
 from empire_core.exceptions import StateNotLoadedError
 from empire_core.gamedata import Currency
 from empire_core.state.models import Player
+from tests.service_helpers import make_client
 from tests.state.state_helpers import gam_payload, gcl_payload
 
 
@@ -520,6 +521,43 @@ class TestPushRobustness:
 class TestSpecialCurrencies:
     # Live capture of a login gbd's sce section.
     LIVE_SCE = [["GRT", 2], ["STL", 100], ["PTT", 1604], ["MS1", 197], ["SLWT", 6], ["KTK", 5]]
+
+    def test_currencies_received_before_the_player_are_not_applied(self, state):
+        state.update_from_packet("sce", [["MS1", 1]])
+        state.update_from_packet("gbd", {"sce": [["MS1", 1]]})
+        assert state.get_last_packet_time("sce") is None
+
+    @pytest.mark.parametrize("command", ["gbd", "sce", "gdr"])
+    def test_only_applied_balances_mark_holdings_known(self, state, command):
+        client = make_client(state=state)
+
+        def receive(data):
+            state.update_from_packet(command, data if command == "sce" else {"sce": data})
+
+        state.update_from_packet("gbd", {"gpi": {"PID": 7}})
+        first = state.get_player_last_updated()
+        assert state.get_last_packet_time("sce") is None
+        for unreadable in ("invalid", {"raw": "unreadable"}, {}, None):
+            receive(unreadable)
+            client.castle._require_minute_skip("MS1")
+            assert state.get_last_packet_time("sce") is None
+            assert state.get_player_last_updated() == first
+
+        receive([])
+        assert state.get_last_packet_time("sce") is not None
+        with pytest.raises(ValueError, match="you hold no SKIP_1_MINUTE"):
+            client.castle._require_minute_skip("MS1")
+
+        with patch("time.time", return_value=1000):
+            receive([["MS1", 2]])
+        with patch("time.time", return_value=1100):
+            receive([])
+        with patch("time.time", return_value=1200):
+            receive("invalid")
+            receive({"raw": "unreadable"})
+        assert state.get_last_packet_time("sce") == state.get_player_last_updated() == 1100
+        assert state.get_special_currencies() == {"MS1": 2}
+        client.castle._require_minute_skip("MS1")
 
     def test_live_sce_shape(self, state):
         state.update_from_packet("gbd", {"gpi": {"PID": 7}, "sce": self.LIVE_SCE})

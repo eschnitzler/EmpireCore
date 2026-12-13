@@ -370,6 +370,14 @@ class LoginDataResponse(BaseResponse):
         """The wire keys of the sections sent as something truthy that their model could not read."""
         return set(self._unread)
 
+    @field_validator("special_currencies", mode="before")
+    @classmethod
+    def _currency_pairs(cls, value: Any) -> Any:
+        # The response model also accepts named fields. On the wire, only a list is a balance update.
+        if not isinstance(value, (list, SpecialCurrenciesResponse)):
+            raise ValueError("expected a list of special currency pairs")
+        return value
+
     @field_validator(
         "honor",
         "identity",

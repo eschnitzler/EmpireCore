@@ -3,17 +3,14 @@ hero (hdc)."""
 
 import logging
 import math
-import time
 from typing import Any
 
 from empire_core.alliance.models.membership import AllianceMembershipResponse
 from empire_core.enums import Hero
 from empire_core.gamedata import Currency
 from empire_core.map.models.areas import KingdomProtection
-from empire_core.player.models.economy import SpecialCurrenciesResponse
 from empire_core.player.models.hero import HeroDecisionResponse
-from empire_core.protocol.base import BasePayload, read_or_none
-from empire_core.protocol.js import js_truthy
+from empire_core.protocol.base import BasePayload
 from empire_core.spy.models import MaxSpiesResponse
 from empire_core.state.base import StateBase, loaded, read_section
 from empire_core.state.login_data import LoginDataResponse
@@ -174,31 +171,21 @@ class PlayerState(StateBase):
             logger.debug(f"Local player: {player.name} (ID: {pid})")
         return blocks
 
-    def _parse_special_currencies(self, login: LoginDataResponse) -> None:
-        """Apply the login data's sce section (special currencies)."""
-        if login.special_currencies is not None and self.local_player:
-            total = self._apply_special_currencies(login.special_currencies)
-            logger.debug(f"Parsed {total} special currencies")
+    def _parse_special_currencies(self, login: LoginDataResponse) -> bool:
+        """Merge a readable sce into the player's balances, returning whether it was applied.
 
-    def _apply_special_currencies(self, currencies: SpecialCurrenciesResponse) -> int:
-        """Merge an ``sce``, ``[[currency_key, amount], ...]``, into the special currencies.
+        An empty list confirms holdings without clearing prior entries. Swap the
+        mapping so unlocked readers can finish iterating the previous balances.
 
-        The dict is rebuilt and swapped rather than updated in place: user
-        threads read ``local_player.special_currencies`` without the lock, and
-        iterating a dict the receive thread is writing raises
-        "dictionary changed size during iteration".
-
-        Client: ``CurrencyData.parseSCE`` (bundle line 141231); see
-        :class:`SpecialCurrenciesResponse` for how each pair is read.
-
-        Returns:
-            The number of special currencies known afterwards.
+        Client: ``SCECommand.exec`` (bundle line 129774), ``CurrencyData.parseSCE`` (bundle line 141231).
         """
         player = self.local_player
-        if player is None:
-            return 0
+        currencies = login.special_currencies
+        if player is None or currencies is None:
+            return False
         player.special_currencies = {**player.special_currencies, **currencies.amounts}
-        return len(player.special_currencies)
+        logger.debug(f"Parsed {len(player.special_currencies)} special currencies")
+        return True
 
     def _parse_alliance_info(self, login: LoginDataResponse) -> AllianceMembershipResponse | None:
         """Apply the gal section: your alliance membership; the section as read, None when it is no object.
@@ -242,20 +229,6 @@ class PlayerState(StateBase):
         """
         if login.max_spies is not None:
             self.max_spies = login.max_spies
-
-    def _handle_sce(self, data: Any) -> None:
-        """Handle a special currencies push: ``[[currency_key, amount], ...]``.
-
-        Client: ``SCECommand.exec`` (bundle line 129774), ``CurrencyData.parseSCE`` (bundle line 141231),
-        which does nothing for a falsy body
-        """
-        if js_truthy(data) and self.local_player:
-            currencies = read_or_none(
-                SpecialCurrenciesResponse.model_validate, data, warn=logger, what="the special currencies"
-            )
-            total = self._apply_special_currencies(currencies) if currencies is not None else 0
-            self._player_updated_at = time.time()
-            logger.debug(f"Special currencies known after the sce: {total}")
 
     def _handle_hdc(self, data: Any) -> None:
         """Keep which hero you picked, or that you have yet to pick one.
