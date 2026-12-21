@@ -2,13 +2,13 @@ name: Game-data ids
 
 # Weekly: regenerate empire_core.gamedata.ids from the live items and English texts
 # and, when the ids or the texts their names came from (scripts/gamedata_ids_texts.json)
-# changed, push them to the gamedata-ids-update branch and open (or update) a pull
-# request listing every renamed, removed and added member. The branch is only pushed
+# changed, push them to the gamedata-ids-update branch, open (or update) a pull
+# request listing every renamed, removed and added member, and squash auto-merge it
+# once the required checks pass; the merge then releases. The branch is only pushed
 # when they differ, with --force-with-lease, and never when it holds commits from
-# anyone but github-actions[bot].
-# Needs "Allow GitHub Actions to create and approve pull requests" in the repo's
-# Actions settings. A pull request opened with GITHUB_TOKEN does not trigger CI;
-# push to its branch, or close and reopen it, to run the checks.
+# anyone but github-actions[bot], which also leaves auto-merge off.
+# Uses RELEASE_TOKEN so the push starts CI and the merge starts the release, which
+# GITHUB_TOKEN does not. Needs "Allow auto-merge" in the repo's settings.
 
 on:
   schedule:
@@ -34,6 +34,7 @@ jobs:
       - uses: actions/checkout@v6.0.2
         with:
           fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
 
       - name: Install uv
         uses: astral-sh/setup-uv@v8.1.0
@@ -67,7 +68,7 @@ jobs:
 
       - name: Open or update the pull request
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           LIVE: ${{ steps.versions.outputs.live }}
           COMMITTED: ${{ steps.versions.outputs.committed }}
         run: |
@@ -85,7 +86,9 @@ jobs:
               echo "::notice::$BRANCH has commits by someone other than github-actions[bot]; leaving it alone"
               exit 0
             fi
-            if git diff --cached --quiet "$remote" -- "$IDS" "$TEXTS"; then
+            # A branch behind master is rebuilt, since master only merges up-to-date branches
+            if git merge-base --is-ancestor origin/master "$remote" \
+              && git diff --cached --quiet "$remote" -- "$IDS" "$TEXTS"; then
               echo "::notice::$BRANCH already holds these ids; nothing to push"
               push=false
             fi
@@ -134,5 +137,9 @@ jobs:
           if [ -n "$open" ]; then
             gh pr edit "$open" --title "$title" --body-file "$RUNNER_TEMP/body.md"
           else
-            gh pr create --base master --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+            open=$(gh pr create --base master --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md")
           fi
+
+          # The footer becomes the squash commit's body, so the changelog lists the breaks
+          printf '%s\n' "$footer" > "$RUNNER_TEMP/squash.txt"
+          gh pr merge "$open" --auto --squash --subject "$title" --body-file "$RUNNER_TEMP/squash.txt"
