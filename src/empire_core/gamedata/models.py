@@ -180,6 +180,11 @@ class _UnitRow(_Row):
         description="The row's group, Unit on every live row; part of its asset_name",
     )
     level: int = Field(default=-1, description="Upgrade level; -1 when the row has none")
+    building_level: int = Field(
+        validation_alias="buildingLevel",
+        default=0,
+        description="Minimum building level required to produce this unit or tool",
+    )
     speed: int = Field(default=0, description="Base travel speed, before research bonuses")
     fight_type: int = Field(
         validation_alias="fightType",

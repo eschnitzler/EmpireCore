@@ -641,6 +641,26 @@ class TestModels:
         assert UnitStats.model_validate({"wodID": 1, "level": "0"}).level == 0
         assert ToolStats.model_validate({"wodID": 1}).level == -1
 
+    @pytest.mark.parametrize("value", ["5", 5, 0])
+    def test_building_level_is_independent_of_unit_level(self, value):
+        unit = UnitStats.model_validate({"wodID": 1, "level": "2", "buildingLevel": value})
+        assert (unit.level, unit.building_level) == (2, int(value))
+
+    def test_missing_building_level_defaults_to_zero(self):
+        assert UnitStats.model_validate({"wodID": 1}).building_level == 0
+        assert ToolStats.model_validate({"wodID": 2}).building_level == 0
+
+    def test_building_levels_survive_the_cache(self, tmp_path):
+        rows = [{"wodID": 1, "buildingLevel": "5"}, {"wodID": 2, "slotTypes": "1", "buildingLevel": "3"}]
+        data = GameData.parse("9.9", {"units": rows})
+        cache = tmp_path / "items.json"
+        data._write_cache(cache)
+
+        again = GameData._read_cache(cache, "9.9")
+        assert again is not None
+        assert unit_of(again, 1).building_level == 5
+        assert tool_of(again, 2).building_level == 3
+
     def test_unit_defaults_are_the_clients(self):
         unit = UnitStats.model_validate({"wodID": 1})
 
