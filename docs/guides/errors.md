@@ -30,6 +30,32 @@ Once the game's texts are loaded, the message ends with the text the game
 shows for the code, and `e.game_message(lang)` gives it; see
 [Game texts](texts.md#error-messages).
 
+## Account bans
+
+```python
+from empire_core import AccountBannedError
+from empire_core.texts import get_texts
+
+get_texts("ru")  # Explicitly load the language before login.
+try:
+    client.login(retry=False)
+except AccountBannedError as exc:
+    print(exc.code, exc.remaining_seconds, exc.deleted, exc.ban_source)
+    print(exc.game_message("ru"))
+```
+
+For `lli` code 27, `ban_source` preserves the `BSRC` string, including unknown
+values. Missing or non-string sources give `None`. `GDPR` takes precedence.
+Otherwise `LLICommand.handleBannedUser` calls `BanMessageHelper.getBanTextId`
+with dates enabled: `server` selects `generic_login_banned_server`, `other`
+selects `generic_login_banned_other_date`, and all other sources select
+`generic_login_banned` for at least 28 days or `generic_login_banned_2` otherwise.
+
+The exception uses only cached texts, falling back to `errorCode_27` and then
+`None`. Expiry uses local time (`HH:MM` today, `YYYY-MM-DD HH:MM` otherwise)
+calculated from the original refusal. If `RS` is unavailable or out of range,
+the date placeholder remains in the template.
+
 ## The hierarchy
 
 ```mermaid

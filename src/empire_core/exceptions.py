@@ -19,6 +19,7 @@ Failure modes are kept distinct so callers can react to them individually:
 - ``NotEnoughSpecialCurrencyError``: a package costs an event currency you lack.
 """
 
+from datetime import datetime, timedelta
 from typing import Any
 
 from empire_core.enums import GGEError, ProductionListId, VersionCheckStatus
@@ -93,15 +94,44 @@ class AccountBannedError(LoginError):
     Attributes:
         remaining_seconds: seconds until the ban ends (``RS``), or None
         deleted: the account was deleted (``GDPR``)
+        ban_source: the original ``BSRC`` string, or None
 
     Client: ``LLICommand.executeCommand`` (bundle line 120651)
     """
 
-    def __init__(self, remaining_seconds: float | None, deleted: bool = False):
+    def __init__(self, remaining_seconds: float | None, deleted: bool = False, ban_source: str | None = None):
         self.remaining_seconds = remaining_seconds
         self.deleted = deleted
+        self.ban_source = ban_source
+        self._received_at = datetime.now().astimezone()
         detail = "account deleted" if deleted else f"{remaining_seconds}s remaining"
         super().__init__(f"Account is banned ({detail})", GGEError.IS_BANNED.value)
+
+    def game_message(self, lang: str = "en") -> str | None:
+        """Use cached texts only. Client: ``LLICommand.handleBannedUser`` and ``BanMessageHelper.getBanTextId``."""
+        seconds = self.remaining_seconds
+        if self.deleted:
+            key = "generic_login_deleted"
+        elif self.ban_source == "server":
+            key = "generic_login_banned_server"
+        elif self.ban_source == "other":
+            key = "generic_login_banned_other_date"
+        elif seconds is not None and seconds >= 28 * 86400:
+            key = "generic_login_banned"
+        else:
+            key = "generic_login_banned_2"
+
+        message = cached_text(key, lang=lang)
+        if not message:
+            return super().game_message(lang)
+        if "{0}" not in message or seconds is None:
+            return message
+        try:
+            until = (self._received_at + timedelta(seconds=seconds)).astimezone()
+        except (OverflowError, ValueError):
+            return message
+        stamp = "%H:%M" if until.date() == self._received_at.date() else "%Y-%m-%d %H:%M"
+        return cached_text(key, until.strftime(stamp), lang=lang)
 
 
 class WrongServerError(LoginError):
