@@ -414,6 +414,35 @@ class TestErrorMessages:
         assert str(LoginError("Login failed", 120)).endswith(": This player's level is too low.")
         assert LoginError("Login failed").game_message() is None
 
+    def test_ban_messages_follow_lli(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        server = AccountBannedError(26222, ban_source="server")
+        assert server.game_message("ru") is None
+
+        def lang_file(lang: str = "en") -> dict[str, str]:
+            return {
+                "generic_login_deleted": "Deleted",
+                "generic_login_banned_server": f"Server ({lang})",
+                "generic_login_banned_other_date": "Other until {0}",
+                "generic_login_banned": "Long until {0}",
+                "generic_login_banned_2": "Short",
+                "errorCode_27": "Fallback",
+            }
+
+        monkeypatch.setattr(texts, "fetch_texts", lang_file)
+        get_texts("ru")
+        assert server.game_message("ru") == "Server (ru)"
+        assert server.game_message() is None
+        get_texts("en")
+        assert AccountBannedError(1, True, "server").game_message() == "Deleted"
+        four_weeks = 28 * 86400
+        assert AccountBannedError(four_weeks - 1).game_message() == "Short"
+        assert AccountBannedError(four_weeks, ban_source="server").game_message() == "Server (en)"
+        for source, prefix in [("other", "Other"), ("unknown", "Long")]:
+            error = AccountBannedError(four_weeks, ban_source=source)
+            message = error.game_message()
+            assert message and message.startswith(f"{prefix} until ") and "{0}" not in message
+            assert str(error).endswith(message)
+
     def test_the_login_refusals_carry_their_message(self, monkeypatch: pytest.MonkeyPatch) -> None:
         def lang_file(lang: str = "en") -> dict[str, str]:
             return {

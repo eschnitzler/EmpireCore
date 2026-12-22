@@ -159,6 +159,9 @@ class LoginResponse(BaseResponse):
     remaining_ban_seconds: _Number = Field(
         validation_alias="RS", default=None, description="Seconds until the ban ends"
     )
+    ban_source: Annotated[str | None, BeforeValidator(lambda v: v if isinstance(v, str) else None)] = Field(
+        validation_alias="BSRC", default=None, description="Source of the account ban"
+    )
     instance_id: _Number = Field(
         validation_alias="IID",
         default=None,

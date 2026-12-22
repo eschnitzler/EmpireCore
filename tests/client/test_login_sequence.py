@@ -936,12 +936,30 @@ class TestRecaptchaToken:
 class TestRefusalDetails:
     """What LLICommand reads off a refused login (bundle line 120651)."""
 
+    @pytest.mark.parametrize("source", ["server", "FutureSource", ""])
+    def test_ban_source_and_cooldown(self, source: str):
+        payload = {"RS": 26222, "BSRC": source, "GDPR": 0}
+        client = make_client(ScriptedConnection({"lli": xt_packet("lli", payload, error_code=27)}))
+        with pytest.raises(AccountBannedError) as raised:
+            client.login(retry=False)
+        error = raised.value
+        assert (error.code, error.remaining_seconds, error.deleted, error.ban_source) == (27, 26222, False, source)
+        assert 26220 < client.remaining_login_cooldown() <= 26222
+
     def test_a_ban_carries_the_remaining_seconds(self):
         conn = ScriptedConnection({"lli": xt_packet("lli", {"RS": 3600}, error_code=27)})
         with pytest.raises(AccountBannedError) as exc_info:
             make_client(conn).login()
         assert exc_info.value.remaining_seconds == 3600
         assert exc_info.value.deleted is False
+        assert exc_info.value.ban_source is None
+
+    def test_non_string_source_does_not_discard_ban_details(self):
+        conn = ScriptedConnection({"lli": xt_packet("lli", {"RS": 3600, "BSRC": 42}, error_code=27)})
+        with pytest.raises(AccountBannedError) as raised:
+            make_client(conn).login(retry=False)
+        assert raised.value.ban_source is None
+        assert raised.value.remaining_seconds == 3600
 
     def test_a_deleted_account(self):
         conn = ScriptedConnection({"lli": xt_packet("lli", {"GDPR": 1}, error_code=27)})

@@ -433,7 +433,9 @@ class Session:
             case GGEError.IS_BANNED:
                 if details.remaining_ban_seconds is not None and not details.account_deleted:
                     self._login_cooldown = (float(details.remaining_ban_seconds), time.monotonic())
-                raise AccountBannedError(details.remaining_ban_seconds, details.account_deleted)
+                raise AccountBannedError(
+                    details.remaining_ban_seconds, details.account_deleted, ban_source=details.ban_source
+                )
             case GGEError.EXISTING_MAPPING_WRONG_SERVER:
                 raise WrongServerError(details.instance_id)
             case GGEError.INVALID_LOGIN_TOKEN:
