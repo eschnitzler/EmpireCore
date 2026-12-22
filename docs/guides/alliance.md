@@ -122,6 +122,13 @@ for request in client.alliance.help_requests:
 help yourself with `request_build_help`, `request_repair_help`,
 `request_recruit_help` and `request_heal_help`.
 
+The game client only offers recruitment help in the soldiers dialog
+(`CastleRecruitDialogUnits.showItemButtons`). It sends `ahr` with
+`{"ID": 0, "T": 6}`: `ID` is the production list id (`ProductionListId.SOLDIERS`)
+and `T` is `HelpType.RECRUITMENT_LIST`. The server uses the castle you are in.
+In the `ahh` push, `OP.RLID` identifies the production list and `LID` identifies
+the help-list entry.
+
 ## Members and other alliances
 
 ```python
